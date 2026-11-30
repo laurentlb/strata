@@ -1,0 +1,15 @@
+{
+  "friendshipPpmPerMonth": 2500,
+  "maxFriends": 2,
+  "friendAvengesPct": 50,
+  "affairPpmPerMonth": 600,
+  "affairMonthsMin": 6,
+  "affairMonthsMax": 36,
+  "affairChildPct": 50,
+  "affairDiscoveryPpmPerMonth": 25000,
+  "affairWithFriendPct": 35,
+  "chapelPpmPerYear": 15000,
+  "abbeyPpmPerYear": 4000,
+  "castlePpmPerYear": 30000,
+  "slightCastleOnConquestPct": 50
+}

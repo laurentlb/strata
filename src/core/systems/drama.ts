@@ -44,6 +44,9 @@ function avengers(w: World, victim: Id, tick: Tick): Id[] {
   for (const c of f.childIds) if (w.figures[c].sex === "M") add(c);
   if (f.fatherId !== null) for (const b of w.figures[f.fatherId].childIds) if (b !== victim && w.figures[b].sex === "M") add(b);
   for (const sp of f.spouseIds) add(sp);
+  // Friends may take up the cause.
+  const rng = w.rng("friend-avenge");
+  for (const fr of w.friendsOf(victim)) if (rng.int(100) < w.content.social.friendAvengesPct) add(fr);
   return out;
 }
 

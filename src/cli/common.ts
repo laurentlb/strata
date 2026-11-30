@@ -12,6 +12,7 @@ export function loadContent(setting = "medieval"): Content {
     demography: JSON.parse(readFileSync(join(dir, "demography.json"), "utf8")),
     houses: JSON.parse(readFileSync(join(dir, "houses.json"), "utf8")),
     drama: JSON.parse(readFileSync(join(dir, "drama.json"), "utf8")),
+    social: JSON.parse(readFileSync(join(dir, "social.json"), "utf8")),
   };
 }
 

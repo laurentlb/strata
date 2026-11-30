@@ -5,6 +5,7 @@
 import { Id, TICKS_PER_YEAR, Tick } from "../types";
 import { World } from "../world";
 import { die } from "./demography";
+import { battlefieldFor, slightCastle } from "./sites";
 import { holderOf, realmOf, setTitleHolder } from "./titles";
 
 export interface War {
@@ -172,6 +173,7 @@ function monthOfWar(w: World, tick: Tick, war: War): void {
     data: { name: battleName, victor: attackerWon ? w.titles[war.attacker].name : w.titles[war.defender].name },
   });
   war.battles++;
+  ev.data!.siteId = battlefieldFor(w, tick, seat, ev.id);
   w.markDrama(tick, ...att, ...def);
   for (const id of [...att, ...def]) {
     const losing = attackerWon ? def.includes(id) : att.includes(id);
@@ -198,7 +200,7 @@ function conquer(w: World, tick: Tick, war: War, lordship: Id, battleId: Id, for
     fate = "dispossessed";
     w.addGrudge(formerLord, { target: king, causeEventId: battleId, sinceTick: tick, victim: null });
   }
-  w.addEvent({
+  const conquestEv = w.addEvent({
     tick,
     type: "conquest",
     place: t.seat,
@@ -209,6 +211,7 @@ function conquer(w: World, tick: Tick, war: War, lordship: Id, battleId: Id, for
     causes: [battleId],
     data: { title: t.name, from: w.titles[war.defender].name, to: w.titles[war.attacker].name, fate },
   });
+  slightCastle(w, tick, t.seat, conquestEv.id);
 }
 
 function endWar(w: World, tick: Tick, war: War): void {

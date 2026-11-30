@@ -103,6 +103,16 @@ export function describeEvent(h: History, e: WorldEvent): string {
       return `${e.data?.title} passes from ${e.data?.from} to ${e.data?.to}; ${e.participants.some((p) => p.role === "former_lord") ? fig("former_lord") : "its lord"} ${e.data?.fate}`;
     case "peace":
       return `Peace between ${e.data?.attacker} and ${e.data?.defender} after ${e.data?.battles} battles, ${e.data?.conquests} lordships taken`;
+    case "friendship":
+      return `${figureName(h, h.figures[e.participants[0].id])} and ${figureName(h, h.figures[e.participants[1].id])} become friends`;
+    case "affair":
+      return `[secret] ${fig("wife")}, wife of ${fig("husband")}, begins an affair with ${fig("lover")}${e.data?.withFriend ? " (her husband's friend)" : ""}`;
+    case "betrayal":
+      return `${fig("betrayed")} discovers that ${fig("lover")}${e.data?.friend ? ", his friend," : ""} is the lover of his wife ${fig("wife")}`;
+    case "foundation":
+      return `${e.participants.length ? fig("founder") + " founds" : "Founded:"} ${e.data?.name}`;
+    case "ruin":
+      return `${e.data?.name} is ruined (${e.data?.how})`;
     default:
       return `${e.type}`;
   }

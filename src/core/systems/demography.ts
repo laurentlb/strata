@@ -5,6 +5,8 @@ import { DeathCause, Figure, Id, Origin, Sex, TICKS_PER_YEAR, Tick } from "../ty
 import { World } from "../world";
 import { inheritGrudges } from "./drama";
 import { leftRecord } from "./houses";
+import { bury } from "./sites";
+import { biologicalFather } from "./social";
 
 function annualMortalityPpm(w: World, age: number): number {
   const table = w.content.demography.mortalityPpmPerYear;
@@ -16,6 +18,8 @@ function annualMortalityPpm(w: World, age: number): number {
 export function die(w: World, tick: Tick, id: Id, cause: DeathCause, causes: Id[], extra?: Record<string, string | number>): void {
   const ev = w.kill(tick, id, cause, causes, extra);
   if (!ev) return;
+  const battleSite = cause === "battle" && causes.length ? w.events[causes[0]].data?.siteId : undefined;
+  bury(w, tick, id, typeof battleSite === "number" ? battleSite : null);
   leftRecord(w, tick, id, ev.id);
   inheritGrudges(w, tick, id);
 }
@@ -152,6 +156,8 @@ export function births(w: World, tick: Tick): void {
     mother.childIds.push(child.id);
     father.childIds.push(child.id);
     st.lastBirthTick = tick;
+    const secret = biologicalFather(w, mother.id);
+    if (secret) child.biologicalFatherId = secret.lover;
     const ev = w.addEvent({
       tick,
       type: "birth",
@@ -161,7 +167,8 @@ export function births(w: World, tick: Tick): void {
         { kind: "figure", id: mother.id, role: "mother" },
         { kind: "figure", id: father.id, role: "father" },
       ],
-      causes: [],
+      causes: secret ? [secret.affairEventId] : [],
+      ...(secret ? { data: { hiddenFather: secret.lover } } : {}),
     });
     if (rng.chance(w.content.demography.childbirthDeathPpm)) die(w, tick, mother.id, "childbirth", [ev.id]);
   }

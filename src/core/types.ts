@@ -1,8 +1,8 @@
 // History schema: the contract between the simulation, the Atlas and game
 // developers. Bump SCHEMA_VERSION on any incompatible change.
 
-export const SCHEMA_VERSION = 3;
-export const GENERATOR_VERSION = "0.3.0";
+export const SCHEMA_VERSION = 4;
+export const GENERATOR_VERSION = "0.4.0";
 export const TICKS_PER_YEAR = 12;
 
 /** Months since the start of the simulation. */
@@ -108,6 +108,24 @@ export interface Figure {
   childIds: Id[];
   birthSettlementId: Id;
   traits: Traits;
+  /** Hidden truth: the real father when it is not the recorded one (affair). Null otherwise. */
+  biologicalFatherId: Id | null;
+  /** Where the figure was buried, if known. */
+  burialSiteId: Id | null;
+}
+
+export type SiteKind = "chapel" | "abbey" | "castle" | "battlefield";
+
+export interface Site {
+  id: Id;
+  kind: SiteKind;
+  name: string;
+  settlementId: Id;
+  foundedTick: Tick;
+  founderId: Id | null;
+  houseId: Id | null; // family chapels belong to a house
+  ruinedTick: Tick | null;
+  burials: { figureId: Id; tick: Tick }[];
 }
 
 export type TitleKind = "lordship" | "realm";
@@ -151,7 +169,12 @@ export type EventType =
   | "war"
   | "battle"
   | "conquest"
-  | "peace";
+  | "peace"
+  | "friendship"
+  | "affair" // begins in secret; data.discovered when found out
+  | "betrayal" // a friend's betrayal comes to light
+  | "foundation" // a site is founded or built
+  | "ruin"; // a site is destroyed or abandoned
 
 export type EntityKind = "figure" | "settlement" | "house";
 
@@ -198,6 +221,7 @@ export interface History {
   routes: Route[];
   houses: House[];
   titles: Title[];
+  sites: Site[];
   figures: Figure[];
   events: WorldEvent[];
 }
@@ -208,6 +232,7 @@ export interface NamesContent {
   surnames: string[];
   settlementPrefixes: string[];
   settlementSuffixes: string[];
+  saints: string[];
 }
 
 export interface DemographyContent {
@@ -302,7 +327,27 @@ export interface DramaContent {
   conquestPct: number;
 }
 
+export interface SocialContent {
+  friendshipPpmPerMonth: number;
+  maxFriends: number;
+  /** % of friends who take up a grudge when their friend is killed. */
+  friendAvengesPct: number;
+  affairPpmPerMonth: number;
+  affairMonthsMin: number;
+  affairMonthsMax: number;
+  /** % chance a child conceived during an affair is the lover's. */
+  affairChildPct: number;
+  affairDiscoveryPpmPerMonth: number;
+  /** % of affairs where the lover is the husband's friend. */
+  affairWithFriendPct: number;
+  chapelPpmPerYear: number;
+  abbeyPpmPerYear: number;
+  castlePpmPerYear: number;
+  slightCastleOnConquestPct: number;
+}
+
 export interface Content {
+  social: SocialContent;
   names: NamesContent;
   demography: DemographyContent;
   houses: HousesContent;

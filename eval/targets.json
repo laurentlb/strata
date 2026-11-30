@@ -97,9 +97,9 @@
     "why": "medieval noblemen: a fifth to almost half died violently (war, feud, execution)"
   },
   "story.adultsInDramaPct": {
-    "min": 20,
-    "max": 70,
-    "why": "most adult lives should carry at least one story beat"
+    "min": 30,
+    "max": 80,
+    "why": "most adult lives should carry at least one story beat (incl. friendship, foundations)"
   },
   "story.maxCausalDepth": {
     "min": 6,
@@ -127,5 +127,22 @@
     "min": -0.3,
     "max": 0.3,
     "why": "once settled, the record must neither grow nor shrink much"
+  },
+  "story.adultsInConflictPct": {
+    "min": 15,
+    "max": 50,
+    "why": "a good share of adults caught up in conflict, but not everyone"
+  },
+  "social.hiddenParentageHeadsOrLords": {
+    "min": 1,
+    "why": "at least a few broken bloodlines for the archaeologist to uncover"
+  },
+  "sites.lordsWithKnownTombPct": {
+    "min": 20,
+    "why": "enough tombs to excavate"
+  },
+  "perf.simMs": {
+    "max": 5000,
+    "why": "guard against performance regressions (dev scale)"
   }
 }

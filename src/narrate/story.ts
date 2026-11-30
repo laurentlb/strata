@@ -55,7 +55,7 @@ export function eventSentence(n: Narrator, e: WorldEvent): string | null {
     case "title":
       return `${N("holder")} became ${String(e.data?.title).replace("Lordship of", "lord of").replace("Kingdom of", "ruler of")}.`;
     case "succession":
-      return null;
+      return `${N("heir")} became head of the House of ${h.houses[e.participants[0].id].name}.`;
     case "war":
       return `${N("aggressor")} of ${String(e.data?.attacker).replace("Kingdom of ", "")} declared war on ${String(e.data?.defender).replace("Kingdom of ", "")}, driven by ${e.data?.motive}.`;
     case "battle": {
@@ -66,6 +66,18 @@ export function eventSentence(n: Narrator, e: WorldEvent): string | null {
       return `${String(e.data?.title).replace("Lordship of", "The lordship of")} passed to ${String(e.data?.to).replace("Kingdom of ", "")}${f("former_lord") !== null ? `; ${N("former_lord")} ${e.data?.fate === "dispossessed" ? "was dispossessed" : "submitted"}` : ""}.`;
     case "peace":
       return `Peace was made after ${e.data?.battles} battles.`;
+    case "friendship":
+      return `${n.name(e.participants[0].id)} and ${n.name(e.participants[1].id)} became friends.`;
+    case "affair":
+      return `[In secret, ${N("wife")}, wife of ${N("husband")}, took ${N("lover")}${e.data?.withFriend ? ", her husband's friend," : ""} as her lover.]`;
+    case "betrayal":
+      return `${N("betrayed")} discovered that ${N("lover")}${e.data?.friend ? ", his friend," : ""} was his wife's lover.`;
+    case "birth":
+      return e.data?.hiddenFather !== undefined ? `${N("child")} was born, a child of ${N("father")} — so all believed. [The true father was ${n.name(Number(e.data.hiddenFather))}.]` : null;
+    case "foundation":
+      return e.participants.length ? `${N("founder")} founded the ${e.data?.name}.` : null;
+    case "ruin":
+      return `The ${e.data?.name} was ${e.data?.how}.`;
     case "rise":
       return `${N("founder")}, a ${e.data?.kind} of ${place}, rose to prominence.`;
     case "extinction":

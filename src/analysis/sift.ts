@@ -10,6 +10,8 @@ export type Archetype =
   | "usurpation"
   | "war"
   | "rise_and_fall"
+  | "hidden_parentage"
+  | "betrayal"
   | "chain";
 
 export interface Story {
@@ -172,6 +174,42 @@ export function sift(h: History): Story[] {
       toTick: h.events[ids[ids.length - 1]].tick,
       eventIds: ids,
       protagonists: [house.founderId, ...titleEvents.map((x) => fig(x, "holder") ?? fig(x, "usurper")!)],
+    });
+  }
+
+  // Hidden parentage: a child of an affair, passed off as the husband's; worth most if the child inherits.
+  for (const f of h.figures) {
+    if (f.biologicalFatherId === null) continue;
+    const birth = h.events.find((x) => x.type === "birth" && x.participants[0].id === f.id)!;
+    const titles = h.events.filter((x) => (x.type === "title" || x.type === "usurpation") && (fig(x, "holder") === f.id || fig(x, "usurper") === f.id));
+    const headed = h.events.filter((x) => x.type === "succession" && fig(x, "heir") === f.id);
+    if (titles.length === 0 && headed.length === 0) continue;
+    const ids = [...new Set([...birth.causes, birth.id, ...headed.map((x) => x.id), ...titles.map((x) => x.id)])].sort((a, b) => a - b);
+    stories.push({
+      archetype: "hidden_parentage",
+      title: `The secret blood of ${name(f.id)}`,
+      score: 30 + titles.length * 25 + headed.length * 15,
+      fromTick: h.events[ids[0]].tick,
+      toTick: h.events[ids[ids.length - 1]].tick,
+      eventIds: ids,
+      protagonists: [f.id, f.biologicalFatherId, f.fatherId].filter((x): x is number => x !== null),
+    });
+  }
+
+  // Betrayal by a friend, and what followed.
+  for (const e of h.events.filter((x) => x.type === "betrayal" && x.data?.friend)) {
+    const chain = descendants(e.id, (x) => ["vengeance", "death", "duel", "feud", "murder"].includes(x.type), 6);
+    const friendship = h.events.find((x) => x.type === "friendship" && x.participants.some((p) => p.id === fig(e, "betrayed")) && x.participants.some((p) => p.id === fig(e, "lover")));
+    const ids = [...new Set([...(friendship ? [friendship.id] : []), ...e.causes, ...chain])].sort((a, b) => a - b);
+    const bloody = chain.some((id) => h.events[id].type === "death");
+    stories.push({
+      archetype: "betrayal",
+      title: `The betrayal of ${name(fig(e, "betrayed")!)} by his friend ${name(fig(e, "lover")!)} (${year(e.tick)})`,
+      score: 35 + (bloody ? 35 : 0) + chain.length * 3,
+      fromTick: h.events[ids[0]].tick,
+      toTick: h.events[ids[ids.length - 1]].tick,
+      eventIds: ids,
+      protagonists: people(ids),
     });
   }
 

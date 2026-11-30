@@ -12,6 +12,7 @@ import {
   Route,
   Settlement,
   Sex,
+  Site,
   SimConfig,
   TICKS_PER_YEAR,
   Terrain,
@@ -73,6 +74,12 @@ export class World {
   famines: (Outbreak | null)[] = [];
   plague: { eventId: Id; untilTick: Tick; settlements: boolean[] } | null = null;
   readonly titles: Title[] = [];
+  readonly sites: Site[] = [];
+  /** Friendship pairs "a:b" → friendship event id. Use addFriendship/endFriendship to keep the index in sync. */
+  friendships = new Map<string, Id>();
+  private friendIndex = new Map<Id, Id[]>();
+  /** Ongoing secret affairs, by the woman's id. */
+  affairs = new Map<Id, { lover: Id; eventId: Id; untilTick: Tick }>();
   /** Titles currently held, by figure. */
   titlesOf = new Map<Id, Id[]>();
   grudges = new Map<Id, Grudge[]>();
@@ -116,6 +123,22 @@ export class World {
   canMarry(id: Id, tick: Tick): boolean {
     const st = this.state[id];
     return this.isActive(id) && st.spouseId === null && !st.celibate && tick - st.widowedTick >= TICKS_PER_YEAR;
+  }
+
+  friendsOf(id: Id): Id[] {
+    return this.friendIndex.get(id) ?? [];
+  }
+
+  addFriendship(a: Id, b: Id, eventId: Id): void {
+    this.friendships.set(this.pairKey(a, b), eventId);
+    this.friendIndex.set(a, [...this.friendsOf(a), b]);
+    this.friendIndex.set(b, [...this.friendsOf(b), a]);
+  }
+
+  endFriendship(a: Id, b: Id): void {
+    this.friendships.delete(this.pairKey(a, b));
+    this.friendIndex.set(a, this.friendsOf(a).filter((x) => x !== b));
+    this.friendIndex.set(b, this.friendsOf(b).filter((x) => x !== a));
   }
 
   /** self + parents + grandparents. Two figures sharing any of these are too closely related to marry. */
@@ -176,13 +199,15 @@ export class World {
   }
 
   addFigure(
-    f: Omit<Figure, "id" | "spouseIds" | "childIds" | "deathTick" | "deathCause" | "fadeTick" | "fadeReason" | "traits">,
+    f: Omit<Figure, "id" | "spouseIds" | "childIds" | "deathTick" | "deathCause" | "fadeTick" | "fadeReason" | "traits" | "biologicalFatherId" | "burialSiteId">,
     settlementId: Id,
   ): Figure {
     const fig: Figure = {
       id: this.figures.length,
       ...f,
       traits: this.inheritTraits(f.fatherId, f.motherId),
+      biologicalFatherId: null,
+      burialSiteId: null,
       deathTick: null,
       deathCause: null,
       fadeTick: null,

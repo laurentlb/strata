@@ -104,6 +104,23 @@ export function checkHistory(h: History, maxReported = 20): string[] {
     if (parentsA.includes(b) || parentsB.includes(a)) fail(`marriage ${e.id}: parent and child`);
     if (parentsA.some((p) => parentsB.includes(p))) fail(`marriage ${e.id}: siblings`);
   }
+  // Hidden fathers and burials.
+  for (const f of figs) {
+    if (f.biologicalFatherId !== null) {
+      const bf = figs[f.biologicalFatherId];
+      if (!bf || bf.sex !== "M") fail(`figure ${f.id} bad biological father`);
+      else if (bf.deathTick !== null && bf.deathTick < f.birthTick - 9) fail(`figure ${f.id}: biological father dead before conception`);
+    }
+    if (f.burialSiteId !== null) {
+      const site = h.sites[f.burialSiteId];
+      if (!site || !site.burials.some((b) => b.figureId === f.id)) fail(`figure ${f.id} burial site mismatch`);
+      if (f.deathTick === null) fail(`figure ${f.id} buried but not dead`);
+    }
+  }
+  for (const site of h.sites) {
+    if (site.settlementId < 0 || site.settlementId >= h.settlements.length) fail(`site ${site.id} bad settlement`);
+    for (const b of site.burials) if (b.tick < site.foundedTick) fail(`site ${site.id}: burial before foundation`);
+  }
   // Houses: heads are male members, in chronological order, alive when they take over.
   for (const house of h.houses) {
     let prev = -Infinity;

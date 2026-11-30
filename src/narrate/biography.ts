@@ -138,6 +138,8 @@ export function biography(n: Narrator, id: Id): string {
     else if (f.fatherId === null) para.push(`${He} appears in the earliest records of ${n.place(f.birthSettlementId)}.`);
     else para.push(`${He} was born at ${n.place(f.birthSettlementId)}, a child of ${n.name(f.fatherId)}.`);
   }
+  if (f.biologicalFatherId !== null)
+    para.push(`[Hidden truth] ${His} true father was not ${n.name(f.fatherId!)} but ${n.name(f.biologicalFatherId)}.`);
   const ch = character(f);
   if (ch) para.push(n.pick(id, [`${He} was remembered as ${ch}.`, `Those who knew ${f.sex === "M" ? "him" : "her"} called ${f.sex === "M" ? "him" : "her"} ${ch}.`, `By all accounts ${he} was ${ch}.`]));
   out.push(para.join(" "));
@@ -273,6 +275,23 @@ export function biography(n: Narrator, id: Id): string {
       case "cadet":
         L(`In ${y} ${he} founded a branch of ${his} own, the House of ${h.houses[f.houseId].name}.`);
         break;
+      case "friendship": {
+        const o = e.participants.find((p) => p.id !== id)!.id;
+        L(n.pick(e.id + id, [`In ${y} ${he} became fast friends with ${n.rel(id, o)}.`, `${He} formed a close friendship with ${n.rel(id, o)} in ${y}.`]));
+        break;
+      }
+      case "affair":
+        if (role === "wife") L(`[Hidden truth] From ${y} ${he} carried on a secret affair with ${R("lover")}${e.data?.withFriend ? `, ${his} husband's friend` : ""}.`);
+        if (role === "lover") L(`[Hidden truth] From ${y} ${he} was the secret lover of ${R("wife")}, wife of ${R("husband")}.`);
+        break;
+      case "betrayal":
+        if (role === "betrayed") L(`In ${y} ${he} learned that ${R("lover")}${e.data?.friend ? ", whom he had called a friend," : ""} was his wife's lover.`);
+        if (role === "lover") L(`In ${y} ${his} affair with ${R("wife")} was discovered by ${R("betrayed")}.`);
+        if (role === "wife") L(`In ${y} ${his} affair with ${R("lover")} came to light.`);
+        break;
+      case "foundation":
+        if (role === "founder") L(`In ${y} ${he} founded the ${e.data?.name}.`);
+        break;
     }
   }
   for (const d of pendingSpouseDeaths) life.push({ t: d.tick - 0.5, s: d.text });
@@ -297,6 +316,10 @@ export function biography(n: Narrator, id: Id): string {
     } else if (cause === "battle") endLines.push(`${He} fell at the ${de.data?.battle} in ${n.year(de.tick)}, aged ${age}.`);
     else if (cause === "executed") endLines.push(`${He} was executed at ${where} in ${n.year(de.tick)}, aged ${age}.`);
     else endLines.push(`${He} died at ${where} in ${n.year(de.tick)}, aged ${age}, ${DEATH_PHRASES[cause] ?? ""}.`);
+    if (f.burialSiteId !== null) {
+      const site = h.sites[f.burialSiteId];
+      endLines.push(site.kind === "battlefield" ? `${He} lies with the fallen on the ${site.name}.` : `${He} was buried in the ${site.name}.`);
+    }
   } else if (f.fadeTick !== null) {
     endLines.push(`After ${n.year(f.fadeTick)} ${he} disappears from the record. ${sub(FADE_PHRASES[f.fadeReason ?? "obscurity"])}`);
   } else {
