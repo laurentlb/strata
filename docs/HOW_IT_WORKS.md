@@ -542,6 +542,18 @@ a generated world:
   with its bias). A last pass ([voice.ts](../src/narrate/voice.ts)) uses
   short names after the first mention and pronouns when the subject does
   not change. No language model is used.
+- **The history book** ([src/narrate/history.ts](../src/narrate/history.ts))
+  tells the world at the scale of centuries. Periods are cut at turning
+  points (a plague reaching many towns, a crown lost, a kingdom breaking
+  away, a long war), 30 to 70 years each. Each chapter gets a title and a
+  topic sentence from what dominated it (*The Great Pestilence*, *The
+  Breaking of Abercoed*, *The Wars of Montbon and Everbury*, *The Reign of
+  …*), then paragraphs on crowns (only the notable successions), wars (with
+  their battles, losses and peace; a war between the same two realms is
+  counted, "for the seventh time"), rebellions, pestilence and hunger,
+  villages founded and deserted, wealth and the families that lost their
+  land, peoples, and the stories the chronicles remember. It uses only the
+  public record: no secrets. `strata run` writes it as `history.md`.
 - **The Atlas** ([src/atlas/build.ts](../src/atlas/build.ts),
   [atlas/web/](../atlas/web)) pre-renders all text with link markup and
   splits the data into chunks; the browser loads ~1.6 MB first, then small

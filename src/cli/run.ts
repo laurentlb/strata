@@ -7,6 +7,9 @@ import { computeStats, Stats } from "../analysis/stats";
 import { simulate } from "../core/sim";
 import { History } from "../core/types";
 import { storiesMarkdown } from "./stories";
+import { bookMarkdown, worldHistory } from "../narrate/history";
+import { Narrator } from "../narrate/biography";
+import { sift } from "../analysis/sift";
 import { ROOT, configFromArgs, fmt, hashHistory, loadContent, sparkline, table, writeJson } from "./common";
 
 export function statsReport(h: History, stats: Stats, extra: Record<string, string> = {}): string {
@@ -44,6 +47,7 @@ export function cmdRun(args: Record<string, unknown>): number {
   });
   writeFileSync(join(out, "report.md"), report);
   writeFileSync(join(out, "stories.md"), storiesMarkdown(h, 30));
+  writeFileSync(join(out, "history.md"), historyMarkdown(h));
   console.log(report);
   if (violations.length > 0) {
     console.log("## Invariant violations\n");
@@ -51,4 +55,11 @@ export function cmdRun(args: Record<string, unknown>): number {
   }
   console.log(`Wrote ${out}`);
   return violations.length > 0 ? 1 : 0;
+}
+
+/** The history book, as plain Markdown. */
+export function historyMarkdown(h: History): string {
+  const n = new Narrator(h);
+  const stories = sift(h).map((s) => ({ id: s.id, title: s.title, from: n.year(s.fromTick), score: s.score, archetype: s.archetype }));
+  return bookMarkdown(worldHistory(n, stories)).replace(/\{\{.:\d+\|([^}]*)\}\}/g, "$1");
 }

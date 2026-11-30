@@ -104,6 +104,9 @@ npm run eval                               # evaluate 8 worlds against 52 plausi
 
 A static website (no server code) built from one world: a parchment map whose
 kingdoms change as you drag the timeline, the best stories on the front page,
+**a history book** of the whole world (chapters cut at its turning points:
+kingdoms and rulers, wars, rebellions, plagues, the land, wealth and peoples;
+the map follows the chapter you read — [example](docs/examples/history-seed7.md)),
 **the world in numbers** (Civilization-style charts of population, wealth,
 kingdoms, peoples and turmoil, decade by decade, and a hall of records),
 **open cases** (unsolved murders, secret fathers, thefts: read the evidence,

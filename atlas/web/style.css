@@ -211,3 +211,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .mind li.now { background: rgba(140,47,28,0.07); border-left: 3px solid var(--accent); padding-left: 6px; }
 .layers { padding-left: 1.4em; }
 .layers li { margin: .3em 0; }
+
+.toc { columns: 2; column-gap: 2em; padding-left: 1.4em; margin: .6em 0 1.2em; }
+.toc li { break-inside: avoid; margin: .15em 0; }
+.chapter p.topic { font-style: italic; font-size: 1.05em; color: #6b4a2b; }
+.chapter h2 .years { font-size: .7em; font-variant: normal; }
+@media (max-width: 700px) { .toc { columns: 1; } }

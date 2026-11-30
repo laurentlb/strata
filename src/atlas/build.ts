@@ -11,6 +11,7 @@
 // Text markup: {{f:ID|Name}} figure link, {{s:ID|Name}} place, {{h:ID|Name}} house, [[...]] hidden truth.
 
 import { goalLines, knowledgeLines } from "../narrate/mind";
+import { worldHistory } from "../narrate/history";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { sift } from "../analysis/sift";
@@ -253,6 +254,9 @@ export function buildAtlas(h: History, outDir: string, webDir: string): { files:
       cursed: h.legends.find((l) => l.kind === "cursed" && l.subjectId === a.id)?.id ?? null,
     })),
   );
+
+  // ---- the history book ----
+  write("history.json", worldHistory(n, stories.map((s) => ({ id: s.id, title: s.title, from: year(s.fromTick), score: s.score, archetype: s.archetype }))));
 
   // ---- world statistics ----
   write("stats.json", worldStats(h, n));

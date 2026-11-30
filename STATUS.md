@@ -4,7 +4,8 @@
 titles, drama, war, social life, love, women's power, politics, economy,
 artifacts, cultures, intrigue, villages, knowledge and goals, sites,
 legends, epithets. Narration with
-hooks, motives, oaths, consequences and sources. Atlas with open cases,
+hooks, motives, oaths, consequences and sources; a history book of the
+world (Atlas "History" page, `history.md`). Atlas with open cases,
 culture map mode, mobile layout, zoomable map. Live at
 https://laurentlb.github.io/strata/ (rebuilt on every push). Atlas v1.1 (family trees, eras, tours, related links).
 
@@ -73,3 +74,5 @@ little (history format documented ✓, --setting ✓), keep showcase size.
 - **2026-11-30** — E15: villages (founding, burning, desertion, resettling,
   dig layers, map), knowledge (who knew, rumours, deathbed whispers) and
   goals in the Atlas ("What drove him", "What he knew"). 56/56 targets.
+- **2026-11-30** — E16: a history book of the world (turning-point periods,
+  themed chapters, recurring wars, public record only).

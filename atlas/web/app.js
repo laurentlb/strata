@@ -55,8 +55,8 @@ const siteLink = (id) => `<a href="#/site/${id}">${esc(S.world.sites[id].name)}<
 /** Text markup → HTML: {{f:ID|Name}}, {{s:ID|Name}}, {{h:ID|Name}}, [[secret]]. */
 function markup(text) {
   let html = esc(text);
-  html = html.replace(/\{\{([fshav]):(\d+)\|([^}]*)\}\}/g, (_m, k, id, name) => {
-    const route = { f: "figure", s: "place", h: "house", a: "artifact", v: "village" }[k];
+  html = html.replace(/\{\{([fshavt]):(\d+)\|([^}]*)\}\}/g, (_m, k, id, name) => {
+    const route = { f: "figure", s: "place", h: "house", a: "artifact", v: "village", t: "story" }[k];
     return `<a href="#/${route}/${id}">${name}</a>`;
   });
   html = html.replace(/\[\[(.+?)\]\](?!\])/g, (_m, inner) => `<span class="secret${S.dig ? " revealed" : ""}">${inner}</span>`);
@@ -1275,6 +1275,39 @@ function statTile(label, value, delta) {
   return `<div class="tile"><div class="k">${esc(label)}</div><div class="v">${value}</div>${delta ? `<div class="d muted">${delta}</div>` : ""}</div>`;
 }
 
+/** The history book: the world at the scale of centuries. */
+async function pageHistory() {
+  const b = await load("history.json");
+  setView({ year: S.world.meta.startYear });
+  content.innerHTML = `
+    <h1>${esc(b.title)}</h1>
+    <div class="meta">The history of the world, as a history book would tell it — kingdoms, wars, plagues, the land and its peoples.</div>
+    <ol class="toc">${b.chapters.map((c, i) => `<li><a href="#" data-ch="${i}">${esc(c.title.replace(/^[IVXL]+\. /, ""))}</a> <span class="muted">${c.from}–${c.to}</span></li>`).join("")}<li><a href="#" data-ch="end">Epilogue</a></li></ol>
+    ${b.preface.map((p) => `<p>${markup(p)}</p>`).join("")}
+    ${b.chapters
+      .map(
+        (c, i) => `<section class="chapter" id="ch${i}" data-from="${c.from}"><h2>${esc(c.title)} <span class="muted years">${c.from}–${c.to}</span></h2>
+        ${c.paras.map((p, j) => `<p class="${j === 0 ? "topic" : ""}">${markup(p)}</p>`).join("")}</section>`,
+      )
+      .join("")}
+    <section class="chapter" id="chend" data-from="${S.world.meta.endYear}"><h2>Epilogue</h2>${b.epilogue.map((p) => `<p>${markup(p)}</p>`).join("")}<p class="source">${esc(b.note)}</p></section>`;
+  content.querySelectorAll("[data-ch]").forEach((a) =>
+    a.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      document.getElementById(`ch${a.dataset.ch}`).scrollIntoView({ behavior: "smooth" });
+    }),
+  );
+  // The timeline follows the chapter being read.
+  const io = new IntersectionObserver(
+    (entries) => {
+      const vis = entries.filter((e) => e.isIntersecting).sort((x, y) => x.boundingClientRect.top - y.boundingClientRect.top)[0];
+      if (vis) setYear(Number(vis.target.dataset.from));
+    },
+    { rootMargin: "0px 0px -60% 0px" },
+  );
+  content.querySelectorAll(".chapter").forEach((s) => io.observe(s));
+}
+
 async function pageNumbers() {
   const st = await load("stats.json");
   setView({ highlight: [] });
@@ -1413,6 +1446,7 @@ async function route() {
     else if (page === "artifact") await pageArtifact(Number(arg));
     else if (page === "cases") await pageCases();
     else if (page === "numbers") await pageNumbers();
+    else if (page === "history") await pageHistory();
     else if (page === "case") await pageCase(Number(arg));
     else if (page === "treasures") await pageTreasures();
     else if (page === "search") pageSearch(decodeURIComponent(arg ?? ""));

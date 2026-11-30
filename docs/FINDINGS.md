@@ -601,3 +601,39 @@ widened to 30 rather than suppressing an emergent effect.
 Lesson 23: **a cheap economic hook (village rents) can move politics through
 two indirect links** (wealth → rebel strength → realms → wars). Always read
 the whole Δ table, not only the targets.
+
+## E16 - A history book (2026-11-30)
+
+**Question:** stories and biographies tell single lives; can the same record
+be told at the scale of a history book?
+
+**Method.** No new simulation: aggregate the event log. The hard part is the
+*periods*. Fixed quarter-centuries (the existing "Ages" pages) cut through
+events; a historian cuts at turning points. Each year gets a score (a plague
+weighted by the towns it reached, a deposition or a new kingdom, a long war,
+a royal line dying out); the strongest years become chapter breaks, at least
+30 years apart, and stretches over 70 years are split. In the showcase world
+this gives seven chapters, e.g. *Crowns Lost and Won (1000–1043)*, *The
+Breaking of Caerfaen*, *The Great Pestilence (1188–1218)*.
+
+**What makes it read like history rather than a list** (each found by
+reading drafts):
+- a *topic sentence* from the chapter's dominant theme;
+- only notable successions (rebels raised, elections, usurpers, conquerors,
+  queens); plain father-to-son chains in one line; small realms summarized;
+- *recurring* wars recognised: Montbon fought Everbury for Penacros ten
+  times — "for the seventh time, Montbon made war on Everbury, to recover
+  lost lands" — a pattern invisible in single stories;
+- change, not repetition ("Caerwen remained the richest town");
+- measures a historian would give: population change, how many landed
+  families lost their land ("Of the sixty families that held lordships in
+  1000, twenty-nine had lost them by 1043"), deserted villages and why;
+- numbers in words, varied phrasing for recurring facts (famine).
+
+It is deliberately the *public* record: it knows nothing of secret murders
+or bastards, and says so in a closing note on sources. The Atlas page moves
+the timeline to the chapter being read.
+
+Lesson 24: **the same event log supports several scales of narration; each
+scale needs its own selection rule** (single lives: drama; stories: causal
+chains; history: turning points and aggregates).
