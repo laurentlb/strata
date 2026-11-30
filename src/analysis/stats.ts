@@ -279,6 +279,55 @@ export function computeStats(h: History): Stats {
   s["politics.alliances"] = count("alliance");
   s["politics.realmsAtEnd"] = h.titles.filter((t) => t.kind === "realm" && h.titles.some((l) => l.kind === "lordship" && l.lieges.length && l.lieges[l.lieges.length - 1].realmId === t.id)).length;
   s["politics.epithets"] = figs.filter((f) => f.epithet && !["the Younger", "the Elder"].includes(f.epithet)).length;
+  // ---- economy ----
+  const lastW = (x: (typeof h.houses)[number]) => (x.wealthByDecade.length ? x.wealthByDecade[x.wealthByDecade.length - 1] : 0);
+  const liveHouses = headed.filter(lastHeadInRecord);
+  const wealths = liveHouses.map(lastW).sort((a, b) => a - b);
+  const pos = wealths.map((x) => Math.max(0, x));
+  const totalW = pos.reduce((a, b) => a + b, 0);
+  let giniNum = 0;
+  pos.forEach((x, i) => (giniNum += (2 * (i + 1) - pos.length - 1) * x));
+  s["economy.gini"] = totalW > 0 ? giniNum / (pos.length * totalW) : 0;
+  s["economy.indebtedPct"] = (100 * wealths.filter((x) => x < 0).length) / Math.max(1, wealths.length);
+  s["economy.poorPct"] = (100 * wealths.filter((x) => x >= 0 && x < 15).length) / Math.max(1, wealths.length);
+  s["economy.richPct"] = (100 * wealths.filter((x) => x >= 250).length) / Math.max(1, wealths.length);
+  s["economy.top10PctShare"] = totalW > 0 ? (100 * pos.slice(Math.floor(pos.length * 0.9)).reduce((a, b) => a + b, 0)) / totalW : 0;
+  for (const occ of ["landed", "knight", "merchant", "craftsman", "yeoman", "peasant"]) {
+    const xs = liveHouses.filter((x) => x.occupation === occ).map(lastW);
+    s[`economy.meanWealth.${occ}`] = xs.length ? mean(xs) : 0;
+  }
+  // Concentration of wealth in places: share of income produced by the richest fifth of settlements.
+  const prosp = h.settlements.map((x) => (x.prosperityByDecade.length ? x.prosperityByDecade[x.prosperityByDecade.length - 1] : 0)).sort((a, b) => b - a);
+  const totalP = prosp.reduce((a, b) => a + b, 0);
+  s["economy.top20PctPlacesShare"] = totalP > 0 ? (100 * prosp.slice(0, Math.max(1, Math.floor(prosp.length / 5))).reduce((a, b) => a + b, 0)) / totalP : 0;
+  s["economy.loans"] = count("loan");
+  s["economy.defaults"] = count("default");
+  s["economy.landSales"] = count("sale");
+  s["economy.ennoblements"] = count("ennoblement");
+  s["economy.ruins"] = h.events.filter((e) => e.type === "ruin" && e.participants.some((p) => p.kind === "house")).length;
+  s["economy.moneyMarriages"] = marriages.filter((e) => e.data?.money).length;
+  // Life expectancy at 20 by the wealth of a figure's house at the time of death.
+  const wealthAt = (f: Figure) => {
+    const hs = h.houses[f.houseId].wealthByDecade;
+    const d = Math.min(hs.length - 1, Math.floor(((f.deathTick ?? end) as number) / DECADE));
+    return d >= 0 ? hs[d] : 0;
+  };
+  const adultDeaths = dead.filter((f) => lifespan(f) >= 20 && f.origin === "born");
+  const richD = adultDeaths.filter((f) => wealthAt(f) >= 250).map(lifespan);
+  const poorD = adultDeaths.filter((f) => wealthAt(f) < 15).map(lifespan);
+  s["economy.ageAtDeathRich"] = richD.length ? mean(richD) : NaN;
+  s["economy.ageAtDeathPoor"] = poorD.length ? mean(poorD) : NaN;
+
+  // ---- artifacts ----
+  const arts = h.artifacts ?? [];
+  s["artifacts.total"] = arts.length;
+  s["artifacts.meanOwners"] = mean(arts.map((a) => a.owners.length));
+  s["artifacts.maxOwners"] = maxOf(arts.map((a) => a.owners.length));
+  for (const k of ["held", "buried", "treasury", "lost", "hoard", "unknown"]) s[`artifacts.fate.${k}`] = arts.filter((a) => a.fate.kind === k).length;
+  const actions = h.events.filter((e) => e.type === "artifact");
+  for (const k of ["looted", "stolen", "sold", "donated", "lost"]) s[`artifacts.${k}`] = actions.filter((e) => e.data?.action === k).length;
+  s["artifacts.crossedHouses"] = arts.filter((a) => new Set(a.owners.filter((o) => o.figureId !== null).map((o) => h.figures[o.figureId!].houseId)).size >= 3).length;
+  s["legends.cursed"] = (h.legends ?? []).filter((l) => l.kind === "cursed").length;
   const legends = h.legends ?? [];
   s["legends.total"] = legends.length;
   for (const k of ["hero", "ghost", "saint", "haunted_field", "curse"]) s[`legends.${k}`] = legends.filter((l) => l.kind === k).length;

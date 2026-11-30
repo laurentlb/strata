@@ -5,6 +5,7 @@
 import { Id, TICKS_PER_YEAR, Tick } from "../types";
 import { World } from "../world";
 import { die } from "./demography";
+import { onBattleWon } from "./artifacts";
 import { legendOnBattle } from "./legends";
 import { battlefieldFor, slightCastle } from "./sites";
 import { hasClaim } from "./politics";
@@ -187,6 +188,7 @@ function monthOfWar(w: World, tick: Tick, war: War): void {
     const losing = attackerWon ? def.includes(id) : att.includes(id);
     if (rng.int(100) < (losing ? d.battleDeathPctLoser : d.battleDeathPctWinner)) die(w, tick, id, "battle", [ev.id], { battle: String(ev.data!.name) });
   }
+  onBattleWon(w, tick, ev.id, attackerWon ? att : def);
   const fallen = w.events.filter((x, i) => i > ev.id && x.type === "death" && x.causes[0] === ev.id).length;
   legendOnBattle(w, tick, ev.id, fallen, seat);
   if (attackerWon && rng.int(100) < d.conquestPct) conquer(w, tick, war, target, ev.id, lord);

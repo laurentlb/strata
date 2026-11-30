@@ -1,0 +1,50 @@
+{
+  "rentPer100": 4,
+  "tradeYieldPct": 30,
+  "kingTaxPct": 10,
+  "upkeep": {
+    "landed": 4,
+    "knight": 2,
+    "merchant": 2,
+    "craftsman": 1,
+    "steward": 2,
+    "yeoman": 1,
+    "peasant": 1
+  },
+  "startWealth": {
+    "landed": 150,
+    "knight": 50,
+    "merchant": 80,
+    "craftsman": 25,
+    "steward": 30,
+    "yeoman": 15,
+    "peasant": 5
+  },
+  "wage": {
+    "landed": 0,
+    "knight": 9,
+    "merchant": 3,
+    "craftsman": 6,
+    "steward": 8,
+    "yeoman": 4,
+    "peasant": 2
+  },
+  "dowryPct": 10,
+  "loanInterestPct": 10,
+  "defaultAfterYears": 8,
+  "purchaseMinWealth": 300,
+  "sellerMaxWealth": 10,
+  "ennobleWealth": 600,
+  "ruinDebt": 150,
+  "costs": {
+    "castle": 250,
+    "chapel": 40,
+    "abbey": 300,
+    "convent": 80,
+    "war": 15,
+    "artifact": 30
+  },
+  "poorMortalityPct": 125,
+  "richMortalityPct": 85,
+  "lifestylePct": 8
+}

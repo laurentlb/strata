@@ -1,8 +1,8 @@
 // History schema: the contract between the simulation, the Atlas and game
 // developers. Bump SCHEMA_VERSION on any incompatible change.
 
-export const SCHEMA_VERSION = 6;
-export const GENERATOR_VERSION = "0.6.0";
+export const SCHEMA_VERSION = 7;
+export const GENERATOR_VERSION = "0.7.0";
 export const TICKS_PER_YEAR = 12;
 
 /** Months since the start of the simulation. */
@@ -68,7 +68,17 @@ export interface Settlement {
   capacity: number; // background population the land can feed
   /** Background population at each decade boundary (index = decade). */
   populationByDecade: number[];
+  /** Resources of the surrounding land (grain, timber, wool, stone, iron, silver, fish, salt). */
+  resources: Resource[];
+  /** Trade value: roads, sea, river, rare goods. Markets concentrate wealth. */
+  trade: number;
+  /** Yearly income produced here (rents + trade), in marks, at each decade boundary. */
+  prosperityByDecade: number[];
 }
+
+export type Resource = "grain" | "timber" | "wool" | "stone" | "iron" | "silver" | "fish" | "salt";
+
+export type Occupation = "landed" | "knight" | "merchant" | "craftsman" | "steward" | "yeoman" | "peasant";
 
 export interface Route {
   id: Id;
@@ -89,6 +99,49 @@ export interface House {
   parentHouseId: Id | null; // for cadet branches
   /** Successive heads, in order. */
   heads: { figureId: Id; fromTick: Tick }[];
+  /** How the house lives. Changes when a merchant house buys land, or a lord's house is ruined. */
+  occupation: Occupation;
+  /** Wealth in silver marks at each decade boundary (negative = in debt). */
+  wealthByDecade: number[];
+}
+
+export type ArtifactKind = "crown" | "seal" | "sword" | "ring" | "brooch" | "chalice" | "reliquary" | "tapestry" | "book" | "helm";
+
+export type ArtifactHow =
+  | "made"
+  | "inherited"
+  | "regalia" // passed with a crown
+  | "dowry"
+  | "gift"
+  | "looted"
+  | "stolen"
+  | "sold"
+  | "donated"
+  | "seized";
+
+/** Where an artifact ends up. */
+export type ArtifactFate =
+  | { kind: "held"; figureId: Id }
+  | { kind: "buried"; siteId: Id; withFigure: Id }
+  | { kind: "treasury"; siteId: Id } // an abbey or convent
+  | { kind: "lost"; settlementId: Id; siteId: Id | null; how: string } // lost on a battlefield, in a river…
+  | { kind: "hoard"; settlementId: Id; hiddenBy: Id } // hidden, its owner died with the secret
+  | { kind: "unknown" };
+
+export interface Artifact {
+  id: Id;
+  kind: ArtifactKind;
+  name: string;
+  material: string;
+  description: string;
+  makerId: Id | null; // a craftsman figure, when known
+  makerName: string;
+  madeTick: Tick;
+  madeAt: Id; // settlement
+  value: number; // marks
+  /** Every owner in order (figure or site), with how it came to them. */
+  owners: { tick: Tick; figureId: Id | null; siteId: Id | null; how: ArtifactHow; eventId: Id | null }[];
+  fate: ArtifactFate;
 }
 
 export interface Figure {
@@ -119,13 +172,13 @@ export interface Figure {
   office: string | null;
 }
 
-export type LegendKind = "hero" | "ghost" | "saint" | "haunted_field" | "curse";
+export type LegendKind = "hero" | "ghost" | "saint" | "haunted_field" | "curse" | "cursed";
 
 /** A tale told about the past. Each version is marked against the truth. */
 export interface Legend {
   id: Id;
   kind: LegendKind;
-  subjectKind: "figure" | "event";
+  subjectKind: "figure" | "event" | "artifact";
   subjectId: Id;
   place: Id;
   originEventIds: Id[];
@@ -157,6 +210,7 @@ export type TitleHow =
   | "usurpation"
   | "election"
   | "conquest"
+  | "purchase" // bought from an impoverished lord
   | "rebellion" // a king overthrown by his vassals
   | "independence" // a new realm proclaimed by rebels
   | "confiscation"; // taken from a defeated rebel
@@ -222,7 +276,13 @@ export type EventType =
   | "rebellion" // vassals rise against their king
   | "deposition" // a king is overthrown
   | "independence" // rebels proclaim a new realm
-  | "submission"; // a rebellion is crushed
+  | "submission" // a rebellion is crushed
+  | "loan" // a house borrows from a richer one
+  | "default" // a debt is not repaid
+  | "sale" // a lordship is sold
+  | "ruin" // (also used for sites) a house loses its fortune
+  | "ennoblement" // a merchant house enters the nobility
+  | "artifact"; // an artifact is made, taken, lost, given, hidden…
 
 export type EntityKind = "figure" | "settlement" | "house";
 
@@ -271,6 +331,7 @@ export interface History {
   titles: Title[];
   sites: Site[];
   legends: Legend[];
+  artifacts: Artifact[];
   figures: Figure[];
   events: WorldEvent[];
 }
@@ -455,7 +516,49 @@ export interface PoliticsContent {
   seatConquestTakesCrown: number;
 }
 
+export interface EconomyContent {
+  /** Marks of rent per 100 inhabitants per year (the lord's share). */
+  rentPer100: number;
+  /** Fraction (%) of trade value turned into merchant income. */
+  tradeYieldPct: number;
+  kingTaxPct: number;
+  /** Yearly upkeep per household member by occupation. */
+  upkeep: Record<string, number>;
+  startWealth: Record<string, number>;
+  /** Fixed yearly income by occupation (non-landed). */
+  wage: Record<string, number>;
+  dowryPct: number;
+  /** % of its fortune a house spends each year on display and hospitality (scaled by greed). */
+  lifestylePct: number;
+  loanInterestPct: number;
+  defaultAfterYears: number;
+  /** A merchant house this rich may buy a lordship from a lord this poor. */
+  purchaseMinWealth: number;
+  sellerMaxWealth: number;
+  ennobleWealth: number;
+  ruinDebt: number;
+  costs: Record<string, number>;
+  /** Mortality multipliers (%) for the poor and the rich. */
+  poorMortalityPct: number;
+  richMortalityPct: number;
+}
+
+export interface ArtifactsContent {
+  commissionPpmPerYear: number;
+  weddingGiftPct: number;
+  victorySwordPct: number;
+  graveGoodsPct: number;
+  lootPct: number;
+  lostInBattlePct: number;
+  theftPpmPerYear: number;
+  donatePct: number;
+  hoardPct: number;
+  salePct: number;
+}
+
 export interface Content {
+  economy: EconomyContent;
+  artifacts: ArtifactsContent;
   love: LoveContent;
   women: WomenContent;
   politics: PoliticsContent;

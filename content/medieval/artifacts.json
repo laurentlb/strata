@@ -1,0 +1,12 @@
+{
+  "commissionPpmPerYear": 30000,
+  "weddingGiftPct": 30,
+  "victorySwordPct": 25,
+  "graveGoodsPct": 30,
+  "lootPct": 40,
+  "lostInBattlePct": 30,
+  "theftPpmPerYear": 3000,
+  "donatePct": 25,
+  "hoardPct": 5,
+  "salePct": 40
+}

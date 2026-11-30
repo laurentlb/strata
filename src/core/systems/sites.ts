@@ -4,6 +4,8 @@
 
 import { Id, SiteKind, TICKS_PER_YEAR, Tick } from "../types";
 import { World } from "../world";
+import { onFoundation } from "./artifacts";
+import { householdOf, spend } from "./economy";
 import { holderOf } from "./titles";
 
 function addSite(w: World, tick: Tick, kind: SiteKind, name: string, settlementId: Id, founderId: Id | null, houseId: Id | null, causes: Id[]): Id {
@@ -17,6 +19,7 @@ function addSite(w: World, tick: Tick, kind: SiteKind, name: string, settlementI
     causes,
     data: { siteId: id, kind, name },
   });
+  onFoundation(w, tick, id, founderId, w.events.length - 1);
   return id;
 }
 
@@ -33,6 +36,7 @@ function vows(w: World, tick: Tick): void {
     const kind = f.sex === "F" ? "convent" : "abbey";
     let house = w.sites.find((s) => s.kind === kind && s.settlementId === sid && s.ruinedTick === null);
     let founded = false;
+    if (!house && !spend(w, householdOf(w, id), w.content.economy.costs[kind] ?? 80)) continue; // cannot afford to found one
     if (!house) {
       const saint = rng.pick(w.content.names.saints);
       const sidx = addSite(w, tick, kind, `${kind === "convent" ? "Convent" : "Abbey"} of St. ${saint}, ${w.settlements[sid].name}`, sid, id, null, []);
@@ -69,13 +73,13 @@ export function yearlySites(w: World, tick: Tick): void {
     const sid = w.state[head].settlementId;
     const lord = (w.titlesOf.get(head) ?? []).length > 0;
     const hasChapel = w.sites.some((s) => s.kind === "chapel" && s.houseId === h.id && s.ruinedTick === null);
-    if (!hasChapel && rng.chance(Math.trunc((sc.chapelPpmPerYear * f.traits.piety) / 50))) {
+    if (!hasChapel && rng.chance(Math.trunc((sc.chapelPpmPerYear * f.traits.piety) / 50)) && spend(w, h.id, w.content.economy.costs.chapel)) {
       const local = w.localSaints.filter((x) => x.place === sid || w.nearby[sid].includes(x.place));
       const saint = local.length && rng.int(100) < w.content.legends.localSaintDedicationPct ? rng.pick(local).name : rng.pick(w.content.names.saints);
       addSite(w, tick, "chapel", `Chapel of St. ${saint}, ${w.settlements[sid].name}`, sid, head, h.id, []);
       w.markDrama(tick, head);
     }
-    if (lord && f.traits.piety >= 60 && rng.chance(sc.abbeyPpmPerYear)) {
+    if (lord && f.traits.piety >= 60 && rng.chance(sc.abbeyPpmPerYear) && spend(w, h.id, w.content.economy.costs.abbey)) {
       const saint = rng.pick(w.content.names.saints);
       addSite(w, tick, "abbey", `Abbey of St. ${saint}`, sid, head, null, []);
       w.markDrama(tick, head);
@@ -90,6 +94,7 @@ export function yearlySites(w: World, tick: Tick): void {
     if (standing) continue;
     const tr = w.figures[lord].traits;
     if (!rng.chance(Math.trunc((sc.castlePpmPerYear * (100 + tr.ambition + tr.boldness)) / 200))) continue;
+    if (!spend(w, householdOf(w, lord), w.content.economy.costs.castle)) continue;
     const rebuilt = w.sites.some((s) => s.kind === "castle" && s.settlementId === t.seat);
     addSite(w, tick, "castle", `${rebuilt ? "New " : ""}Castle of ${w.settlements[t.seat].name}`, t.seat, lord, w.figures[lord].houseId, []);
     w.markDrama(tick, lord);

@@ -5,6 +5,8 @@ import { DeathCause, Figure, Id, Origin, Sex, TICKS_PER_YEAR, Tick } from "../ty
 import { World } from "../world";
 import { inheritGrudges } from "./drama";
 import { onDeathLove, onMarriage, takeGriefDeaths } from "./love";
+import { onDeathArtifacts, onWedding } from "./artifacts";
+import { addWealth, householdOf, mortalityPct, tierIndex } from "./economy";
 import { leftRecord } from "./houses";
 import { legendOnDeath } from "./legends";
 import { bury } from "./sites";
@@ -19,8 +21,20 @@ function annualMortalityPpm(w: World, age: number): number {
 
 /** Every marriage goes through here, so love and heartbreak are noticed. */
 export function wed(w: World, tick: Tick, a: Id, b: Id, causes: Id[], data?: Record<string, number>): Id {
-  const ev = w.marry(tick, a, b, causes, data);
+  // The bride's family pays a dowry to the groom's household.
+  const bride = w.figures[a].sex === "F" ? a : b;
+  const groom = bride === a ? b : a;
+  const fromHouse = householdOf(w, bride);
+  const toHouse = householdOf(w, groom);
+  const purse = w.wealth.get(fromHouse) ?? 0;
+  const dowry = purse > 0 && fromHouse !== toHouse ? Math.min(300, Math.trunc((purse * w.content.economy.dowryPct) / 100)) : 0;
+  const ev = w.marry(tick, a, b, causes, dowry > 0 ? { ...(data ?? {}), dowry } : data);
+  if (dowry > 0) {
+    addWealth(w, fromHouse, -dowry);
+    addWealth(w, toHouse, dowry);
+  }
   onMarriage(w, tick, a, b, ev.id);
+  onWedding(w, tick, a, b, ev.id);
   return ev.id;
 }
 
@@ -29,6 +43,7 @@ export function die(w: World, tick: Tick, id: Id, cause: DeathCause, causes: Id[
   if (!ev) return;
   const battleSite = cause === "battle" && causes.length ? w.events[causes[0]].data?.siteId : undefined;
   bury(w, tick, id, typeof battleSite === "number" ? battleSite : null);
+  onDeathArtifacts(w, tick, id, ev.id);
   leftRecord(w, tick, id, ev.id);
   inheritGrudges(w, tick, id);
   onDeathLove(w, tick, id, ev.id);
@@ -44,7 +59,8 @@ export function deaths(w: World, tick: Tick): void {
     const f = w.figures[id];
     const sid = w.state[id].settlementId;
     const age = w.ageYears(f, tick);
-    const base = Math.floor(annualMortalityPpm(w, age) / TICKS_PER_YEAR);
+    // The poor die more easily, the rich less (food, warmth, care).
+    const base = Math.floor((annualMortalityPpm(w, age) * mortalityPct(w, id)) / 100 / TICKS_PER_YEAR);
     const famine = w.famines[sid];
     const famineExtra = famine ? Math.floor((base * (d.famine.mortalityMultiplierPct - 100)) / 100) : 0;
     const plagueOn = w.plague !== null && w.plague.settlements[sid];
@@ -94,6 +110,8 @@ export function marriages(w: World, tick: Tick): void {
     if (!eligible(f)) continue; // may have married earlier this tick
     const age = w.ageYears(f, tick);
     if (!rng.chance(m.seekPpmPerMonth)) continue;
+    // A poor family's daughter, without a dowry, finds fewer suitors.
+    if (f.sex === "F" && tierIndex(w, householdOf(w, id)) <= 1 && rng.int(100) < 50) continue;
     // Heirs of titled houses often have their marriages arranged; others in love wait for their beloved.
     const heirOfTitle = isHeirOfTitle(w, id);
     const arranged = heirOfTitle && rng.int(100) < w.content.love.arrangedHeirPct;
@@ -109,8 +127,32 @@ export function marriages(w: World, tick: Tick): void {
     if (pool.length > 0) {
       // An arranged match prefers a partner from another titled house.
       const ranked = arranged ? pool.filter((c) => houseHoldsTitle(w, w.figures[c].houseId)) : [];
-      const choice = ranked.length ? rng.pick(ranked) : rng.pick(pool);
-      wed(w, tick, id, choice, [], ranked.length ? { arranged: 1 } : undefined);
+      let choice: Id;
+      let money = false;
+      if (ranked.length) choice = rng.pick(ranked);
+      else {
+        // Otherwise families weigh fortunes: like marries like, and money marries blood.
+        const myHouse = householdOf(w, id);
+        const myTier = tierIndex(w, myHouse);
+        const myTitled = houseHoldsTitle(w, w.figures[id].houseId);
+        const weights = pool.map((c) => {
+          const ch = householdOf(w, c);
+          const t = tierIndex(w, ch);
+          let wt = Math.max(1, 10 - 3 * Math.abs(t - myTier));
+          const theirTitled = houseHoldsTitle(w, w.figures[c].houseId);
+          if ((myTitled && myTier <= 2 && !theirTitled && t >= 4 && w.houses[ch].occupation === "merchant") ||
+              (theirTitled && t <= 2 && !myTitled && myTier >= 4 && w.houses[myHouse].occupation === "merchant")) wt += 30;
+          return wt;
+        });
+        const total = weights.reduce((x, y) => x + y, 0);
+        let r = rng.int(total);
+        let k = 0;
+        while (r >= weights[k]) r -= weights[k++];
+        choice = pool[k];
+        // "Money marries blood": a poor noble and a rich merchant's child.
+        money = weights[k] > 30;
+      }
+      wed(w, tick, id, choice, [], ranked.length ? { arranged: 1 } : money ? { money: 1 } : undefined);
     } else if (rng.chance(m.commonerSpousePpm)) {
       // Promote a commoner from the background population.
       const sex: Sex = f.sex === "M" ? "F" : "M";

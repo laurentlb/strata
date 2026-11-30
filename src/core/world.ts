@@ -14,6 +14,7 @@ import {
   Sex,
   Site,
   Legend,
+  Artifact,
   SimConfig,
   TICKS_PER_YEAR,
   Terrain,
@@ -77,6 +78,13 @@ export class World {
   readonly titles: Title[] = [];
   readonly sites: Site[] = [];
   readonly legends: Legend[] = [];
+  readonly artifacts: Artifact[] = [];
+  /** Wealth in marks, by house id. */
+  wealth = new Map<Id, number>();
+  /** Open debts: borrower house → lender house. */
+  debts = new Map<Id, { lender: Id; amount: number; sinceTick: Tick; eventId: Id }>();
+  /** Artifacts held, by figure. */
+  possessions = new Map<Id, Id[]>();
   localSaints: { name: string; place: Id; legendId: Id }[] = [];
   /** Current loves: both directions. */
   loves = new Map<Id, { partner: Id; eventId: Id; sinceTick: Tick }>();
@@ -204,8 +212,11 @@ export class World {
       origin,
       parentHouseId,
       heads: [],
+      occupation: origin === "founder" || origin === "cadet" ? "knight" : origin === "commoner" ? "peasant" : "yeoman",
+      wealthByDecade: [],
     };
     this.houses.push(h);
+    this.wealth.set(h.id, this.content.economy.startWealth[h.occupation] ?? 0);
     return h;
   }
 

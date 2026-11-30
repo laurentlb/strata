@@ -4,6 +4,7 @@
 
 import { FadeReason, Figure, HouseOrigin, Id, Origin, Sex, TICKS_PER_YEAR, Tick } from "../types";
 import { World } from "../world";
+import { setOccupation } from "./economy";
 import { onTitleHolderGone, titleAnchors } from "./titles";
 
 const MINOR_AGE = 16;
@@ -257,8 +258,11 @@ function rise(w: World, tick: Tick): void {
   for (const s of w.settlements) {
     const target = Math.trunc((w.bgPop[s.id] * hc.targetHouseholdsPer1000) / 1000);
     if (households[s.id] >= target || !rng.chance(hc.risePpmPerYear)) continue;
+    // Merchants rise where trade flows; elsewhere knights, yeomen, craftsmen, stewards.
+    const kind = rng.int(100) < Math.min(70, Math.trunc(s.trade / 2)) ? "merchant" : rng.pick(RISE_KINDS);
     const houseId = createHousehold(w, tick, s.id, "upstart", []);
     const h = w.houses[houseId];
+    setOccupation(w, houseId, kind === "knighted" ? "knight" : kind, true);
     w.addEvent({
       tick,
       type: "rise",
@@ -268,7 +272,7 @@ function rise(w: World, tick: Tick): void {
         { kind: "figure", id: h.founderId, role: "founder" },
       ],
       causes: [],
-      data: { kind: rng.pick(RISE_KINDS) },
+      data: { kind },
     });
   }
 }

@@ -10,6 +10,8 @@ import { World } from "../world";
 import { die } from "./demography";
 import { leftRecord } from "./houses";
 import { bury, battlefieldFor } from "./sites";
+import { onBattleWon } from "./artifacts";
+import { householdOf, tierIndex } from "./economy";
 import { routeDistance } from "./geography";
 import { grantee, holderOf, realmOf, setTitleHolder } from "./titles";
 
@@ -56,6 +58,8 @@ export function loyalty(w: World, lord: Id, king: Id, realm: Id, tick: Tick): nu
   const seatOfLord = w.state[lord].settlementId;
   const d = routeDistance(w, seatOfLord, w.titles[realm].seat);
   if (d !== Infinity) s -= Math.min(25, Math.trunc(d / 40));
+  // A rich vassal needs his king less.
+  if (tierIndex(w, householdOf(w, lord)) >= 4) s -= 10;
   if (["usurpation", "rebellion", "conquest"].includes(howKingGotIt(w, realm))) s -= 15;
   if (w.ageYears(w.figures[king], tick) < 16) s -= 15;
   if (hasClaim(w, lord, realm)) s -= 25;
@@ -181,7 +185,12 @@ function monthOfRebellion(w: World, tick: Tick, realm: Id, r: NonNullable<Return
   const d = w.content.drama;
   const rebelSeats = new Set(r.lordships.map((l) => w.titles[l].seat));
   const loyalSeats = new Set(lordshipsOf(w, realm).filter((l) => !r.lordships.includes(l)).map((l) => w.titles[l].seat));
-  const strength = (seats: Set<Id>) => [...seats].reduce((a, s) => a + w.bgPop[s], 0);
+  // Men and money: population, plus what the lords can pay for.
+  const strength = (seats: Set<Id>) =>
+    [...seats].reduce((a, s) => {
+      const lord = holderOf(w, s);
+      return a + w.bgPop[s] + (lord !== null ? Math.max(0, w.wealth.get(householdOf(w, lord)) ?? 0) : 0);
+    }, 0);
   if (rng.chance(w.content.politics.rebelBattlePpmPerMonth)) {
     // Fight where a rebel lordship borders a loyal one, or at the rebels' first seat.
     let place = w.titles[r.lordships[0]].seat;
@@ -202,6 +211,7 @@ function monthOfRebellion(w: World, tick: Tick, realm: Id, r: NonNullable<Return
     ev.data!.siteId = battlefieldFor(w, tick, place, ev.id);
     if (rebelsWon) r.rebelWins++;
     else r.loyalWins++;
+    onBattleWon(w, tick, ev.id, rebelsWon ? rebels : loyal);
     w.markDrama(tick, ...rebels, ...loyal);
     for (const id of [...rebels, ...loyal]) {
       const losing = rebelsWon ? loyal.includes(id) : rebels.includes(id);

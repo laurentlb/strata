@@ -126,6 +126,14 @@ export function checkHistory(h: History, maxReported = 20): string[] {
     if (l.subjectKind === "event" && !h.events[l.subjectId]) fail(`legend ${l.id} bad subject event`);
     for (let i = 1; i < l.versions.length; i++) if (l.versions[i].tick < l.versions[i - 1].tick) fail(`legend ${l.id} versions out of order`);
   }
+  // Artifacts: owners in time order; a held artifact's holder exists; buried ones lie in a real site.
+  for (const a of h.artifacts ?? []) {
+    for (let i = 1; i < a.owners.length; i++) if (a.owners[i].tick < a.owners[i - 1].tick) fail(`artifact ${a.id} owners out of order`);
+    if (a.fate.kind === "held" && !figs[a.fate.figureId]) fail(`artifact ${a.id} held by unknown figure`);
+    if (a.fate.kind === "held" && figs[a.fate.figureId].deathTick !== null && figs[a.fate.figureId].deathTick! < end && !["crown", "seal"].includes(a.kind))
+      fail(`artifact ${a.id} still held by the dead figure ${a.fate.figureId}`);
+    if ((a.fate.kind === "buried" || a.fate.kind === "treasury") && !h.sites[a.fate.siteId]) fail(`artifact ${a.id} in unknown site`);
+  }
   // Houses: heads are male members, in chronological order, alive when they take over.
   for (const house of h.houses) {
     let prev = -Infinity;

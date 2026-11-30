@@ -2,6 +2,8 @@
 
 import { births, deaths, marriages, wed } from "./systems/demography";
 import { assignEpithets } from "./systems/epithets";
+import { setupRegalia, yearlyArtifacts } from "./systems/artifacts";
+import { recordWealth, setupEconomy, setupHouses, yearlyEconomy } from "./systems/economy";
 import { love } from "./systems/love";
 import { politics } from "./systems/politics";
 import { disasters, recordPopulation } from "./systems/disasters";
@@ -47,9 +49,13 @@ export function simulate(config: SimConfig, baseContent: Content): History {
     while (sid < w.settlements.length - 1 && r >= w.settlements[sid].capacity) r -= w.settlements[sid++].capacity;
     createHousehold(w, 0, sid, "founder", []);
   }
+  setupEconomy(w);
   setupTitles(w, 0);
+  setupHouses(w);
+  setupRegalia(w, 0);
   const endTick = config.years * TICKS_PER_YEAR;
   recordPopulation(w, 0);
+  recordWealth(w, 0);
   for (let tick = 1; tick <= endTick; tick++) {
     disasters(w, tick);
     deaths(w, tick);
@@ -63,6 +69,9 @@ export function simulate(config: SimConfig, baseContent: Content): History {
     yearlyHouses(w, tick);
     yearlySites(w, tick);
     yearlyLegends(w, tick);
+    yearlyEconomy(w, tick);
+    yearlyArtifacts(w, tick);
+    recordWealth(w, tick);
     recordPopulation(w, tick);
     if (tick % TICKS_PER_YEAR === 0) w.active = w.active.filter((id) => w.isActive(id));
   }
@@ -77,6 +86,7 @@ export function simulate(config: SimConfig, baseContent: Content): History {
     titles: w.titles,
     sites: w.sites,
     legends: w.legends,
+    artifacts: w.artifacts,
     figures: w.figures,
     events: w.events,
   };

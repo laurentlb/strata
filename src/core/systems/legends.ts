@@ -221,6 +221,7 @@ function newTale(w: World, p: Pending): { tale: Tale; scapegoat?: Id } | null {
       return { tale: { ...base, cursedHouse: w.houses[w.figures[sg].houseId].name, sin: `the ${rng.pick(SINS)} of ${nameOf(w, sg)}` }, scapegoat: sg };
     }
   }
+  return null;
 }
 
 /** One retelling: a single fact drifts. */
@@ -339,7 +340,8 @@ export function yearlyLegends(w: World, tick: Tick): void {
     const last = l.versions[l.versions.length - 1];
     if (tick - last.tick < lc.retellYears * TICKS_PER_YEAR) continue;
     if (rng.int(100) >= lc.driftPct) continue;
-    const t = taleMap(w).get(l.id)!;
+    const t = taleMap(w).get(l.id);
+    if (!t) continue; // tales told by other systems (cursed objects) do not drift here
     drift(w, l, t, tick);
     const text = render(w, l, t);
     if (text !== last.text) l.versions.push({ tick, text, truth: truthOf(l, t) });

@@ -5,6 +5,7 @@
 
 import { Id, SuccessionLaw, TICKS_PER_YEAR, Tick, Title, TitleHow } from "../types";
 import { World } from "../world";
+import { regaliaFollow } from "./artifacts";
 import { createHousehold, relation, successor } from "./houses";
 
 export function holderOf(w: World, titleId: Id): Id | null {
@@ -34,6 +35,7 @@ export function setTitleHolder(w: World, titleId: Id, figureId: Id, tick: Tick, 
   }
   t.holders.push({ figureId, fromTick: tick, how });
   w.titlesOf.set(figureId, [...(w.titlesOf.get(figureId) ?? []), titleId]);
+  regaliaFollow(w, tick, titleId, figureId, how);
 }
 
 /** Farthest-point sampling of realm capitals, then assignment by route distance. */

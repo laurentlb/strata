@@ -61,6 +61,9 @@ function placeSettlements(w: World): void {
       foundedTick: 0,
       capacity: capacity[cell],
       populationByDecade: [],
+      resources: [],
+      trade: 0,
+      prosperityByDecade: [],
     });
     w.famines.push(null);
     w.bgPop.push(Math.trunc((capacity[cell] * w.content.demography.background.initialPctOfCapacity) / 100));
