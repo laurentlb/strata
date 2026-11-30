@@ -471,3 +471,28 @@ dev world: ~12% mixed marriages, ~10% of lordships held by a lord of another
 people, ~9% of towns changing culture in 200 years, ~22 elections under the
 Caerwyn law. More peoples meant more breakaway kingdoms and more wars
 (+35%), so the base war rate was lowered (36000 ppm). 52/52 targets.
+
+## E13 - The world in numbers (2026-11-30)
+
+A "Numbers" page in the Atlas, in the spirit of Civilization's
+demographics: stat tiles and a ranking of kingdoms (towns, people, income)
+at the timeline's year, then decade-by-decade charts — population, births
+and deaths, adult age at death, infant mortality, causes of death, wealth by
+class, inequality (Gini, share of the richest tenth), wealth produced,
+towns / people / income of each kingdom, towns and population of each
+people, wars / battles / rebellions, murders / duels / executions, famines
+and plagues, houses rising and dying out, marriages and love matches,
+legends and treasures — plus a hall of records. Charts follow the dataviz
+rules: validated categorical palette (now also used on the map, replacing
+inks that failed the lightness, chroma and contrast checks), one axis per
+chart, legends and end labels, hover tooltips, a table view, click to move
+the timeline.
+
+**Bug found by the macro view:** inequality rose to 0.99 over 300 years.
+Not economics: a house founded mid-history started its wealth record at its
+founding decade, so every per-decade reading (charts, biographies, the
+rich-vs-poor statistics) took the wrong entry for newer houses. Records are
+now aligned with the history (empty before founding). The real curve: Gini
+0.27 at the start, ~0.76 plateau; the richest tenth holds ~60%.
+Lesson: **aggregate views over time catch indexing bugs that end-of-run
+metrics never see.**

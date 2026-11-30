@@ -247,8 +247,8 @@ function drawMap() {
     const ri = realmIndex(realmAt(s.id, year));
     const ink =
       S.mode === "cultures"
-        ? CULTURE_INKS[cultureAt(s, year) % CULTURE_INKS.length]
-        : REALM_INKS[((ri % REALM_INKS.length) + REALM_INKS.length) % REALM_INKS.length];
+        ? cultureColor(cultureAt(s, year))
+        : realmColor(realmAt(s.id, year));
     ctx.beginPath();
     ctx.arc(x, y, r + 2.5 * dpr, 0, Math.PI * 2);
     ctx.fillStyle = ink + "55";
@@ -419,11 +419,12 @@ function setYear(y) {
   S.year = Math.max(S.world.meta.startYear, Math.min(S.world.meta.endYear, y));
   yearInput.value = S.year;
   $("#yearlabel").textContent = `Anno ${S.year}`;
+  document.querySelectorAll(".chart").forEach((c) => c._placeNow && c._placeNow());
   const key = S.mode === "cultures"
     ? S.world.cultures
         .map((c) => {
           const towns = S.world.settlements.filter((s) => cultureAt(s, S.year) === c.id).length;
-          return towns ? `<span class="sw" style="background:${CULTURE_INKS[c.id % CULTURE_INKS.length]}"></span>${esc(c.name)} <span class="muted kname">(${towns} towns)</span>` : "";
+          return towns ? `<span class="sw" style="background:${cultureColor(c.id)}"></span>${esc(c.name)} <span class="muted kname">(${towns} towns)</span>` : "";
         })
         .join("")
     : S.world.realms
@@ -431,7 +432,7 @@ function setYear(y) {
       const owned = S.world.lordships.some((l) => realmAt(l.id, S.year) === r.id);
       if (!owned) return "";
       const k = holderAt(r.holders, S.year);
-      return `<span class="sw" style="background:${REALM_INKS[i % REALM_INKS.length]}"></span>${esc(r.name.replace("Kingdom of ", ""))}${k !== null ? ` <span class="muted kname">(${esc(figName(k))})</span>` : ""}`;
+      return `<span class="sw" style="background:${realmColor(r.id)}"></span>${esc(r.name.replace("Kingdom of ", ""))}${k !== null ? ` <span class="muted kname">(${esc(figName(k))})</span>` : ""}`;
     })
     .join("");
   $("#realmkey").innerHTML = key;
@@ -986,6 +987,256 @@ async function pageCase(id) {
   );
 }
 
+// ---------- charts (World in numbers) ----------
+// Validated categorical palette (dataviz reference, checked on the parchment surface):
+// identity colors in fixed order; pale slots always come with labels or a table view.
+const PALETTE = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"];
+const OTHER = "#9a9993";
+const SEQ = "#2a78d6";
+
+/** Realm colors: each realm keeps one slot; realms that never coexist may share a slot. */
+let realmColorMap = new Map();
+function computeRealmColors() {
+  const w = S.world;
+  const life = new Map(); // realm id → [firstYear, lastYear] with at least one town
+  for (let y = w.meta.startYear; y <= w.meta.endYear; y += 10)
+    for (const l of w.lordships) {
+      const r = realmAt(l.id, y);
+      if (r === null) continue;
+      const span = life.get(r) ?? [y, y];
+      span[0] = Math.min(span[0], y);
+      span[1] = Math.max(span[1], y);
+      life.set(r, span);
+    }
+  const order = [...life.entries()].sort((a, b) => a[1][0] - b[1][0] || a[0] - b[0]);
+  const taken = []; // [slot, from, to]
+  for (const [rid, [from, to]] of order) {
+    let slot = 0;
+    while (slot < PALETTE.length && taken.some(([s, f, t]) => s === slot && f <= to && t >= from)) slot++;
+    realmColorMap.set(rid, slot < PALETTE.length ? PALETTE[slot] : OTHER);
+    taken.push([slot, from, to]);
+  }
+}
+const realmColor = (rid) => realmColorMap.get(rid) ?? OTHER;
+const CULTURE_COLORS = [PALETTE[6], PALETTE[5], PALETTE[4], PALETTE[3]];
+const cultureColor = (cid) => CULTURE_COLORS[cid % CULTURE_COLORS.length];
+
+const fmtN = (x) => (x === null || x === undefined ? "—" : Math.abs(x) >= 10000 ? `${Math.round(x / 1000)}k` : Number.isInteger(x) ? String(x) : x.toFixed(x < 10 ? 2 : 1));
+
+/**
+ * A time chart. series: [{name, color, values}] (values per decade, aligned with years).
+ * kind: "line" or "stack". One y axis. Hover: crosshair + tooltip; click: move the timeline.
+ */
+function timeChart(title, years, series, { kind = "line", unit = "", note = "" } = {}) {
+  const id = `ch${Math.random().toString(36).slice(2, 8)}`;
+  const W = 640, H = 220, L = 46, R = kind === "line" && series.length <= 4 ? 96 : 12, T = 10, B = 24;
+  const n = years.length;
+  const x = (i) => L + (i / Math.max(1, n - 1)) * (W - L - R);
+  let max = 0;
+  if (kind === "stack") for (let i = 0; i < n; i++) max = Math.max(max, series.reduce((a, s) => a + (s.values[i] ?? 0), 0));
+  else for (const s of series) for (const v of s.values) if (v !== null && v > max) max = v;
+  max = max <= 0 ? 1 : max * 1.08;
+  const y = (v) => T + (1 - v / max) * (H - T - B);
+  let g = "";
+  for (let k = 0; k <= 4; k++) {
+    const v = (max / 4) * k;
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="gridl"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="axis">${fmtN(Math.round(v))}</text>`;
+  }
+  const step = Math.max(1, Math.ceil(n / 7));
+  for (let i = 0; i < n; i += step) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" class="axis">${years[i]}</text>`;
+  let marks = "";
+  if (kind === "stack") {
+    const base = new Array(n).fill(0);
+    for (const s of series) {
+      const top = s.values.map((v, i) => base[i] + (v ?? 0));
+      const pts = top.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+      const back = base.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).reverse().join(" ");
+      marks += `<polygon points="${pts} ${back}" fill="${s.color}" fill-opacity="0.85" stroke="#f3ead3" stroke-width="1"/>`;
+      top.forEach((v, i) => (base[i] = v));
+    }
+  } else {
+    for (const s of series) {
+      let d = "";
+      let pen = false;
+      s.values.forEach((v, i) => {
+        if (v === null || v === undefined) {
+          pen = false;
+          return;
+        }
+        d += `${pen ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`;
+        pen = true;
+      });
+      marks += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`;
+    }
+    // Direct labels at the line ends (≤ 4 series).
+    if (series.length <= 4) {
+      const ends = series.map((s) => {
+        let i = s.values.length - 1;
+        while (i > 0 && (s.values[i] === null || s.values[i] === undefined)) i--;
+        return { s, yy: y(s.values[i] ?? 0) };
+      }).sort((a, b) => a.yy - b.yy);
+      for (let k = 1; k < ends.length; k++) if (ends[k].yy - ends[k - 1].yy < 13) ends[k].yy = ends[k - 1].yy + 13;
+      for (const e of ends) marks += `<text x="${W - R + 6}" y="${e.yy + 4}" class="dlabel">${esc(e.s.name)}</text>`;
+    }
+  }
+  const legend = series.length >= 2 ? `<div class="clegend">${series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("")}</div>` : "";
+  const table = `<details class="ctable"><summary>Table</summary><div class="tscroll"><table><tr><th>Year</th>${series.map((s) => `<th>${esc(s.name)}</th>`).join("")}</tr>${years
+    .map((yr, i) => `<tr><td>${yr}</td>${series.map((s) => `<td class="num">${fmtN(s.values[i])}</td>`).join("")}</tr>`)
+    .join("")}</table></div></details>`;
+  const html = `<div class="chart" id="${id}"><h3>${esc(title)}${unit ? ` <span class="muted">(${esc(unit)})</span>` : ""}</h3>${legend}
+    <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(title)}">${g}${marks}<line class="nowline" y1="${T}" y2="${H - B}"/><line class="cross" y1="${T}" y2="${H - B}" visibility="hidden"/><rect class="hit" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/></svg>
+    <div class="ctip"></div>${note ? `<p class="muted cnote">${note}</p>` : ""}${table}</div>`;
+  // Wire interactivity after insertion.
+  queueMicrotask(() => {
+    const root = document.getElementById(id);
+    if (!root) return;
+    const svg = root.querySelector("svg");
+    const cross = root.querySelector(".cross");
+    const tip = root.querySelector(".ctip");
+    const now = root.querySelector(".nowline");
+    const placeNow = () => {
+      const i = Math.round((S.year - years[0]) / 10);
+      now.setAttribute("x1", x(i));
+      now.setAttribute("x2", x(i));
+    };
+    placeNow();
+    root._placeNow = placeNow;
+    const at = (ev) => {
+      const box = svg.getBoundingClientRect();
+      const px = ((ev.clientX - box.left) / box.width) * W;
+      return Math.max(0, Math.min(n - 1, Math.round(((px - L) / (W - L - R)) * (n - 1))));
+    };
+    const hit = root.querySelector(".hit");
+    hit.addEventListener("pointermove", (ev) => {
+      const i = at(ev);
+      cross.setAttribute("x1", x(i));
+      cross.setAttribute("x2", x(i));
+      cross.setAttribute("visibility", "visible");
+      const rows = series
+        .map((s) => [s, s.values[i]])
+        .filter(([, v]) => v !== null && v !== undefined && (kind !== "stack" || v > 0))
+        .sort((a, b) => (kind === "stack" ? b[1] - a[1] : 0))
+        .slice(0, 9)
+        .map(([s, v]) => `<div><i style="background:${s.color}"></i>${esc(s.name)} <b>${fmtN(v)}</b></div>`)
+        .join("");
+      tip.innerHTML = `<b>${years[i]}s</b>${rows}`;
+      tip.style.display = "block";
+      const rb = root.getBoundingClientRect();
+      tip.style.left = Math.min(rb.width - 170, Math.max(0, ev.clientX - rb.left + 12)) + "px";
+      tip.style.top = ev.clientY - rb.top + 12 + "px";
+    });
+    hit.addEventListener("pointerleave", () => {
+      cross.setAttribute("visibility", "hidden");
+      tip.style.display = "none";
+    });
+    hit.addEventListener("click", (ev) => setYear(years[at(ev)]));
+  });
+  return html;
+}
+
+function statTile(label, value, delta) {
+  return `<div class="tile"><div class="k">${esc(label)}</div><div class="v">${value}</div>${delta ? `<div class="d muted">${delta}</div>` : ""}</div>`;
+}
+
+async function pageNumbers() {
+  const st = await load("stats.json");
+  setView({ highlight: [] });
+  const Y = st.years;
+  const d = Math.max(0, Math.min(Y.length - 1, Math.round((S.year - Y[0]) / 10)));
+  const d50 = Math.max(0, d - 5);
+  const delta = (arr) => {
+    const a = arr[d50], b = arr[d];
+    if (a === null || b === null || d === d50) return "";
+    const pct = a ? Math.round((100 * (b - a)) / Math.abs(a)) : 0;
+    return `${pct >= 0 ? "▲" : "▼"} ${Math.abs(pct)}% in 50 years`;
+  };
+  const liveRealms = st.realms.filter((r) => r.towns[d] > 0).sort((a, b) => b.population[d] - a.population[d]);
+  const keep = (arr) => arr.filter((s) => s.values.some((v) => v));
+  const realmSeries = (field) => keep(st.realms.map((r) => ({ name: r.name, color: realmColor(r.id), values: r[field] })));
+  const cultureSeries = (field) => keep(st.cultures.map((c) => ({ name: c.name, color: cultureColor(c.id), values: c[field] })));
+  const occName = { landed: "Lords", knight: "Knights", merchant: "Merchants", craftsman: "Craftsmen", steward: "Stewards", yeoman: "Yeomen", peasant: "Peasants" };
+  const classes = Object.keys(occName).map((o, i) => ({ name: occName[o], color: PALETTE[i], values: st.wealth.byClass[o] }));
+  content.innerHTML = `
+    <h1>The world in numbers</h1>
+    <div class="meta">Decade by decade, ${Y[0]}–${Y[Y.length - 1]}. Tap or drag on a chart to move the timeline; the red line marks the year on the map.</div>
+    <h2>In the ${Y[d]}s</h2>
+    <div class="tiles">
+      ${statTile("People", fmtN(st.population.background[d]), delta(st.population.background))}
+      ${statTile("Recorded lives", fmtN(st.population.notables[d]), delta(st.population.notables))}
+      ${statTile("Kingdoms", liveRealms.length, "")}
+      ${statTile("Inequality (Gini)", st.wealth.gini[d].toFixed(2), "")}
+      ${statTile("Adult age at death", fmtN(st.life.adultAgeAtDeath[d]), "")}
+    </div>
+    <h2>The kingdoms in the ${Y[d]}s</h2>
+    <div class="tscroll"><table class="rank"><tr><th>#</th><th>Kingdom</th><th>Ruler</th><th class="num">Towns</th><th class="num">People</th><th class="num">Income</th></tr>
+      ${liveRealms
+        .map((r, i) => {
+          const realm = S.world.realms.find((x) => x.id === r.id);
+          const k = realm ? holderAt(realm.holders, Y[d] + 5) : null;
+          return `<tr><td>${i + 1}</td><td><i class="sw" style="background:${realmColor(r.id)}"></i>${esc(r.name)}</td><td>${k !== null ? figLink(k) : "—"}</td><td class="num">${r.towns[d]}</td><td class="num">${fmtN(r.population[d])}</td><td class="num">${fmtN(r.income[d])}</td></tr>`;
+        })
+        .join("")}</table></div>
+    <h2>Population and life</h2>
+    ${timeChart("People in the land", Y, [{ name: "People", color: SEQ, values: st.population.background }], { note: "The whole population, common folk included." })}
+    ${timeChart("Births and deaths among recorded lives", Y, [
+      { name: "Births", color: PALETTE[0], values: st.population.births },
+      { name: "Deaths", color: PALETTE[1], values: st.population.deaths },
+    ], { unit: "per decade" })}
+    ${timeChart("Adult age at death", Y, [{ name: "Age", color: SEQ, values: st.life.adultAgeAtDeath }], { unit: "years", note: "Mean age at death of those who reached 15." })}
+    ${timeChart("Infant mortality", Y, [{ name: "Infant mortality", color: SEQ, values: st.life.infantMortalityPct }], { unit: "% of births" })}
+    ${timeChart("Causes of death", Y, [
+      { name: "Natural", color: PALETTE[0], values: st.causes.natural },
+      { name: "Violence", color: PALETTE[1], values: st.causes.violence },
+      { name: "Famine", color: PALETTE[2], values: st.causes.famine },
+      { name: "Plague", color: PALETTE[3], values: st.causes.plague },
+    ], { kind: "stack", unit: "deaths per decade" })}
+    <h2>Wealth</h2>
+    ${timeChart("Wealth by class", Y, classes, { kind: "stack", unit: "marks held by living houses" })}
+    ${timeChart("Inequality", Y, [{ name: "Gini", color: SEQ, values: st.wealth.gini }], { note: "0 = all houses equally rich, 1 = one house holds everything." })}
+    ${timeChart("Share of the richest tenth", Y, [{ name: "Top 10%", color: SEQ, values: st.wealth.top10 }], { unit: "% of all wealth" })}
+    ${timeChart("Wealth produced each year", Y, [{ name: "Income", color: SEQ, values: st.wealth.income }], { unit: "marks: rents and trade" })}
+    <h2>Kingdoms</h2>
+    ${timeChart("Towns held by each kingdom", Y, realmSeries("towns"), { kind: "stack" })}
+    ${timeChart("People ruled by each kingdom", Y, realmSeries("population"), { kind: "stack" })}
+    ${timeChart("Wealth produced in each kingdom", Y, realmSeries("income"), { kind: "stack", unit: "marks a year" })}
+    <h2>Peoples</h2>
+    ${timeChart("Towns of each people", Y, cultureSeries("towns"), { kind: "stack" })}
+    ${timeChart("Population of each people", Y, cultureSeries("population"), { kind: "stack" })}
+    <h2>War and turmoil</h2>
+    ${timeChart("Wars, battles and rebellions", Y, [
+      { name: "Battles", color: PALETTE[0], values: st.turmoil.battle },
+      { name: "Wars", color: PALETTE[1], values: st.turmoil.war },
+      { name: "Rebellions", color: PALETTE[2], values: st.turmoil.rebellion },
+    ], { unit: "per decade" })}
+    ${timeChart("Murders, duels and executions", Y, [
+      { name: "Duels", color: PALETTE[0], values: st.turmoil.duel },
+      { name: "Murders", color: PALETTE[1], values: st.turmoil.murder },
+      { name: "Executions", color: PALETTE[2], values: st.turmoil.execution },
+    ], { unit: "per decade" })}
+    ${timeChart("Famines and plagues", Y, [
+      { name: "Famines", color: PALETTE[0], values: st.turmoil.famine },
+      { name: "Plagues", color: PALETTE[1], values: st.turmoil.plague },
+    ], { unit: "per decade" })}
+    <h2>Families</h2>
+    ${timeChart("Houses", Y, [{ name: "Living houses", color: SEQ, values: st.families.housesAlive }])}
+    ${timeChart("Houses rising and dying out", Y, [
+      { name: "Risen", color: PALETTE[0], values: st.families.rises },
+      { name: "Died out", color: PALETTE[1], values: st.families.extinctions },
+    ], { unit: "per decade" })}
+    ${timeChart("Marriages", Y, [
+      { name: "All marriages", color: PALETTE[0], values: st.families.marriages },
+      { name: "Love matches", color: PALETTE[1], values: st.families.loveMatches },
+    ], { unit: "per decade" })}
+    <h2>Memory</h2>
+    ${timeChart("Legends and treasures", Y, [
+      { name: "New legends", color: PALETTE[0], values: st.culture.legendsBorn },
+      { name: "Objects made", color: PALETTE[1], values: st.culture.artifactsMade },
+    ], { unit: "per decade" })}
+    <h2>Hall of records</h2>
+    <dl class="facts">${st.records.map((r) => `<dt>${esc(r.label)}</dt><dd>${markup(r.text)}</dd>`).join("")}</dl>`;
+}
+
+
 function notFound() {
   content.innerHTML = `<h1>Lost to time</h1><p>No record survives here. <a href="#/">Return to the chronicle.</a></p>`;
 }
@@ -1009,6 +1260,7 @@ async function route() {
   const [page, arg] = hash.split("/");
   content.scrollTop = 0;
   if (small()) window.scrollTo(0, 0);
+  document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("on", (a.getAttribute("href") ?? "").replace("#/", "").split("/")[0] === page));
   try {
     if (!page) await pageHome();
     else if (page === "story") await pageStory(Number(arg));
@@ -1022,6 +1274,7 @@ async function route() {
     else if (page === "era") await pageEra(Number(arg));
     else if (page === "artifact") await pageArtifact(Number(arg));
     else if (page === "cases") await pageCases();
+    else if (page === "numbers") await pageNumbers();
     else if (page === "case") await pageCase(Number(arg));
     else if (page === "treasures") await pageTreasures();
     else if (page === "search") pageSearch(decodeURIComponent(arg ?? ""));
@@ -1080,6 +1333,7 @@ $("#yearlabel").addEventListener("click", async () => {
   yearInput.min = world.meta.startYear;
   yearInput.max = world.meta.endYear;
   S.year = world.meta.startYear;
+  computeRealmColors();
   buildTerrain();
   resizeMap();
   drawDensity();

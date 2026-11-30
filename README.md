@@ -101,6 +101,8 @@ npm run eval                               # evaluate 8 worlds against 52 plausi
 
 A static website (no server code) built from one world: a parchment map whose
 kingdoms change as you drag the timeline, the best stories on the front page,
+**the world in numbers** (Civilization-style charts of population, wealth,
+kingdoms, peoples and turmoil, decade by decade, and a hall of records),
 **open cases** (unsolved murders, secret fathers, thefts: read the evidence,
 name the guilty, then see the truth), a map that shows kingdoms or peoples,
 guided tours that step a story across the map, a page for each quarter-century

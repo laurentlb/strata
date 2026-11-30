@@ -141,6 +141,31 @@ ol.clues li { margin-bottom: 8px; }
 .verdict { border: 2px double var(--rule); padding: 4px 16px 10px; border-radius: 4px; background: var(--paper-2); }
 .verdict.right h2 { color: #2e5b2a; border: 0; }
 .verdict.wrong h2 { color: var(--accent); border: 0; }
+#nav { display: flex; gap: 18px; padding: 4px 18px; background: var(--paper-2); border-bottom: 1px solid var(--rule); font-variant: small-caps; font-size: 15px; overflow-x: auto; white-space: nowrap; }
+#nav a { border: 0; color: var(--ink-2); }
+#nav a:hover, #nav a.on { color: var(--accent); }
+.chart { position: relative; margin: 10px 0 18px; }
+.chart h3 { margin: 0 0 2px; font-size: 16px; }
+.chart svg { display: block; }
+.chart .gridl { stroke: var(--rule); stroke-width: 0.6; opacity: 0.6; }
+.chart .axis { fill: var(--ink-3); font-size: 11px; }
+.chart .dlabel { fill: var(--ink-2); font-size: 11px; }
+.chart .nowline { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.chart .cross { stroke: var(--ink-3); stroke-width: 1; }
+.clegend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink-2); margin-bottom: 2px; }
+.clegend i, .ctip i, .rank .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.ctip { position: absolute; display: none; pointer-events: none; background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: 5px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(60, 40, 20, 0.2); z-index: 3; min-width: 120px; }
+.cnote { font-size: 13px; margin: 2px 0; }
+.ctable summary { font-size: 12px; color: var(--ink-3); cursor: pointer; }
+.tscroll { overflow-x: auto; }
+.ctable table, table.rank { border-collapse: collapse; font-size: 13px; margin-top: 4px; }
+.ctable td, .ctable th, table.rank td, table.rank th { padding: 2px 8px; border-bottom: 1px solid var(--rule); text-align: left; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.tile { border: 1px solid var(--rule); background: var(--paper-2); border-radius: 3px; padding: 6px 10px; }
+.tile .k { font-size: 12px; color: var(--ink-3); font-variant: small-caps; }
+.tile .v { font-size: 22px; }
+.tile .d { font-size: 12px; }
 .intro { background: var(--paper-2); border: 1px solid var(--rule); padding: 12px 16px; border-radius: 3px; }
 @media (max-width: 900px) {
   /* Phones and small tablets: one column, the page scrolls (not an inner panel). */
@@ -176,5 +201,6 @@ ol.clues li { margin-bottom: 8px; }
   .prose p { text-align: left; }
   ul.timeline li { padding: 5px 0 5px 12px; }
   .tour { top: 92px; }
+  #nav { padding: 6px 12px; gap: 16px; font-size: 16px; }
   .filters button { padding: 6px 10px; }
 }
