@@ -371,7 +371,12 @@ export function sift(h: History): Story[] {
     const exposed = chain.some((id) => h.events[id].type === "conspiracy" && h.events[id].data?.stage === "exposed");
     stories.push({
       archetype: "conspiracy",
-      title: `The conspiracy of ${name(fig(e, "leader")!)} against ${name(fig(e, "target")!)} (${year(e.tick)})`,
+      title: (() => {
+        const [l, t] = [fig(e, "leader")!, fig(e, "target")!];
+        const same = name(l) === name(t);
+        const nm = (id: Id) => name(id) + (same && h.figures[id].epithet ? ` ${h.figures[id].epithet}` : "");
+        return same && nm(l) === nm(t) ? `The conspiracy against ${name(t)} (${year(e.tick)})` : `The conspiracy of ${nm(l)} against ${nm(t)} (${year(e.tick)})`;
+      })(),
       score: 45 + (coup?.data?.outcome === "killed" ? 40 : 0) + (exposed ? 25 : 0) + chain.length * 2,
       fromTick: h.events[ids[0]].tick,
       toTick: h.events[ids[ids.length - 1]].tick,

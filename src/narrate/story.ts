@@ -3,6 +3,7 @@
 import { Artifact, History, Id, TICKS_PER_YEAR, WorldEvent } from "../core/types";
 import type { Story } from "../analysis/sift";
 import { Narrator } from "./biography";
+import { kinship } from "./kinship";
 import { connector, foreshadow, leftBehind, motive, oath, plain, polish, spoken } from "./voice";
 
 function cap(s: string): string {
@@ -147,9 +148,12 @@ export function eventSentence(n: Narrator, e: WorldEvent): string | null {
       const tg = e.participants.find((p) => p.role === "target")?.id;
       const male = tg === undefined || n.h.figures[tg].sex === "M";
       const band = n2 ? ` and ${W[n2] ?? n2} accomplice${n2 > 1 ? "s" : ""}` : "";
+      const ld = e.participants.find((p) => p.role === "leader")?.id;
+      const kin = ld !== undefined && tg !== undefined ? kinship(n.h, ld, tg) : null;
+      const own = kin && kin !== "self" && !kin.includes(" ") ? `${n.h.figures[ld!].sex === "M" ? "his" : "her"} own ${kin}, ` : "";
       return e.data?.outcome === "killed"
-        ? `${N("leader")}${band} fell upon ${N("target")} ${e.data?.occasion} and killed ${male ? "him" : "her"}.`
-        : `${N("leader")}${band} fell upon ${N("target")} ${e.data?.occasion}, but ${male ? "he" : "she"} escaped.`;
+        ? `${N("leader")}${band} fell upon ${own}${N("target")}${own ? "," : ""} ${e.data?.occasion}${own ? "," : ""} and killed ${male ? "him" : "her"}.`
+        : `${N("leader")}${band} fell upon ${own}${N("target")}${own ? "," : ""} ${e.data?.occasion}, but ${male ? "he" : "she"} escaped.`;
     }
     case "love": {
       const why = e.data?.forbidden === "feud" ? ", though their houses were at feud" : e.data?.forbidden === "rank" ? ", though their families stood far apart in rank" : "";

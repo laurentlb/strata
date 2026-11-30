@@ -32,7 +32,7 @@ npm run sim -- --seed 42 --years 300 --settlements 60 --households 180 --out my-
 
 | Key | Content |
 |---|---|
-| `schemaVersion` | format version (8) |
+| `schemaVersion` | format version (9) |
 | `meta` | generator name and version, the `config` used (seed, years, start year, settlements, households, overrides), `ticksPerYear` (12), `endTick` |
 | `terrain` | `width`, `height` (cells), `cellSize` (map units per cell), `elevation[]` (0–1000), `biome[]` (0 water, 1 plains, 2 forest, 3 hills, 4 mountains), `river[]` (0/1), row-major |
 | `cultures[]` | `id`, `name`, `adjective`, `law` (`agnatic`, `male_preference`, `elective`) |
@@ -151,6 +151,13 @@ Every event: `id`, `tick`, `type`, `place` (settlement or null),
 | `foundation` | founder | `siteId`, `kind`, `name` |
 | `artifact` | owner, maker, taker, fallen, thief, seller, buyer, donor | `artifactId`, `name`, `kind`, `action`, `occasion`, `price`, `secret`… |
 | `legend` | subject or scapegoat | `legendId`, `kind`, `artifactId` |
+| `discovery` | knower, culprit, victim | `kind` (murder, affair, theft, parentage), `how` (witness, gossip), `secret` |
+| `blackmail` | blackmailer, victim | `kind`, `secret` |
+| `revelation` | revealer, culprit, victim, accomplice | `kind` |
+| `confession` | penitent, culprit, victim, accomplice | `kind` |
+| `challenge` | claimant, challenged | `title`, `outcome` (set aside, failed) |
+| `conspiracy` | leader, target, conspirator…, informer | `stage` (formed is secret; exposed) |
+| `coup` | leader, target, conspirator… | `occasion`, `outcome` (killed, failed), `conspirators` |
 
 ## Customizing a world
 
@@ -169,4 +176,4 @@ command line: `--set "drama.warPpmPerYear=10000,economy.dowryPct=20"`.
 meaning; adding fields or event types also bumps it during the prototype
 phase. Readers should ignore unknown fields and event types. History:
 v5 legends, v6 love/women/politics/epithets, v7 economy/artifacts,
-v8 cultures.
+v8 cultures, v9 intrigue (secrets, blackmail, confessions, conspiracies).

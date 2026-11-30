@@ -204,3 +204,6 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   #nav { padding: 6px 12px; gap: 16px; font-size: 16px; }
   .filters button { padding: 6px 10px; }
 }
+
+.hook { font-style: italic; font-size: 1.08em; color: #6b4a2b; margin: .4em 0 .8em; }
+.source { font-style: italic; color: #8a7a62; font-size: .92em; border-top: 1px solid #d8c9a6; padding-top: .5em; margin-top: 1em; }

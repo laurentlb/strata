@@ -502,7 +502,7 @@ async function pageHome() {
   const renderCards = (a) => {
     $("#storycards").innerHTML = (a ? stories.filter((s) => s.arch === a) : varied(stories))
       .slice(0, 24)
-      .map((s) => `<a class="card" href="#/story/${s.id}"><span class="t">${esc(s.title)}</span><span class="s"><span class="badge">${ARCH[s.arch] ?? s.arch}</span> ${s.from}–${s.to}</span><span class="x">${esc(excerpt(s.text))}</span></a>`)
+      .map((s) => `<a class="card" href="#/story/${s.id}"><span class="t">${esc(s.title)}</span><span class="s"><span class="badge">${ARCH[s.arch] ?? s.arch}</span> ${s.from}–${s.to}</span><span class="x">${esc(s.hook ?? excerpt(s.text))}</span></a>`)
       .join("");
   };
   renderCards("");
@@ -544,7 +544,9 @@ async function pageStory(id) {
     <h1>${esc(s.title)}</h1>
     <div class="meta"><span class="badge">${ARCH[s.arch] ?? s.arch}</span> ${s.from}–${s.to}</div>
     <div class="tour"><button id="tprev">◀</button> <button id="tplay">Follow on the map</button> <button id="tnext">▶</button> <span id="tpos" class="muted"></span></div>
+    ${s.hook ? `<p class="hook">${esc(s.hook)}</p>` : ""}
     ${prose(s.text)}
+    ${s.source ? `<p class="source">${esc(s.source)}</p>` : ""}
     <h2>People</h2>
     <div class="cols">${uniq(s.people).map((p) => `<div>${figLink(p)} <span class="muted">${lifespan(p)}</span></div>`).join("")}</div>
     <h2>The record, event by event</h2>

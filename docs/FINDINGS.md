@@ -496,3 +496,52 @@ now aligned with the history (empty before founding). The real curve: Gini
 0.27 at the start, ~0.76 plateau; the richest tenth holds ~60%.
 Lesson: **aggregate views over time catch indexing bugs that end-of-run
 metrics never see.**
+
+## E14 - Intrigue and the craft of narration (2026-11-30)
+
+**Question:** stories had events but little inner life: why did people act,
+who knew what, and what did it cost the people left behind?
+
+**Intrigue: secrets as currency.** Every hidden act (secret murder, affair,
+theft, a child of another father) now creates a *secret* with a culprit, a
+victim and a set of people who know. A witness may see it (40%); knowers
+gossip; a greedy, dishonest knower blackmails (yearly payments, or the
+culprit silences him for good); a grudge or a conscience makes a knower
+reveal it, with consequences by kind (feud for a murder, a challenged
+inheritance for a bastard); the dying may confess. **Conspiracies:**
+ambitious, dishonest men plot against the lord whose heir they are, a hated
+lord or a titled rival; they recruit the target's enemies and their own
+friends; a loyal or honest recruit may inform; plots leak; the strike comes
+at a feast, a hunt or on the road, and either kills and takes the title or
+fails and ends on the scaffold.
+
+Per dev world (8 seeds): ~250 discoveries, ~9 blackmails, ~1 public
+revelation, ~28 deathbed confessions, ~6.5 conspiracies (~1.4 betrayed by
+an informer), ~4 coups (about half kill the target). Violent adult male
+deaths did not change (22.9% vs 22.6%): intrigue redistributes violence
+more than it adds to it. 54/54 targets (new: conspiracies, confessions).
+
+**Narration.** Stories now open with a hook ("A secret murder, a wrong
+accusation, and an innocent man's death") and, when they end in a death, a
+prologue that starts from it ("To understand how Kol Dalgard came to die…").
+Acts carry a motive from the actor's traits ("Owain, nursing his hatred,
+sought vengeance…"); avengers swear oaths ("I will not rest until Kol pays
+for my father's blood"); accusers, rebels and penitents speak; deaths count
+the cost ("He left a widow and five children; the eldest, Odo, was nine");
+early events foreshadow later ones ("Neither man would forget it"); the
+epilogue visits the graves and the tale people still tell, and the text is
+attributed to the annals of a nearby abbey, with a note when the monks'
+patrons are in the story. A final pass shortens names after the first
+mention and uses pronouns when the subject does not change. Biographies
+gain tomb inscriptions, the family left behind, and lines for every
+intrigue event.
+
+**Bugs met on the way:** an oath read "until Idris pays for my Owain"
+(the kinship helper returned a name, not a relation: only kin now swear);
+a pronoun pointed to the wrong man after a "He left…" sentence (only known
+time phrases may precede a sentence's subject now); a coup by a son read as
+any other murder (the family tie is now named: "fell upon his own father").
+
+Lesson 22: **reading twenty generated stories end to end finds more than
+any metric** — every bug above was grammatical or referential, invisible to
+the eval.

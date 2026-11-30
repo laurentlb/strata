@@ -2,20 +2,23 @@
 
 **Phase:** research prototype. Simulation: geography, demography, houses,
 titles, drama, war, social life, love, women's power, politics, economy,
-artifacts, cultures, sites, legends, epithets. Atlas with open cases,
+artifacts, cultures, intrigue, sites, legends, epithets. Narration with
+hooks, motives, oaths, consequences and sources. Atlas with open cases,
 culture map mode, mobile layout, zoomable map. Live at
 https://laurentlb.github.io/strata/ (rebuilt on every push). Atlas v1.1 (family trees, eras, tours, related links).
-Atlas not yet deployed (Laurent uploads; see docs/DEPLOY.md).
 
 ## Latest eval (8 seeds x 200y, 30 settlements)
-49/49 targets, ~2.6 s per world. Economy: Gini 0.79, 47% poor / 16% rich
+54/54 targets, ~2.6 s per world. Intrigue: ~250 discoveries, ~9
+blackmails, ~28 confessions, ~6.5 conspiracies, ~4 coups per world. Economy: Gini 0.79, 47% poor / 16% rich
 households, hubs produce 30% of income. ~470 artifacts per world. ~13 rebellions, ~5 royal alliances,
 ~30 elopements, ~42 regencies, ~8 women holding titles per world; 62% of
 adult women and ~60% of all adults have a story beat.
 
 ## Known issues
 - Narration: friends avenging friends are not named as friends; long
-  names ("Fulk Smith of Elmmoor the Rebel").
+  names ("Fulk Smith of Elmmoor the Rebel"); people sharing a name (father
+  and son) stay in full form, which is heavy.
+- Public revelations are rare (~1 per world); blackmail rarely escalates.
 - "Women in power" stories can be repetitive (lists of wars).
 - Atlas: world.json and index.json grow with world size; split them for the
   500-year showcase.
@@ -61,3 +64,7 @@ little (history format documented ✓, --setting ✓), keep showcase size.
   49/49 targets.
 - **2026-11-30** — Atlas polish (mobile, zoom, labels), open cases,
   cultures, history format doc, --setting. 52/52 targets.
+- **2026-11-30** — E14: intrigue (secrets, blackmail, revelations,
+  confessions, challenges, conspiracies, coups); narration craft (hooks,
+  prologues, motives, oaths, spoken lines, consequences, foreshadowing,
+  epilogues, sources, names and pronouns). 54/54 targets.

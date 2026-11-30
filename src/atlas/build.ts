@@ -174,9 +174,21 @@ export function buildAtlas(h: History, outDir: string, webDir: string): { files:
   write(
     "stories.json",
     stories.map((s) => {
-      const text = tellStory(n, s).split("\n").slice(3).join("\n");
+      let body = tellStory(n, s).split("\n").slice(3);
+      let hook: string | undefined;
+      let source: string | undefined;
+      if (/^\*.*\*$/.test(body[0] ?? "")) {
+        hook = body[0].slice(1, -1);
+        body = body.slice(1);
+      }
+      const last = body[body.length - 1] ?? "";
+      if (last.startsWith("*From the annals")) {
+        source = last.slice(1, -1);
+        body = body.slice(0, -1);
+      }
+      const text = body.join("\n").trim();
       const places = [...new Set(s.eventIds.map((id) => h.events[id].place).filter((p): p is number => p !== null))];
-      return { id: s.id, arch: s.archetype, title: s.title, score: Math.round(s.score), from: year(s.fromTick), to: year(s.toTick), text: secretize(text), events: s.eventIds, people: s.protagonists, places };
+      return { id: s.id, arch: s.archetype, title: s.title, score: Math.round(s.score), from: year(s.fromTick), to: year(s.toTick), hook, source, text: secretize(text), events: s.eventIds, people: s.protagonists, places };
     }),
   );
 

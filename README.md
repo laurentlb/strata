@@ -55,6 +55,7 @@ duel becomes, over five generations of retelling:
 | **Conflict** | Rivalries, duels, murder plots (often **secret**), **false accusations**, grudges inherited across generations (widows raise sons to avenge), vengeance, **blood feuds**, peace marriages, executions, exile |
 | **War** | Kings declare war out of ambition, grudges or to recover lost lands; battles at border lordships; conquest, dispossession, castles slighted; peace |
 | **Private lives** | Friendships (friends avenge friends), secret affairs, betrayal by a friend, **hidden parentage**: some heirs are not of their house's blood |
+| **Intrigue** | **Secrets** with witnesses and gossip; **blackmail**; revelations out of spite or conscience; **deathbed confessions**; bastards challenged for their inheritance; **conspiracies** that recruit the target's enemies, are betrayed by informers, and strike at a feast or a hunt |
 | **Love** | Falling in love, love matches vs. arranged marriages, **forbidden love** (feuding houses, unequal rank), elopements, heartbreak, old loves rekindled, death from grief |
 | **Women** | Kingdoms with male-preference succession (heiresses, **queens in their own right**), **regent mothers** who resist usurpers, scheming mothers who poison the heir, widows who poison or accuse, peacemakers, abbesses |
 | **Politics** | Vassal loyalty (kinship, grudges, distance, a greedy or hoarding king), **rebellions** that depose kings, found new kingdoms or end in confiscation; royal marriage alliances; claims through blood; taking a capital takes the crown |

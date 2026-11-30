@@ -403,6 +403,31 @@ Objects with histories, for the reader and as loot for games.
   and its final fate (held, buried with someone in a site, in a treasury,
   lost on a battlefield, hidden in a hoard).
 
+## 11g. Intrigue
+
+Code: [src/core/systems/intrigue.ts](../src/core/systems/intrigue.ts).
+
+- **Secrets.** A secret murder, an affair, a theft or a child fathered by a
+  lover creates a secret: kind, culprit, victim, accomplice, and who knows.
+  A witness learns it 40% of the time. Each year knowers may let it slip to
+  a friend or spouse (gossip).
+- **Blackmail.** A greedy, dishonest knower may demand money: a tenth of
+  the culprit's purse each year (at most 200 marks) — or the culprit has
+  him killed, which is one more secret.
+- **Revelation.** A knower with a grudge against the culprit, or an honest
+  and pious one, may make it public. A revealed murder starts a grudge in
+  the victim's kin; an affair, a grudge in the husband; a bastard heir, a
+  **challenge**: the next in line may have him set aside.
+- **Deathbed confessions.** Someone who dies in bed knowing a secret may
+  confess (more likely for the culprit, and for the pious).
+- **Conspiracies.** An ambitious, dishonest man may plot against the lord
+  he would succeed, a lord he hates, or a titled rival. He recruits up to
+  two men a year among the target's enemies and his own friends; a loyal
+  or honest candidate may inform instead (the informer is rewarded, the
+  plotters punished), and each member is a risk of a leak. The coup comes
+  at an occasion (a feast, a hunt, on the road): it kills the target and
+  the leader takes the title, or fails and the plotters are punished.
+
 ## Epithets
 
 At the end, people with titles, house heads and legend subjects are given
@@ -475,8 +500,13 @@ a generated world:
 - **Narration** ([src/narrate/](../src/narrate)) turns events into text with
   templates: kinship labels relative to the subject ("his stepson"),
   biographies, and stories with time connectors ("three years later").
-  It compresses repetition ("after two failed attempts…"). No language
-  model is used.
+  It compresses repetition ("after two failed attempts…"). Stories have a
+  hook, a prologue when they end in a death, motives from traits, oaths and
+  spoken lines, seasons, foreshadowing, the family left behind, an epilogue
+  (graves, the tale still told) and a source (the annals of a nearby abbey,
+  with its bias). A last pass ([voice.ts](../src/narrate/voice.ts)) uses
+  short names after the first mention and pronouns when the subject does
+  not change. No language model is used.
 - **The Atlas** ([src/atlas/build.ts](../src/atlas/build.ts),
   [atlas/web/](../atlas/web)) pre-renders all text with link markup and
   splits the data into chunks; the browser loads ~1.6 MB first, then small
