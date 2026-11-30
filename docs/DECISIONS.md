@@ -58,3 +58,13 @@ Format: date — decision — why — alternatives considered.
   multi-seed evaluation, statistics, invariant checks, baseline comparison,
   inspection of individual lives. — Laurent: feedback loop needed to
   iterate, fix, revert.
+- **2026-11-30** — Population regulation: **carrying capacity** per
+  settlement (famine/mortality/migration pressure) **plus fading**: figures
+  who matter to no story fade into the background population; biographies may
+  end with "fate unknown". — Laurent agreed.
+- **2026-11-30** — Eval also produces an **HTML report** (charts, targets,
+  deltas vs baseline).
+- **2026-11-30** — Working mode: Claude acts as researcher — explores
+  alternative designs, plays with rules, records findings in
+  `docs/FINDINGS.md`; keeps `README.md` current (state, features, choices).
+  Goal: an interesting, credible world that is fun for an archaeologist.
