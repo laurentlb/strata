@@ -74,3 +74,9 @@ Format: date — decision — why — alternatives considered.
   game developers: **start a little now** (document the history format,
   configurable setting without code, keep the format stable); showcase world
   stays **300 years / 60 towns**.
+- **2026-11-30** — Next depth (Laurent's picks): intrigue = **secrets as
+  currency** (characters learn secrets: blackmail, disputed successions,
+  deathbed confessions) and **conspiracies** (accomplices, opportunities,
+  informers, coups); narration = **motives and natural style**,
+  **foreshadowing and story structure**, **voices** (speech, oaths, epitaphs,
+  a biased chronicler), **human consequences**.
