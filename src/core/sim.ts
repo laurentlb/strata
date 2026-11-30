@@ -28,6 +28,8 @@ interface FigureState {
   settlementId: Id;
   spouseId: Id | null; // current living spouse
   lastBirthTick: Tick; // for the postpartum gap (women)
+  celibate: boolean; // never marries (clergy, vocation, circumstance)
+  sterile: boolean;
 }
 
 interface Outbreak {
@@ -52,6 +54,7 @@ class World {
   readonly rngMarriage: Rng;
   readonly rngBirth: Rng;
   readonly rngDisaster: Rng;
+  readonly rngTraits: Rng;
 
   constructor(readonly config: SimConfig, readonly content: Content) {
     const s = config.seed;
@@ -61,6 +64,7 @@ class World {
     this.rngMarriage = Rng.stream(s, "marriage");
     this.rngBirth = Rng.stream(s, "birth");
     this.rngDisaster = Rng.stream(s, "disaster");
+    this.rngTraits = Rng.stream(s, "traits");
   }
 
   // ---- helpers ----
@@ -85,7 +89,14 @@ class World {
   addFigure(f: Omit<Figure, "id" | "spouseIds" | "childIds" | "deathTick" | "deathCause">, settlementId: Id): Figure {
     const fig: Figure = { id: this.figures.length, ...f, deathTick: null, deathCause: null, spouseIds: [], childIds: [] };
     this.figures.push(fig);
-    this.state.push({ settlementId, spouseId: null, lastBirthTick: -10000 });
+    const d = this.content.demography;
+    this.state.push({
+      settlementId,
+      spouseId: null,
+      lastBirthTick: -10000,
+      celibate: fig.origin === "born" && this.rngTraits.int(100) < d.marriage.neverMarryPct,
+      sterile: this.rngTraits.int(100) < d.fertility.sterilePct,
+    });
     this.alive.push(fig.id);
     return fig;
   }
@@ -331,7 +342,8 @@ function marriages(w: World, tick: Tick): void {
   const rng = w.rngMarriage;
   const minAge = (f: Figure) => (f.sex === "M" ? m.minAgeM : m.minAgeF);
   const eligible = (f: Figure) => {
-    if (f.deathTick !== null || w.state[f.id].spouseId !== null) return false;
+    const st = w.state[f.id];
+    if (f.deathTick !== null || st.spouseId !== null || st.celibate) return false;
     const age = w.ageYears(f, tick);
     return age >= minAge(f) && (f.sex === "M" ? age <= 60 : age <= 45);
   };
@@ -390,7 +402,7 @@ function births(w: World, tick: Tick): void {
     const mother = w.figures[id];
     if (mother.sex !== "F" || mother.deathTick !== null) continue;
     const st = w.state[id];
-    if (st.spouseId === null) continue;
+    if (st.spouseId === null || st.sterile || w.state[st.spouseId].sterile) continue;
     const age = w.ageYears(mother, tick);
     if (age < fert.minAge || age > fert.maxAge) continue;
     if (tick - st.lastBirthTick < fert.postpartumMonths + 9) continue;

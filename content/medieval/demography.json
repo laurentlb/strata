@@ -18,14 +18,16 @@
     "minAgeM": 18,
     "seekPpmPerMonth": 40000,
     "maxAgeGap": 20,
-    "commonerSpousePpm": 300000
+    "commonerSpousePpm": 300000,
+    "neverMarryPct": 10
   },
   "fertility": {
     "minAge": 15,
     "maxAge": 45,
     "conceptionPpmPerMonth": 45000,
     "declineFromAge": 35,
-    "postpartumMonths": 12
+    "postpartumMonths": 12,
+    "sterilePct": 4
   },
   "famine": { "ppmPerSettlementYear": 40000, "durationMonths": 12, "mortalityMultiplierPct": 250 },
   "plague": { "ppmPerYear": 15000, "spreadPct": 60, "durationMonths": 8, "extraMortalityPpmPerMonth": 30000 }

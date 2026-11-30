@@ -121,6 +121,8 @@ export interface DemographyContent {
     maxAgeGap: number;
     /** When no suitable notable partner exists, chance to marry a commoner instead. */
     commonerSpousePpm: number;
+    /** % of born figures who never marry. */
+    neverMarryPct: number;
   };
   fertility: {
     minAge: number;
@@ -128,6 +130,8 @@ export interface DemographyContent {
     conceptionPpmPerMonth: number;
     declineFromAge: number;
     postpartumMonths: number;
+    /** % of figures (either sex) who cannot have children. */
+    sterilePct: number;
   };
   famine: { ppmPerSettlementYear: number; durationMonths: number; mortalityMultiplierPct: number };
   plague: { ppmPerYear: number; spreadPct: number; durationMonths: number; extraMortalityPpmPerMonth: number };
