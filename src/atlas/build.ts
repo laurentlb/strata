@@ -16,6 +16,7 @@ import { sift } from "../analysis/sift";
 import { History, Id, TICKS_PER_YEAR, TRAIT_NAMES, WorldEvent } from "../core/types";
 import { Narrator, biography } from "../narrate/biography";
 import { artifactScore, eventSentence, tellStory } from "../narrate/story";
+import { buildCases } from "./cases";
 
 export const FIG_CHUNK = 250;
 export const EV_CHUNK = 500;
@@ -210,6 +211,9 @@ export function buildAtlas(h: History, outDir: string, webDir: string): { files:
       cursed: h.legends.find((l) => l.kind === "cursed" && l.subjectId === a.id)?.id ?? null,
     })),
   );
+
+  // ---- open cases ----
+  write("cases.json", buildCases(h, n, eventText));
 
   // ---- figure chunks ----
   for (let k = 0; k * FIG_CHUNK < h.figures.length; k++) {

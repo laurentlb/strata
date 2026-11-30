@@ -456,6 +456,8 @@ async function pageHome() {
       The chronicles do not always tell the truth. Where you see <span class="secret">hidden</span>, dig, and the truth will be revealed.</p>
       <p>Drag the timeline under the map to watch the kingdoms change. Click any town on the map.</p>
     </div>
+    <h2>Open cases</h2>
+    <div id="casehome"></div>
     <h2>Chronicles</h2>
     <div class="filters" id="archf"><button class="on" data-a="">All</button>${arches.map((a) => `<button data-a="${a}">${ARCH[a] ?? a}</button>`).join("")}</div>
     <div class="cards" id="storycards"></div>
@@ -484,6 +486,14 @@ async function pageHome() {
       .join("");
   };
   renderCards("");
+  load("cases.json").then((cases) => {
+    const log = caseLog();
+    const open = cases.filter((c) => !log[c.id]);
+    const solved = cases.filter((c) => log[c.id]?.correct).length;
+    $("#casehome").innerHTML = `<p class="muted">${solved} of ${cases.length} solved. Crimes the chronicles never solved, waiting for you.</p>
+      <div class="cards">${open.slice(0, 3).map((c) => `<a class="card" href="#/case/${c.id}"><span class="t">${esc(plain(c.question))}</span><span class="s"><span class="badge">${CASE_KIND[c.kind]}</span> ${c.year}</span></a>`).join("")}</div>
+      <p><a href="#/cases">All cases →</a></p>`;
+  });
   load("artifacts.json").then((arts) => {
     $("#treasurecards").innerHTML = arts
       .slice()
@@ -870,6 +880,84 @@ function excerpt(text) {
   return m ? m[1] : plain.slice(0, 160) + "…";
 }
 
+// ---------- open cases ----------
+const CASE_KIND = { murder: "Unsolved death", parentage: "Secret blood", theft: "Theft" };
+function caseLog() {
+  try {
+    return JSON.parse(localStorage.getItem(`strata.cases.${S.world.meta.seed}`) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+function saveCaseLog(log) {
+  localStorage.setItem(`strata.cases.${S.world.meta.seed}`, JSON.stringify(log));
+}
+const plain = (t) => t.replace(/\{\{.:\d+\|([^}]*)\}\}/g, "$1");
+
+async function pageCases() {
+  const cases = await load("cases.json");
+  const log = caseLog();
+  setView({ highlight: [] });
+  const solved = cases.filter((c) => log[c.id]?.correct).length;
+  const tried = cases.filter((c) => log[c.id]).length;
+  content.innerHTML = `<h1>Open cases</h1>
+    <div class="meta">${solved} solved · ${tried - solved} wrongly judged · ${cases.length - tried} open</div>
+    <p class="intro">The chronicles hide crimes and secrets. For each case, read the evidence — follow the links, dig through the lives — then name the guilty. Your verdicts are kept in this browser.</p>
+    <div class="cards">${cases
+      .map((c) => {
+        const st = log[c.id];
+        const mark = st ? (st.correct ? `<span class="badge true">solved</span>` : `<span class="badge distorted">wrong</span>`) : `<span class="badge">open</span>`;
+        return `<a class="card" href="#/case/${c.id}"><span class="t">${esc(plain(c.title))}</span><span class="s"><span class="badge">${CASE_KIND[c.kind]}</span> ${c.year} ${mark}</span></a>`;
+      })
+      .join("")}</div>`;
+}
+
+async function pageCase(id) {
+  const cases = await load("cases.json");
+  const c = cases.find((x) => x.id === id);
+  if (!c) return notFound();
+  setView({ highlight: c.place !== null ? [c.place] : [], year: c.year });
+  const log = caseLog();
+  const done = log[c.id];
+  const verdict = (choice) => {
+    const right = choice === c.answer;
+    return `<div class="verdict ${right ? "right" : "wrong"}">
+      <h2>${right ? "You saw the truth." : "The record proves you wrong."}</h2>
+      ${right ? "" : `<p>You named ${figLink(choice)}.</p>`}
+      <p class="lead">${markup(c.reveal)}</p>
+      <p><a href="#/event/${c.storyEvent}">See the record of it →</a> · <a href="#/cases">Other cases →</a></p>
+    </div>`;
+  };
+  content.innerHTML = `
+    <h1>${markup(c.title)}</h1>
+    <div class="meta"><span class="badge">${CASE_KIND[c.kind]}</span> ${c.year}${c.place !== null ? ` · ${placeLink(c.place)}` : ""}</div>
+    <p class="lead">${markup(c.intro)}</p>
+    <h2>The evidence</h2>
+    <ol class="clues">${c.clues.map((t) => `<li>${markup(t)}</li>`).join("")}</ol>
+    <p class="muted">Follow the names: their lives, rivalries and fortunes may tell you more.</p>
+    <h2>${esc(plain(c.question))}</h2>
+    <div class="suspects">${c.suspects
+      .map((s) => `<button class="suspect" data-id="${s}"${done ? " disabled" : ""}><b>${esc(figName(s))}</b><span>${lifespan(s)}</span></button>`)
+      .join("")}</div>
+    <div id="verdict">${done ? verdict(done.choice) : ""}</div>`;
+  if (done) document.querySelectorAll(".suspect").forEach((b) => b.classList.toggle("chosen", Number(b.dataset.id) === done.choice));
+  document.querySelectorAll(".suspect").forEach((b) =>
+    b.addEventListener("click", () => {
+      const choice = Number(b.dataset.id);
+      const l = caseLog();
+      l[c.id] = { choice, correct: choice === c.answer };
+      saveCaseLog(l);
+      document.querySelectorAll(".suspect").forEach((x) => {
+        x.disabled = true;
+        x.classList.toggle("chosen", x === b);
+        x.classList.toggle("guilty", Number(x.dataset.id) === c.answer);
+      });
+      $("#verdict").innerHTML = verdict(choice);
+      $("#verdict").scrollIntoView({ behavior: "smooth", block: "start" });
+    }),
+  );
+}
+
 function notFound() {
   content.innerHTML = `<h1>Lost to time</h1><p>No record survives here. <a href="#/">Return to the chronicle.</a></p>`;
 }
@@ -905,6 +993,8 @@ async function route() {
     else if (page === "event") await pageEvent(Number(arg));
     else if (page === "era") await pageEra(Number(arg));
     else if (page === "artifact") await pageArtifact(Number(arg));
+    else if (page === "cases") await pageCases();
+    else if (page === "case") await pageCase(Number(arg));
     else if (page === "treasures") await pageTreasures();
     else if (page === "search") pageSearch(decodeURIComponent(arg ?? ""));
     else notFound();

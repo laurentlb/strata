@@ -235,7 +235,10 @@ export function births(w: World, tick: Tick): void {
     father.childIds.push(child.id);
     st.lastBirthTick = tick;
     const secret = biologicalFather(w, mother.id);
-    if (secret) child.biologicalFatherId = secret.lover;
+    if (secret) {
+      child.biologicalFatherId = secret.lover;
+      child.traits = w.inheritTraits(secret.lover, mother.id); // temperament comes from the real father
+    }
     const ev = w.addEvent({
       tick,
       type: "birth",
