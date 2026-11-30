@@ -1,4 +1,4 @@
-﻿# Status
+# Status
 
 **Phase:** design discussion (no code yet).
 
@@ -17,9 +17,9 @@ Reference: Diol/Diel/Dial (James Ryan, 2015). See docs/DECISIONS.md.
 4. On Laurent's go: start M0 (skeleton).
 
 ## Session log
-- **2026-11-30** â€” Repo created. Wrote vision, design draft, decision log,
+- **2026-11-30** — Repo created. Wrote vision, design draft, decision log,
   open questions.
-- **2026-11-30** â€” Laurent answered: reference (Diol), setting, language,
+- **2026-11-30** — Laurent answered: reference (Diol), setting, language,
   narration, website, licensing. Recorded in DECISIONS. Still no code.
-- **2026-11-30** — Scale/map/realism/fantasy answered; name chosen (Strata). Integrated Gemini notes: full DESIGN.md rewrite, new MVP.md milestone plan. Still no code.
-
+- **2026-11-30** — Scale/map/realism/fantasy answered; name chosen
+  (Strata). Integrated Gemini notes: DESIGN.md rewrite, new MVP.md. No code.
