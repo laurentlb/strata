@@ -17,6 +17,8 @@ export type Archetype =
   | "rebellion"
   | "scheming_mother"
   | "queen"
+  | "fortune"
+  | "ruin"
   | "chain";
 
 export interface Story {
@@ -313,6 +315,47 @@ export function sift(h: History): Story[] {
       toTick: h.events[ids[ids.length - 1]].tick,
       eventIds: ids,
       protagonists: [woman, ...people(ids).filter((p) => p !== woman).slice(0, 6)],
+    });
+  }
+
+  // Fortune: a merchant house buys (or seizes) its way into the landed nobility.
+  for (const e of h.events.filter((x) => x.type === "sale")) {
+    const before: Id[] = [];
+    const walk = (id: Id, depth: number) => {
+      if (depth > 3) return;
+      for (const c of h.events[id].causes) {
+        before.push(c);
+        walk(c, depth + 1);
+      }
+    };
+    walk(e.id, 0);
+    const after = descendants(e.id, (x) => ["ennoblement", "vengeance", "rivalry", "feud"].includes(x.type), 3);
+    const ids = [...new Set([...before, ...after])].sort((a, b) => a - b);
+    const buyer = fig(e, "buyer")!;
+    stories.push({
+      archetype: "fortune",
+      title: `${name(buyer)} ${e.data?.how === "seized for debt" ? "seizes" : "buys"} the ${String(e.data?.title).replace("Lordship", "lordship")} (${year(e.tick)})`,
+      score: 40 + (after.some((id) => h.events[id].type === "ennoblement") ? 15 : 0) + (e.data?.how === "seized for debt" ? 15 : 0) + after.length * 4,
+      fromTick: h.events[ids[0]].tick,
+      toTick: h.events[ids[ids.length - 1]].tick,
+      eventIds: ids,
+      protagonists: people(ids).slice(0, 8),
+    });
+  }
+  // Ruin: a house brought down by debt.
+  for (const e of h.events.filter((x) => x.type === "ruin" && x.data?.siteId === undefined)) {
+    const houseId = e.participants[0].id;
+    const related = h.events.filter((x) => (x.type === "loan" || x.type === "default" || x.type === "sale") && x.participants.some((p) => p.kind === "house" && p.id === houseId) && x.tick <= e.tick).map((x) => x.id);
+    if (related.length < 2) continue;
+    const ids = [...new Set([...related, e.id])].sort((a, b) => a - b);
+    stories.push({
+      archetype: "ruin",
+      title: `The ruin of the House of ${h.houses[houseId].name} (${year(e.tick)})`,
+      score: 30 + related.length * 4,
+      fromTick: h.events[ids[0]].tick,
+      toTick: e.tick,
+      eventIds: ids,
+      protagonists: people(ids).slice(0, 6),
     });
   }
 

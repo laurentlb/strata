@@ -113,6 +113,16 @@ export function describeEvent(h: History, e: WorldEvent): string {
       return `${e.participants.length ? fig("founder") + " founds" : "Founded:"} ${e.data?.name}`;
     case "ruin":
       return `${e.data?.name} is ruined (${e.data?.how})`;
+    case "loan":
+      return `${fig("debtor")} borrows ${e.data?.amount} marks from ${fig("creditor")}`;
+    case "default":
+      return `${fig("debtor")} defaults on his debt to ${fig("creditor")}`;
+    case "sale":
+      return `${fig("buyer")} acquires the ${e.data?.title} from ${fig("seller")} (${e.data?.how})`;
+    case "ennoblement":
+      return `${fig("head")}'s house is ennobled (${e.data?.how})`;
+    case "artifact":
+      return `${e.data?.name} (${e.data?.kind}): ${e.data?.action}${e.participants.length ? " — " + e.participants.map((p) => `${p.role} ${figureName(h, h.figures[p.id])}`).join(", ") : ""}`;
     case "love":
       return `${fig("lover")} and ${fig("beloved")} fall in love${e.data?.forbidden ? ` (forbidden: ${e.data.forbidden})` : ""}`;
     case "elopement":

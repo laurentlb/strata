@@ -22,6 +22,7 @@ const REALM_INKS = ["#9b2d20", "#2c4a7a", "#3f6b3a", "#b07a1c", "#6b3f7a", "#2f7
 const ARCH = {
   blood_feud: "Blood feud", tragic_misunderstanding: "Tragic misunderstanding", hidden_crime: "Unsolved murder",
   usurpation: "Usurpation", war: "War", rise_and_fall: "Rise and fall", hidden_parentage: "Secret blood", betrayal: "Betrayal",
+  fortune: "Fortune", ruin: "Ruin",
   forbidden_love: "Forbidden love", lost_love: "Lost love", rebellion: "Rebellion", scheming_mother: "A mother's crime", queen: "Women in power",
 };
 const TRAITS = [["ambition", "content", "ambitious"], ["vengefulness", "forgiving", "vengeful"], ["greed", "generous", "greedy"], ["boldness", "cautious", "bold"], ["piety", "worldly", "pious"], ["honesty", "deceitful", "honest"]];
@@ -46,8 +47,8 @@ const siteLink = (id) => `<a href="#/site/${id}">${esc(S.world.sites[id].name)}<
 /** Text markup → HTML: {{f:ID|Name}}, {{s:ID|Name}}, {{h:ID|Name}}, [[secret]]. */
 function markup(text) {
   let html = esc(text);
-  html = html.replace(/\{\{([fsh]):(\d+)\|([^}]*)\}\}/g, (_m, k, id, name) => {
-    const route = { f: "figure", s: "place", h: "house" }[k];
+  html = html.replace(/\{\{([fsha]):(\d+)\|([^}]*)\}\}/g, (_m, k, id, name) => {
+    const route = { f: "figure", s: "place", h: "house", a: "artifact" }[k];
     return `<a href="#/${route}/${id}">${name}</a>`;
   });
   html = html.replace(/\[\[(.+?)\]\](?!\])/g, (_m, inner) => `<span class="secret${S.dig ? " revealed" : ""}">${inner}</span>`);
@@ -326,6 +327,9 @@ async function pageHome() {
       .map((l) => `<a class="card" href="#/legend/${l.id}"><span class="t">${markup(l.subject).replace(/<[^>]+>/g, "")}</span><span class="s"><span class="badge">${l.kind.replace("_", " ")}</span> ${esc(S.world.settlements[l.place].name)}, c. ${l.versions[0][0]}</span></a>`)
       .join("")}</div>
     <p><a href="#/legends">All ${legends.length} legends →</a></p>
+    <h2>Treasures</h2>
+    <div class="cards" id="treasurecards"></div>
+    <p><a href="#/treasures">All treasures →</a></p>
     <h2>The ages</h2>
     <div class="filters" id="ages"></div>
     <h2>Great houses</h2>
@@ -341,6 +345,14 @@ async function pageHome() {
       .join("");
   };
   renderCards("");
+  load("artifacts.json").then((arts) => {
+    $("#treasurecards").innerHTML = arts
+      .slice()
+      .sort((a, b) => b.score - a.score || a.id - b.id)
+      .slice(0, 6)
+      .map((a) => `<a class="card" href="#/artifact/${a.id}"><span class="t">${esc(cap(a.name))}</span><span class="s"><span class="badge">${a.kind}</span> ${a.made} · ${a.owners.length} owners</span></a>`)
+      .join("");
+  });
   load("eras.json").then((eras) => {
     $("#ages").innerHTML = eras.map((e) => `<a class="badge" style="font-size:13px" href="#/era/${e.from}">${e.from}–${e.to}</a>`).join(" ");
   });
@@ -417,6 +429,7 @@ async function pageFigure(id) {
     <h2>Life</h2>
     ${prose(f.bio)}
     <div id="related"></div>
+    <div id="owned"></div>
     <h2>Family tree</h2>
     <div id="tree" class="loading">…</div>
     <h2>Every recorded event</h2>
@@ -424,6 +437,10 @@ async function pageFigure(id) {
       .map((e) => `<li class="${["birth", "marriage", "death"].includes(e.type) ? "" : "notable"}"><span class="y">${e.y}</span><a href="#/event/${e.id}" class="muted">§</a> ${markup(e.text)}</li>`)
       .join("")}</ul>`;
   relatedFor(id).then((html) => ($("#related").innerHTML = html));
+  if (f.owned && f.owned.length)
+    load("artifacts.json").then((arts) => {
+      $("#owned").innerHTML = `<h2>Treasures</h2>${f.owned.map((aid) => `<div>${artifactLink(arts[aid])} <span class="muted">${arts[aid].kind}${arts[aid].owners.at(-1)[1] === id ? ", held at the end" : ""}</span></div>`).join("")}`;
+    });
   familyTree(id, f).then((html) => {
     const t = $("#tree");
     t.classList.remove("loading");
@@ -484,6 +501,7 @@ async function pageHouse(id) {
     <h1>House ${esc(h.name)}</h1>
     <div class="meta">${{ founder: "An old house", upstart: "A family risen from the common folk", commoner: "A family of common origin", cadet: "A cadet branch" }[h.origin] ?? h.origin} · founded ${h.founded} by ${figLink(h.founder)}${h.ext ? ` · died out ${h.ext}` : ""}</div>
     ${h.parent !== null ? `<p>A branch of ${houseLink(h.parent)}.</p>` : ""}
+    ${h.wealth ? `<p>${OCC[h.occ] ?? h.occ} · fortune by decade ${sparkline(h.wealth.map((x) => Math.max(0, x)))} <span class="muted">now ${h.wealth.at(-1)} marks (${tierWord(h.wealth.at(-1))})</span></p>` : ""}
     ${branches.length ? `<p>Branches: ${branches.map((b) => houseLink(b.id)).join(", ")}</p>` : ""}
     <h2>Heads of the house</h2>
     <ul class="timeline">${h.heads.map(([f, y]) => `<li class="notable"><span class="y">${y}</span>${figLink(f)} <span class="muted">${lifespan(f)}</span></li>`).join("") || "<li class='muted'>No recorded heads.</li>"}</ul>
@@ -542,6 +560,8 @@ async function pagePlace(id) {
     <h1>${esc(s.name)}</h1>
     <div class="meta">${esc(l.name)} · land for ~${s.cap} souls</div>
     <p>Population by decade ${sparkline(s.pop)} <span class="muted">${s.pop[0]} → ${s.pop[s.pop.length - 1]}</span></p>
+    <p>Wealth produced (rents and trade) ${sparkline(s.prosperity)} <span class="muted">${s.prosperity.at(-1)} marks a year · trade ${s.trade}</span></p>
+    <p>${s.res.length ? `Resources: ${s.res.join(", ")}.` : "No notable resources."}</p>
     <h2>Allegiance</h2>
     <ul class="timeline">${l.lieges.map(([r, y]) => `<li><span class="y">${y}</span>${esc(S.world.realms.find((x) => x.id === r).name)}</li>`).join("")}</ul>
     <h2>Lords</h2>
@@ -562,7 +582,12 @@ function pageSite(id) {
     <div class="meta">${kind} at ${placeLink(s.s)} · ${s.founder !== null ? `founded ${s.founded} by ${figLink(s.founder)}` : `since ${s.founded}`}${s.ruined ? ` · ruined ${s.ruined}` : ""}</div>
     ${s.house !== null ? `<p>Belongs to ${houseLink(s.house)}.</p>` : ""}
     <h2>${s.kind === "battlefield" ? "The fallen" : "Tombs"} (${s.burials.length})</h2>
-    ${s.burials.length ? `<ul class="timeline">${s.burials.map(([f, y]) => `<li><span class="y">${y}</span>${figLink(f)} <span class="muted">${lifespan(f)}</span></li>`).join("")}</ul>` : "<p class='muted'>No one is known to lie here.</p>"}`;
+    ${s.burials.length ? `<ul class="timeline">${s.burials.map(([f, y]) => `<li><span class="y">${y}</span>${figLink(f)} <span class="muted">${lifespan(f)}</span></li>`).join("")}</ul>` : "<p class='muted'>No one is known to lie here.</p>"}
+    <div id="sitefinds"></div>`;
+  load("artifacts.json").then((arts) => {
+    const here = arts.filter((a) => (a.fate.siteId === id && ["buried", "treasury", "lost"].includes(a.fate.kind)));
+    if (here.length) $("#sitefinds").innerHTML = `<h2>Finds</h2>${here.map((a) => `<div>${artifactLink(a)} <span class="muted">${a.fate.kind === "buried" ? `in the tomb of ${esc(figName(a.fate.withFigure))}` : a.fate.kind === "treasury" ? "in the treasury" : "lost on this field"}</span></div>`).join("")}`;
+  });
 }
 
 async function pageLegend(id) {
@@ -631,6 +656,61 @@ function pageSearch(q) {
     <div class="cols">${people.slice(0, 200).map((p) => `<div>${figLink(p)} <span class="muted">${lifespan(p)}</span></div>`).join("")}</div>`;
 }
 
+const OCC = { landed: "A landed house", knight: "A knightly house", merchant: "A merchant house", craftsman: "A house of craftsmen", steward: "A house of stewards", yeoman: "A yeoman family", peasant: "A peasant family" };
+function tierWord(wl) {
+  return wl < 0 ? "in debt" : wl < 15 ? "poor" : wl < 80 ? "modest" : wl < 250 ? "comfortable" : wl < 800 ? "rich" : "very rich";
+}
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const artifactLink = (a) => `<a href="#/artifact/${a.id}">${esc(cap(a.name))}</a>`;
+const HOW = { made: "made for", inherited: "inherited by", regalia: "passed with the crown to", dowry: "brought as dowry by", gift: "given to", looted: "looted by", stolen: "stolen by", sold: "sold to", donated: "given to", seized: "seized by" };
+
+async function pageArtifact(id) {
+  const arts = await load("artifacts.json");
+  const a = arts[id];
+  if (!a) return notFound();
+  const places = [a.at];
+  for (const [, fig, site] of a.owners) {
+    if (site !== null) places.push(S.world.sites[site].s);
+  }
+  setView({ highlight: [...new Set(places)], year: a.made });
+  const owners = a.owners
+    .map(([y, fig, site, how, ev]) => {
+      const who = fig !== null ? figLink(fig) : site !== null ? siteLink(site) : "unknown hands";
+      const text = `${HOW[how] ?? how} ${who}`;
+      return `<li class="${["looted", "stolen", "sold", "seized"].includes(how) ? "notable" : ""}"><span class="y">${y}</span>${how === "stolen" ? `<span class="secret${S.dig ? " revealed" : ""}">${text}</span>` : text}${ev !== null ? ` <a href="#/event/${ev}" class="muted">§</a>` : ""}</li>`;
+    })
+    .join("");
+  const f = a.fate;
+  const where =
+    f.kind === "held" ? `Held by ${figLink(f.figureId)} when the record ends.`
+    : f.kind === "buried" ? `Buried with ${figLink(f.withFigure)} in the ${siteLink(f.siteId)}.`
+    : f.kind === "treasury" ? `In the treasury of the ${siteLink(f.siteId)}.`
+    : f.kind === "lost" ? `Lost: ${esc(f.how)}${f.siteId !== null ? ` — somewhere on the ${siteLink(f.siteId)}` : ""}.`
+    : f.kind === "hoard" ? `<span class="secret${S.dig ? " revealed" : ""}">Hidden by ${figLink(f.hiddenBy)} near ${placeLink(f.settlementId)} in a time of danger. ${S.index[f.hiddenBy][4] ? "She" : "He"} died with the secret: the hoard has never been found.</span>`
+    : "Its fate is unknown.";
+  content.innerHTML = `
+    <h1>${esc(cap(a.name))}</h1>
+    <div class="meta"><span class="badge">${a.kind}</span> ${esc(a.material)} · worth ${a.value} marks · made ${a.made} at ${placeLink(a.at)}${a.maker !== null ? ` by ${figLink(a.maker)}` : ""}</div>
+    <p class="lead">${markup(a.desc)}</p>
+    ${a.cursed !== null ? `<p>⚠ <a href="#/legend/${a.cursed}">It is said to be cursed.</a></p>` : ""}
+    <h2>Where it is now</h2>
+    <p>${where}</p>
+    <h2>Owners</h2>
+    <ul class="timeline">${owners}</ul>`;
+}
+
+async function pageTreasures() {
+  const arts = await load("artifacts.json");
+  setView({ highlight: [] });
+  const top = arts.slice().sort((a, b) => b.score - a.score || a.id - b.id);
+  const lost = arts.filter((a) => a.fate.kind === "lost" || a.fate.kind === "hoard");
+  content.innerHTML = `<h1>Treasures</h1><div class="meta">${arts.length} objects with a history · ${lost.length} lost or hidden</div>
+    <h2>Most storied</h2>
+    <div class="cards">${top.slice(0, 18).map((a) => `<a class="card" href="#/artifact/${a.id}"><span class="t">${esc(cap(a.name))}</span><span class="s"><span class="badge">${a.kind}</span> ${a.made} · ${a.owners.length} owners${a.fate.kind === "hoard" ? " · hidden" : a.fate.kind === "lost" ? " · lost" : a.fate.kind === "buried" ? " · in a tomb" : ""}</span></a>`).join("")}</div>
+    <h2>Lost and buried</h2>
+    <div class="cols">${arts.filter((a) => ["lost", "buried", "treasury"].includes(a.fate.kind)).map((a) => `<div>${artifactLink(a)} <span class="muted">${a.fate.kind}</span></div>`).join("")}</div>`;
+}
+
 function notFound() {
   content.innerHTML = `<h1>Lost to time</h1><p>No record survives here. <a href="#/">Return to the chronicle.</a></p>`;
 }
@@ -664,6 +744,8 @@ async function route() {
     else if (page === "legends") await pageLegends();
     else if (page === "event") await pageEvent(Number(arg));
     else if (page === "era") await pageEra(Number(arg));
+    else if (page === "artifact") await pageArtifact(Number(arg));
+    else if (page === "treasures") await pageTreasures();
     else if (page === "search") pageSearch(decodeURIComponent(arg ?? ""));
     else notFound();
   } catch (err) {

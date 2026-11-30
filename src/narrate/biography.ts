@@ -39,6 +39,11 @@ export class Narrator {
     return this.links ? `{{f:${id}|${text}}}` : text;
   }
 
+  artifactName(id: Id): string {
+    const text = this.h.artifacts[id].name;
+    return this.links ? `{{a:${id}|${text}}}` : text;
+  }
+
   houseName(id: Id): string {
     const text = this.h.houses[id].name;
     return this.links ? `{{h:${id}|${text}}}` : text;
@@ -330,6 +335,36 @@ export function biography(n: Narrator, id: Id): string {
       case "reconciliation":
         if (role === "peacemaker") L(`In ${y} ${he} brokered the peace that ended the feud between the houses of ${e.participants.filter((p) => p.kind === "house").map((p) => h.houses[p.id].name).join(" and ")}.`);
         break;
+      case "loan":
+        if (role === "debtor") L(`In ${y}, short of money, ${he} borrowed ${e.data?.amount} marks from ${R("creditor")}.`);
+        if (role === "creditor") L(`In ${y} ${he} lent ${e.data?.amount} marks to ${R("debtor")}.`);
+        break;
+      case "default":
+        if (role === "debtor") L(`In ${y} ${he} could not repay ${his} debts to ${R("creditor")}.`);
+        if (role === "creditor") L(`In ${y} ${R("debtor")} defaulted on ${his} loan.`);
+        break;
+      case "sale":
+        if (role === "buyer") L(`In ${y} ${he} acquired the ${e.data?.title} from ${R("seller")} (${e.data?.how}).`);
+        if (role === "seller") L(`In ${y} ${he} lost the ${e.data?.title} to ${R("buyer")} (${e.data?.how}).`);
+        break;
+      case "ruin":
+        if (role === "head") L(`In ${y} ${his} house was ruined by debt.`);
+        break;
+      case "ennoblement":
+        if (role === "head") L(e.data?.how === "knighthood" ? `In ${y} ${he} was knighted, and ${his} merchant house entered the nobility.` : `In ${y} ${his} house, risen in trade, became a landed house.`);
+        break;
+      case "artifact": {
+        const art = n.artifactName(Number(e.data?.artifactId));
+        const act = e.data?.action;
+        if (act === "made" && role === "owner") L(`In ${y} ${he} received ${art}, ${String(e.data?.occasion)}.`);
+        if (act === "made" && role === "maker") L(`In ${y} ${he} made ${art}.`);
+        if (act === "looted" && role === "taker") L(`In ${y} ${he} took ${art} from the body of ${R("fallen")}.`);
+        if (act === "stolen" && role === "thief") L(`[Hidden truth] In ${y} ${he} stole ${art} from ${R("owner")}.`);
+        if (act === "stolen" && role === "owner") L(`In ${y} ${art} vanished from ${his} keeping.`);
+        if (act === "sold" && role === "seller") L(`In ${y} ${he} sold ${art} to ${R("buyer")} for ${e.data?.price} marks.`);
+        if (act === "sold" && role === "buyer") L(`In ${y} ${he} bought ${art} from ${R("seller")}.`);
+        break;
+      }
       case "vows":
         L(`In ${y} ${he} took vows and became ${e.data?.office}.`);
         break;
@@ -386,6 +421,18 @@ export function biography(n: Narrator, id: Id): string {
   } else {
     endLines.push(`${He} was still living in ${n.year(h.meta.endTick)}.`);
   }
+  // Fortune: the wealth of the household at the end of the life.
+  if (f.deathTick !== null || f.fadeTick === null) {
+    const house = h.houses[f.houseId];
+    const endT = f.deathTick ?? h.meta.endTick;
+    const d = Math.min(house.wealthByDecade.length - 1, Math.floor(endT / (10 * TICKS_PER_YEAR)));
+    const wl = d >= 0 ? house.wealthByDecade[d] : 0;
+    const word = wl < 0 ? "deep in debt" : wl < 15 ? "poor" : wl < 80 ? "of modest means" : wl < 250 ? "comfortable" : wl < 800 ? "rich" : "very rich";
+    const occ: Record<string, string> = { landed: "a landed house", knight: "a knightly house", merchant: "a merchant house", craftsman: "a house of craftsmen", steward: "a house of stewards", yeoman: "a yeoman family", peasant: "a peasant family" };
+    if (f.origin !== "born" || house.heads.length) endLines.push(`${His} family, ${occ[house.occupation] ?? "a family"}, was ${word}${f.deathTick !== null ? " at " + (f.sex === "M" ? "his" : "her") + " death" : ""}.`);
+  }
+  const owned = h.artifacts.filter((a) => a.owners.some((o) => o.figureId === id));
+  if (owned.length) endLines.push(`${He} owned ${owned.slice(0, 4).map((a) => n.artifactName(a.id)).join(", ")}${owned.length > 4 ? ` and ${owned.length - 4} more treasures` : ""}.`);
   // Succession.
   const succ = n.consequences[de?.id ?? -1]?.map((c) => h.events[c]).filter((e) => e.type === "succession" || e.type === "title" || e.type === "usurpation" || e.type === "extinction");
   for (const e of succ ?? []) {

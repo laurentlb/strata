@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { sift } from "../analysis/sift";
 import { History } from "../core/types";
 import { Narrator } from "../narrate/biography";
-import { tellLegend, tellStory } from "../narrate/story";
+import { artifactScore, tellArtifact, tellLegend, tellStory } from "../narrate/story";
 import { ROOT, num, readJson } from "./common";
 
 export function storiesMarkdown(h: History, top: number, type?: string): string {
@@ -20,6 +20,11 @@ export function storiesMarkdown(h: History, top: number, type?: string): string 
     const legends = [...h.legends].sort((a, b) => b.versions.length - a.versions.length || a.id - b.id).slice(0, Math.max(3, Math.floor(top / 2)));
     if (legends.length) out.push("## Legends", "");
     for (const l of legends) out.push(tellLegend(n, l.id), "");
+  }
+  if (!type || type === "treasure") {
+    const arts = [...h.artifacts].sort((a, b) => artifactScore(h, b) - artifactScore(h, a) || a.id - b.id).slice(0, Math.max(3, Math.floor(top / 2)));
+    if (arts.length) out.push("## Treasures", "");
+    for (const a of arts) out.push(tellArtifact(n, a.id), "");
   }
   return out.join("\n");
 }

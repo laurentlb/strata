@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { sift } from "../analysis/sift";
 import { History, Id, TICKS_PER_YEAR, TRAIT_NAMES, WorldEvent } from "../core/types";
 import { Narrator, biography } from "../narrate/biography";
-import { eventSentence, tellStory } from "../narrate/story";
+import { artifactScore, eventSentence, tellStory } from "../narrate/story";
 
 export const FIG_CHUNK = 250;
 export const EV_CHUNK = 500;
@@ -143,13 +143,13 @@ export function buildAtlas(h: History, outDir: string, webDir: string): { files:
       elev: b64(t.elevation.map((e) => Math.min(255, Math.trunc((e * 255) / 1000)))),
       river: b64(t.river),
     },
-    settlements: h.settlements.map((s) => ({ id: s.id, name: s.name, x: s.x, y: s.y, cap: s.capacity, pop: s.populationByDecade })),
+    settlements: h.settlements.map((s) => ({ id: s.id, name: s.name, x: s.x, y: s.y, cap: s.capacity, pop: s.populationByDecade, res: s.resources, trade: s.trade, prosperity: s.prosperityByDecade })),
     routes: h.routes.map((r) => [r.a, r.b, r.sea ? 1 : 0]),
     realms: h.titles.filter((x) => x.kind === "realm").map((x) => ({ id: x.id, name: x.name, seat: x.seat, holders: lordshipHolders(x.id), law: x.law, founded: year(x.foundedTick) })),
     lordships: h.titles.filter((x) => x.kind === "lordship").map((x) => ({ id: x.id, name: x.name, seat: x.seat, holders: lordshipHolders(x.id), lieges: x.lieges.map((l) => [l.realmId, year(l.fromTick)]) })),
     houses: h.houses.map((x) => {
       const ext = h.events.find((e) => e.type === "extinction" && e.participants[0].id === x.id);
-      return { id: x.id, name: x.name, origin: x.origin, founder: x.founderId, parent: x.parentHouseId, founded: year(x.foundedTick), heads: x.heads.map((hd) => [hd.figureId, year(hd.fromTick)]), ext: ext ? year(ext.tick) : null };
+      return { id: x.id, name: x.name, origin: x.origin, occ: x.occupation, founder: x.founderId, parent: x.parentHouseId, founded: year(x.foundedTick), heads: x.heads.map((hd) => [hd.figureId, year(hd.fromTick)]), ext: ext ? year(ext.tick) : null, ...(x.heads.length ? { wealth: x.wealthByDecade } : {}) };
     }),
     sites: h.sites.map((s) => ({ id: s.id, kind: s.kind, name: s.name, s: s.settlementId, founded: year(s.foundedTick), founder: s.founderId, house: s.houseId, ruined: s.ruinedTick === null ? null : year(s.ruinedTick), burials: s.burials.map((b) => [b.figureId, year(b.tick)]) })),
     density,
@@ -183,9 +183,32 @@ export function buildAtlas(h: History, outDir: string, webDir: string): { files:
     h.legends.map((l) => {
       const record = l.originEventIds.filter((id) => h.events[id]).map((id) => `${year(h.events[id].tick)}: ${eventText(n, h.events[id])}`);
       if (l.scapegoatId !== null) record.push(`The plague was a plague. ${n.name(l.scapegoatId)} was blamed for it.`);
-      const subject = l.subjectKind === "figure" ? n.name(l.subjectId) : String(h.events[l.subjectId].data?.name ?? `the plague of ${year(h.events[l.subjectId].tick)}`);
+      const subject = l.subjectKind === "figure" ? n.name(l.subjectId) : l.subjectKind === "artifact" ? n.artifactName(l.subjectId) : String(h.events[l.subjectId].data?.name ?? `the plague of ${year(h.events[l.subjectId].tick)}`);
       return { id: l.id, kind: l.kind, subjectKind: l.subjectKind, subjectId: l.subjectId, subject, place: l.place, versions: l.versions.map((v) => [year(v.tick), v.text, v.truth]), record };
     }),
+  );
+
+  // ---- artifacts ----
+  const ownedBy: Id[][] = [];
+  for (const a of h.artifacts) for (const o of a.owners) if (o.figureId !== null) (ownedBy[o.figureId] ??= []).includes(a.id) || ownedBy[o.figureId].push(a.id);
+  write(
+    "artifacts.json",
+    h.artifacts.map((a) => ({
+      id: a.id,
+      kind: a.kind,
+      name: a.name,
+      material: a.material,
+      desc: secretize(a.description),
+      maker: a.makerId,
+      makerName: a.makerName,
+      made: year(a.madeTick),
+      at: a.madeAt,
+      value: a.value,
+      owners: a.owners.map((o) => [year(o.tick), o.figureId, o.siteId, o.how, o.eventId]),
+      fate: a.fate,
+      score: artifactScore(h, a),
+      cursed: h.legends.find((l) => l.kind === "cursed" && l.subjectId === a.id)?.id ?? null,
+    })),
   );
 
   // ---- figure chunks ----
@@ -208,6 +231,7 @@ export function buildAtlas(h: History, outDir: string, webDir: string): { files:
         traits: TRAIT_NAMES.map((tn) => f.traits[tn]),
         place: f.birthSettlementId,
         events: byFigure[f.id],
+        owned: ownedBy[f.id] ?? [],
         bio,
       };
     });

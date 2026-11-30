@@ -1,6 +1,6 @@
 // Tell a sifted story as prose: event sentences with time and causal connectors.
 
-import { Id, TICKS_PER_YEAR, WorldEvent } from "../core/types";
+import { Artifact, History, Id, TICKS_PER_YEAR, WorldEvent } from "../core/types";
 import type { Story } from "../analysis/sift";
 import { Narrator } from "./biography";
 
@@ -81,7 +81,37 @@ export function eventSentence(n: Narrator, e: WorldEvent): string | null {
     case "foundation":
       return e.participants.length ? `${N("founder")} founded the ${e.data?.name}.` : null;
     case "ruin":
+      if (e.data?.siteId === undefined) return `The House of ${h.houses[e.participants[0].id].name} was ruined by debt.`;
       return `The ${e.data?.name} was ${e.data?.how}.`;
+    case "loan":
+      return `${N("debtor")} borrowed ${e.data?.amount} marks from ${N("creditor")}.`;
+    case "default":
+      return `${N("debtor")} could not repay his debt to ${N("creditor")}.`;
+    case "sale":
+      return e.data?.how === "seized for debt"
+        ? `${N("buyer")} seized the ${e.data?.title} from ${N("seller")} for his unpaid debts.`
+        : `${N("seller")}, ruined, sold the ${e.data?.title} to ${N("buyer")}.`;
+    case "ennoblement":
+      return e.data?.how === "knighthood" ? `${N("head")} was knighted; his merchant house entered the nobility.` : `The House of ${h.houses[e.participants[0].id].name}, risen in trade, became a landed house.`;
+    case "artifact": {
+      const art = n.artifactName(Number(e.data?.artifactId));
+      switch (e.data?.action) {
+        case "made":
+          return f("owner") !== null ? `${N("owner")} received ${art}, ${e.data?.occasion}.` : `${art.charAt(0).toUpperCase() + art.slice(1)} was made, ${e.data?.occasion}.`;
+        case "looted":
+          return `${N("taker")} took ${art} from the body of ${N("fallen")}.`;
+        case "lost":
+          return `${art.charAt(0).toUpperCase() + art.slice(1)} was lost at the ${e.data?.where}.`;
+        case "stolen":
+          return `[In secret, ${N("thief")} stole ${art} from ${N("owner")}.]`;
+        case "sold":
+          return `${N("seller")} sold ${art} to ${N("buyer")} for ${e.data?.price} marks.`;
+        case "donated":
+          return `${N("donor")} left ${art} to the ${e.data?.site}.`;
+        default:
+          return null;
+      }
+    }
     case "love": {
       const why = e.data?.forbidden === "feud" ? ", though their houses were at feud" : e.data?.forbidden === "rank" ? ", though their families stood far apart in rank" : "";
       return `${N("lover")} and ${N("beloved")} fell in love${why}.`;
@@ -209,12 +239,49 @@ export function tellStory(n: Narrator, s: Story): string {
   return lines.join("\n");
 }
 
+/** Interest of an artifact for a reader: many hands, violence, secrets, a resting place to dig. */
+export function artifactScore(h: History, a: Artifact): number {
+  let s = a.owners.length * 3 + new Set(a.owners.filter((o) => o.figureId !== null).map((o) => h.figures[o.figureId!].houseId)).size * 4;
+  for (const o of a.owners) if (["looted", "stolen", "sold", "seized"].includes(o.how)) s += 8;
+  if (a.fate.kind === "hoard") s += 25;
+  if (a.fate.kind === "lost" || a.fate.kind === "buried") s += 12;
+  if (h.legends.some((l) => l.kind === "cursed" && l.subjectId === a.id)) s += 25;
+  if (a.kind === "crown" || a.kind === "seal") s = Math.trunc(s / 4); // regalia always change hands; heirlooms are the finds
+  return s;
+}
+
+const HOW: Record<string, string> = {
+  made: "made for", inherited: "inherited by", regalia: "passed with the crown to", dowry: "brought as dowry by", gift: "given to",
+  looted: "looted by", stolen: "stolen by", sold: "sold to", donated: "given to", seized: "seized by",
+};
+
+/** An artifact's life: its making, every owner, its fate. */
+export function tellArtifact(n: Narrator, id: Id): string {
+  const h = n.h;
+  const a = h.artifacts[id];
+  const out = [`### ${a.name.charAt(0).toUpperCase() + a.name.slice(1)}`, `*${a.kind}, ${a.material} · worth ${a.value} marks*`, "", a.description, ""];
+  for (const o of a.owners) {
+    const who = o.figureId !== null ? n.name(o.figureId) : o.siteId !== null ? `the ${h.sites[o.siteId].name}` : "unknown hands";
+    out.push(`- ${n.year(o.tick)}: ${HOW[o.how] ?? o.how} ${who}`);
+  }
+  const fate = a.fate;
+  const where =
+    fate.kind === "held" ? `Held by ${n.name(fate.figureId)} at the end of the record.`
+    : fate.kind === "buried" ? `Buried with ${n.name(fate.withFigure)} in the ${h.sites[fate.siteId].name}.`
+    : fate.kind === "treasury" ? `Kept in the treasury of the ${h.sites[fate.siteId].name}.`
+    : fate.kind === "lost" ? `Lost: ${fate.how}${fate.siteId !== null ? ` (${h.sites[fate.siteId].name})` : ""}.`
+    : fate.kind === "hoard" ? `[Hidden by ${n.name(fate.hiddenBy)} near ${n.place(fate.settlementId)} in a time of danger; the secret died with ${h.figures[fate.hiddenBy].sex === "M" ? "him" : "her"}.]`
+    : "Its fate is unknown.";
+  out.push("", `**Where it is now:** ${where}`);
+  return out.join("\n");
+}
+
 /** A legend: its versions through time, and what the record shows. */
 export function tellLegend(n: Narrator, legendId: Id): string {
   const h = n.h;
   const l = h.legends[legendId];
   const MARK: Record<string, string> = { true: "true", exaggerated: "exaggerated", distorted: "distorted", invented: "invented" };
-  const out = [`### The legend of ${l.subjectKind === "figure" ? n.name(l.subjectId) : String(h.events[l.subjectId].data?.name ?? h.events[l.subjectId].type)} (${l.kind.replace("_", " ")}, ${n.place(l.place)})`, ""];
+  const out = [`### The legend of ${l.subjectKind === "figure" ? n.name(l.subjectId) : l.subjectKind === "artifact" ? n.artifactName(l.subjectId) : String(h.events[l.subjectId].data?.name ?? h.events[l.subjectId].type)} (${l.kind.replace("_", " ")}, ${n.place(l.place)})`, ""];
   for (const v of l.versions) out.push(`- *c. ${n.year(v.tick)}* — "${v.text}" — [${MARK[v.truth]}]`);
   out.push("", "**What the record shows:**");
   for (const id of l.originEventIds) {

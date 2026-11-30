@@ -185,5 +185,45 @@
   "politics.realmsAtEnd": {
     "min": 2,
     "why": "the map must not collapse into a single realm (dev scale)"
+  },
+  "economy.gini": {
+    "min": 0.5,
+    "max": 0.9,
+    "why": "wealth was very unequal, but not all in one hand"
+  },
+  "economy.richPct": {
+    "min": 5,
+    "max": 35,
+    "why": "a minority of households are rich"
+  },
+  "economy.poorPct": {
+    "min": 25,
+    "max": 70,
+    "why": "many households live poor"
+  },
+  "economy.top20PctPlacesShare": {
+    "min": 25,
+    "why": "trade hubs concentrate wealth (uniform would be 20%)"
+  },
+  "economy.meanWealth.landed": {
+    "min": 150,
+    "why": "the landed nobility is, on average, the richest class"
+  },
+  "artifacts.total": {
+    "min": 100,
+    "max": 1500,
+    "why": "enough objects with histories to loot, not a flood"
+  },
+  "artifacts.crossedHouses": {
+    "min": 10,
+    "why": "objects must travel between families (dowries, loot, sales)"
+  },
+  "artifacts.fate.buried": {
+    "min": 5,
+    "why": "tombs with grave goods for the archaeologist"
+  },
+  "legends.cursed": {
+    "max": 10,
+    "why": "cursed objects should be rare"
   }
 }
