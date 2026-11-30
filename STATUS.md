@@ -1,43 +1,36 @@
 # Status
 
-**Phase:** M0/M1. Tooling is in place, plus a minimal demography sim.
+**Phase:** research prototype. M1 done, M2 drama v1 done, M3 (sifting +
+narration) v1 done. No web Atlas yet (M4).
 
 ## Decided so far
-Name: Strata / Strata Atlas · medieval, procedural map (parchment look) ·
-realistic, but characters imagine legends & faith · TypeScript · templates
-only · a few large pre-generated worlds (500y, ~20k figures, ~200
-settlements) · map + timeline slider in v1 · per-culture social rules ·
-open source in spirit, private repo. See docs/DECISIONS.md.
+See README "Key choices" and docs/DECISIONS.md.
 
-## What exists
-- `src/core/`: deterministic PRNG (xoshiro128**, per-subsystem streams),
-  history schema (`types.ts`), sim (`sim.ts`): random settlements,
-  founding families, monthly deaths / marriages / births, famines, plagues,
-  celibacy, sterility, commoner spouses promoted from background.
-- `src/analysis/`: stats (~45 metrics + per-decade series), invariant
-  checks, plain event descriptions.
-- `src/cli/`: `run`, `eval`, `compare`, `inspect`. See docs/WORKFLOW.md.
-- `eval/targets.json` (17 plausibility targets), `eval/baseline.json`.
-- `content/medieval/`: names, demography tunables.
-- Tests: 9 (vitest).
-
-## Latest eval (8 seeds × 200y)
-16/17 targets. **Notable population grows 1.7%/yr** (320 → ~9,600):
-individual rates look plausible, but nothing regulates the total.
-Design question pending (QUESTIONS.md #1).
+## Latest eval (8 seeds × 200y, 30 settlements)
+26/27 targets. Notables plateau ~1,600–2,000; ~17% of founding houses
+survive 200 years; ~12% of adult men die violently; causal chains up to
+depth 13, spanning 50–70 years. Below target: only ~18% of adults take part
+in a story beat (breadth).
 
 ## Known issues
-- House names collide (two unrelated "Peverel" houses): small surname pool,
-  no uniqueness.
-- Settlements are random points (no terrain yet); background population is
-  static.
-- Lives are dull: no traits, goals, conflicts yet (expected).
+- Story breadth: ordinary lives have only family events.
+- Narration: repeated names across generations ("Tancred Ufford" son of
+  "Tancred Ufford") are ambiguous; stepkin relations are named but not
+  explained in stories.
+- War: realms never fragment or rebel; no claims via marriage.
+- Women have few active roles (by design of v1 rules; per-culture rules
+  planned).
+- HTML report not visually verified (sandbox could not serve it).
 
-## Next steps
-1. Population regulation (after Laurent's answer).
-2. Procedural terrain + route graph (M1).
-3. Unique house names; per-culture rules hook.
-4. Then M2: traits, affinities, memories, factions → drama.
+## Next steps (research agenda)
+1. Breadth: positive bonds (friendship, loyalty, love matches) and the
+   betrayal stories they enable; service/office; piety (pilgrimage,
+   founding chapels).
+2. Material traces: sites (castles, churches, tombs, battlefields, ruins)
+   and artifacts with histories — the archaeologist's entry points.
+3. Legends from beliefs (M5).
+4. Atlas MVP (M4): static web viewer for one world.
+5. Scale runs (500 years, ~200 settlements) and performance.
 
 ## Session log
 - **2026-11-30** — Repo created. Vision, design draft, decisions, questions.
@@ -47,3 +40,9 @@ Design question pending (QUESTIONS.md #1).
 - **2026-11-30** — Implementation started: tooling first. TS project, sim
   core, stats/checks, CLI (run/eval/compare/inspect), tests, targets,
   baseline. First tuning round (celibacy, sterility).
+- **2026-11-30** — Research mode. HTML eval report; M1 (terrain, routes,
+  capacity, background population, fading/rising/cadet regulation, life
+  tables, sweep tool); M2 drama (traits, titles & realms, succession and
+  usurpation, rivalries, duels, plots, secret murders, false accusations,
+  grudges, feuds, reconciliation, war); narration (biographies, kinship);
+  story sifting. FINDINGS E2–E4, README rewritten.
