@@ -48,3 +48,13 @@ Format: date — decision — why — alternatives considered.
   links, URL state, monthly ticks, invariant tests. Changed: TypeScript not
   Python; integer stats not floats; beliefs can be event causes. See
   docs/notes/2026-11-30-gemini.md.
+- **2026-11-30** — Trait axes: ambition, vengefulness, greed/generosity,
+  boldness/caution, piety, honesty (integers -100..100).
+- **2026-11-30** — Map look: parchment / hand-drawn atlas style.
+- **2026-11-30** — Social rules (succession, gender roles, inheritance,
+  residence after marriage) are per-culture data; showcase world has
+  varied cultures.
+- **2026-11-30** — Implementation starts with **tooling & workflow first**:
+  multi-seed evaluation, statistics, invariant checks, baseline comparison,
+  inspection of individual lives. — Laurent: feedback loop needed to
+  iterate, fix, revert.
