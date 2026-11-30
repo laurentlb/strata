@@ -1,139 +1,165 @@
-# Strata (worldsim)
+# Strata
 
-A procedural world-history simulator. Strata simulates a medieval world over
-centuries — families, houses, lordships, kingdoms, feuds, murders, wars — and
-records everything as a linked, causal history that is meant to be
-**explored like an archaeologist**: read the lives, follow the causes, find
-out what really happened behind what the chronicles say.
+**A procedural world-history generator.** Strata simulates a medieval land
+over centuries: tens of thousands of people, their houses, lordships and
+kingdoms, marriages and successions, feuds, secret murders, wars, chapels and
+tombs, and the legends people tell afterwards. Everything is recorded as a
+history in which **every event knows its causes**.
 
-Main inspiration: *Diol / Diel / Dial* (James Ryan, 2015), an interactive
-encyclopedia of a generated world; Dwarf Fortress' legends mode.
+The result is meant to be **explored like an archaeologist**: read the lives,
+follow chains of consequences back through generations, and find out what
+really happened behind what the chronicles say.
 
-**Status:** research prototype (M1–M5 first versions done): simulation,
-evaluation tooling, biographies, story sifting, legends, and a static web
-**Atlas**. See [STATUS.md](STATUS.md) and [docs/FINDINGS.md](docs/FINDINGS.md).
+![The Atlas: map of a generated world and its chronicles](docs/images/atlas-home.jpg)
 
-## What it does today
+Inspired by *Diol / Diel / Dial* (James Ryan, 2015), an interactive
+encyclopedia of a generated world, and by Dwarf Fortress's legends mode.
 
-Run a world, then read it:
+## What a generated history looks like
+
+From one world (seed 7), as told by the story generator:
+
+> In 1166, Cedric Dyve fell out with Arnaud Stafford over an insult. In 1170,
+> Arnaud Stafford died at Whitford, of a sudden fever — so it was said.
+> *[In truth, Cedric Dyve had murdered him.]* That same year, Warin Stafford
+> accused Simon Mandeville of the death of his father. *[He was innocent.]*
+> In 1180, Merek Esturmy took vengeance for Arnaud Stafford, killing Simon
+> Mandeville. It became a blood feud between the Esturmy and the Mandeville.
+> … In 1198, peace came at last when William Mandeville married Emma Esturmy.
+
+Nobody wrote this story. It emerged from a rivalry, a dishonest man's plot,
+a murder disguised as illness, a rumor that blamed the wrong man, and a
+grudge carried for ten years. The Atlas lets you walk back that chain:
+
+![An event page: "Why did this happen?" walks back through the causes](docs/images/atlas-why.jpg)
+
+And the legends drift away from the facts. A man who killed one rival in a
+duel becomes, over five generations of retelling:
+
+> c. 1082 "Gerard Thatcher of Dalbury slew 2 men…" *(exaggerated)* →
+> c. 1136 "…slew 40 men…" → c. 1161 "a knight of Dalbury slew 40 men…"
+> *(distorted)* → c. 1190 "…and in the end slew a giant that plagued
+> Dalbury." *(invented)*
+
+## What is simulated
+
+| Area | Depth |
+|---|---|
+| **Geography** | Procedural continent (noise terrain, biomes, rivers); settlements on fertile land, rivers and coasts; carrying capacity; road and sea routes |
+| **Population** | Background population per settlement growing toward its capacity; famines caused by overcrowding; plagues spreading along routes; famine migration |
+| **People** | Monthly births, marriages and deaths for every notable person: age-based mortality, childbirth, kinship rules, mourning, younger sons marrying late, celibacy, infertility, commoners marrying in |
+| **The record** | Like a chronicle, it follows people who matter (heads, heirs, lords, people caught up in events). Others fade from the record; new families rise; younger sons found cadet branches. The cast stays stable over centuries |
+| **Houses & titles** | Heads and primogeniture, extinction; a lordship per settlement and a few kingdoms; inheritance through the female line, royal grants, elections, **usurpation** of weak heirs |
+| **Personality** | Six inherited traits (ambition, vengefulness, greed, boldness, piety, honesty) that drive decisions; families have temperaments |
+| **Conflict** | Rivalries, duels, murder plots (often **secret**), **false accusations**, grudges inherited across generations (widows raise sons to avenge), vengeance, **blood feuds**, peace marriages, executions, exile |
+| **War** | Kings declare war out of ambition, grudges or to recover lost lands; battles at border lordships; conquest, dispossession, castles slighted; peace |
+| **Private lives** | Friendships (friends avenge friends), secret affairs, betrayal by a friend, **hidden parentage**: some heirs are not of their house's blood |
+| **Places** | Family chapels, abbeys, castles, battlefields; burials — every chapel is a row of tombs to excavate |
+| **Legends** | Heroes, ghosts, saints, haunted battlefields, plague curses; tales drift each generation (exaggeration, forgotten names, shifted blame, monsters, miracles), each version labelled true / exaggerated / distorted / invented |
+
+A typical dev world (30 settlements, 200 years) has ~12,000 recorded lives,
+~35,000 events and ~40 legends, and takes ~2 seconds to generate. The
+showcase world (60 settlements, 300 years) has ~36,000 lives and ~100,000
+events.
+
+**How it works, system by system, with the actual rules and what is not
+simulated yet: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).**
+
+## Try it
+
+Requires Node.js 20+.
 
 ```
 npm install
-npm run sim -- --seed 1                    # → runs/seed-1/{history.json, stats.json, report.md, stories.md}
-npm run stories -- runs/seed-1 --top 5     # the best stories, told as prose
+npm run atlas -- --seed 7 --years 300 --settlements 60 --households 180
+```
+
+This simulates a world and builds the website into `dist/atlas/`. Serve that
+folder with any static web server (for example `python -m http.server -d dist/atlas`)
+and open it in a browser. Other entry points:
+
+```
+npm run sim -- --seed 1                    # one world → runs/seed-1/ (history.json, stats, report, stories.md)
+npm run stories -- runs/seed-1 --top 10    # the best stories, told as prose
 npm run inspect -- runs/seed-1 --bio 1693  # a biography
-npm run atlas -- --seed 7 --years 300 --settlements 60 --households 180   # → dist/atlas (static website)
-npm run eval                               # 8 worlds: invariants, determinism, 34 plausibility & story targets, Δ vs baseline
+npm run eval                               # evaluate 8 worlds against plausibility and story targets
 ```
 
-Example story (seed 1, abridged):
+## The Atlas
 
-> In 1087, Arnaud Marmion fell out with Arnaud Kyme over an insult. In 1107,
-> Arnaud Kyme died at Kingsbury, of a fall from his horse — so it was said.
-> [In truth, Arnaud Marmion had murdered him.] The next year, Baldwin Kyme
-> accused Baldwin Orme of the death of his father. [He was innocent.] …
-> It became a blood feud between the Orme and the Kyme. In 1134, Nigel Kyme
-> took vengeance for his father, killing Baldwin Orme.
+A static website (no server code) built from one world: a parchment map whose
+kingdoms change as you drag the timeline, the best stories on the front page,
+and a page for every person, house, place, tomb, legend and event. Every
+event page answers *why did this happen?* by walking back through its causes.
+Hidden truths (secret murders, true fathers, what really happened behind a
+legend) appear as *dig here* marks for the reader to uncover.
 
-### Simulation features
+Data is split into chunks: a visitor first loads ~1.6 MB (≈400 KB
+compressed), then a few small files per page. See [docs/DEPLOY.md](docs/DEPLOY.md).
 
-| Area | What is simulated |
-|---|---|
-| Geography | Procedural continent (integer value noise), biomes, rivers; settlements placed on fertile land, rivers and coasts; carrying capacity from land; road/sea route network |
-| Population | Background population per settlement (logistic growth toward capacity); famines driven by overcrowding; plagues spreading along routes |
-| Notable people | Monthly births, marriages (kinship rules, mourning year, younger sons marry later), deaths by age and cause, celibacy, sterility, commoners marrying in |
-| The record | Who is *notable* is regulated: house heads, heirs, spouses, minors, title holders and people in recent drama stay in the record; others **fade** ("fate unknown"); new families **rise**; younger sons found **cadet branches** |
-| Houses | Heads and agnatic succession, extinction, cadet branches, risen families |
-| Titles | One lordship per settlement, kingdoms; succession by blood, female line, royal grant or election; **usurpation** of weak heirs |
-| Character | Six inherited personality traits (ambition, vengefulness, greed, boldness, piety, honesty) drive decisions |
-| Drama | Rivalries, duels, murder plots (often **secret**, disguised as illness/accident), **false accusations**, grudges inherited across generations (mothers raise sons to avenge), vengeance, **blood feuds**, peace marriages, executions and exile |
-| War | Realms declare war (ambition, grudges between kings, lost lands); numbered battles at border lordships; conquest and dispossession; peace |
-| Social life | Friendships (friends avenge friends), secret affairs, betrayal by friends, **hidden parentage** (some heirs are not of their house's blood) |
-| Places | Family chapels, abbeys, castles, battlefields; burials (tombs to excavate); castles slighted after conquest |
-| Legends | Heroes, ghosts, saints, haunted battlefields, plague curses; tales **drift** each generation (exaggeration, forgotten names, shifted blame, monsters, miracles); local saints get chapels dedicated to them |
-| Truth vs. record | Secret murders (public cause vs. real), false accusations, hidden parentage, legends vs. what happened: all recoverable by the archaeologist. Biographies mark *[Hidden truth]* |
+## The history file
 
-### The Atlas (web)
+The simulation is a pure function: `(seed, config, content) → history`. The
+history is a JSON document (schema v5): terrain, settlements, routes, houses
+(with successive heads), titles (holders and realm over time), sites (with
+burials), legends (versions with truth labels), figures (traits, family,
+hidden biological father, burial, death or fading) and events. Every event has
+a time, a place, participants with roles, and the ids of the events that
+caused it.
 
-A static site (no server code) built from one world: `npm run atlas`.
-Stories landing page, parchment map with realms changing over a time slider,
-pages for people (biography, family, traits, life path on the map), houses,
-places (lords, allegiance, population, chronicle), sites (tombs), legends
-(tellings vs. the record), events ("why did this happen?" causal chains).
-Hidden truths appear as *dig here* spans the reader uncovers. Data is
-chunked: a visitor loads ~1.6 MB (≈400 KB gzipped) first, then small files
-per page. Deployment: [docs/DEPLOY.md](docs/DEPLOY.md).
+That file is the product: the Atlas, the biographies and the stories are all
+derived from it, and a game developer could ship it as the lore of a game.
 
-### Output (history JSON, schema v5)
+## Design choices
 
-`terrain` (elevation, biome, rivers), `settlements` (with population by
-decade), `routes`, `houses` (with successive heads), `titles` (holders and
-realm over time), `sites` (with burials), `legends` (versions, each marked
-true / exaggerated / distorted / invented), `figures` (traits, family links,
-hidden biological father, burial, death or fade), and
-`events` — every event has a time, place, participants with roles, and
-**causes** (ids of earlier events), so any outcome can be traced back.
+- **Deterministic and portable.** Same seed, same world, on any machine. A
+  seeded PRNG with one stream per subsystem, integer arithmetic, plain data:
+  written in TypeScript, but meant to be portable to C++ or Rust.
+- **Causes are first-class.** Every event links to what caused it; stories
+  and the "why?" navigation come from these links.
+- **Characters act on beliefs, not on the truth.** A grudge targets the man
+  who was *accused*, who may be innocent. This is the main source of tragic
+  stories, and of the archaeologist's work.
+- **Story density over physical detail.** The simulation works at the level
+  where stories emerge (people, families, titles) and abstracts the rest.
+- **Data-driven.** Tunables, names and rates live in `content/medieval/`, so
+  the setting can be changed without touching code.
+- **Templates, not language models,** for all text: deterministic, free,
+  translatable.
+- **Measured and read.** Each change is evaluated on 8 worlds against
+  invariants and 34 targets, and the output is read. What each experiment
+  taught is in [docs/FINDINGS.md](docs/FINDINGS.md).
 
-### Tooling for research
+## Status
 
-| Command | Purpose |
-|---|---|
-| `npm run eval` | 8 seeds × 200 years: invariant checks, determinism, plausibility & story targets ([eval/targets.json](eval/targets.json)), Δ vs [baseline](eval/baseline.json); writes `runs/eval/latest.{md,html}` (HTML report with charts) |
-| `npm run sweep -- --param KEY --values a,b,c` | Compare design variants across seeds (`--variants` for multi-parameter) |
-| `npm run compare -- A B` | Diff two runs or evals |
-| `npm run inspect` | Overview, a figure's events, an event's causal chain, a year, a house, random lives, biographies |
-| `npm run stories` | Sifted stories as prose |
-| `--set "section.key=value"` | Override any tunable from `content/medieval/*.json` without editing files |
+Research prototype. Next steps are listed in [STATUS.md](STATUS.md): more
+cultures and rules, politics (rebellions, claims), offices and crafts,
+family trees and dig-site views in the Atlas, and scaling to a 500-year
+world.
 
-See [docs/WORKFLOW.md](docs/WORKFLOW.md).
-
-## Key choices (and why)
-
-- **TypeScript**, one language for simulation and the future web Atlas;
-  written port-friendly (plain data, integer ids, integer math, own PRNG)
-  for a possible C++/Rust port.
-- **Deterministic**: same seed + config ⇒ identical history. xoshiro128**
-  PRNG with **one stream per subsystem**, so changing one system does not
-  reshuffle the others (diffs stay attributable).
-- **Event log with causes** is the source of truth; the Atlas, biographies
-  and stories are derived from it.
-- **Data-driven tunables** in `content/medieval/` (names, demography,
-  houses, drama): the setting is meant to be swappable.
-- **Regulated cast**: the record follows people who matter to a story, not
-  everybody (like Diol); the background population is statistical.
-- **Characters act on beliefs, not truth**: grudges target the *believed*
-  culprit. This is the main source of tragic stories, and of the
-  archaeologist's job.
-- **Templates only** for text (no LLM) — deterministic, free, localizable.
-- **Measure, then read**: every change goes through `eval` *and* reading
-  biographies/stories. Findings are logged in [docs/FINDINGS.md](docs/FINDINGS.md).
-
-Full decision log: [docs/DECISIONS.md](docs/DECISIONS.md).
-
-## Project layout
+## Repository layout
 
 ```
-src/core/         simulation (pure: config + content → history)
-  rng.ts terrain.ts world.ts sim.ts types.ts (schema)
-  systems/        geography, disasters, demography, houses, titles, drama, war, social, sites, legends
-src/analysis/     stats, invariant checks, story sifting, plain descriptions
-src/narrate/      kinship labels, biographies, story prose
-src/atlas/        Atlas build (history → chunked static data)
-atlas/web/        Atlas client (index.html, app.js, style.css, .htaccess)
-src/cli/          run, eval (+HTML report), sweep, compare, inspect, stories, atlas
-content/medieval/ names, demography, houses, drama, social, legends tunables
-eval/             plausibility targets, baseline metrics
-docs/             vision, design, MVP plan, workflow, findings, decisions, questions
+src/core/          the simulation (pure): rng, terrain, world state, schema
+  systems/         geography, disasters, demography, houses, titles, drama,
+                   war, social, sites, legends
+src/analysis/      statistics, invariant checks, story sifting
+src/narrate/       kinship labels, biographies, story prose
+src/atlas/         builds the website data from a history
+src/cli/           command-line tools: run, eval, sweep, compare, inspect, stories, atlas
+atlas/web/         the website (HTML, JS, CSS)
+content/medieval/  tunables and name lists for the medieval setting
+eval/              evaluation targets and baseline
+docs/              documentation (below)
 ```
 
-## Docs
+## Documentation
 
-- [docs/VISION.md](docs/VISION.md) — goals, audiences, what success means
-- [docs/DESIGN.md](docs/DESIGN.md) — architecture and simulation design
-- [docs/MVP.md](docs/MVP.md) — milestone plan
-- [docs/WORKFLOW.md](docs/WORKFLOW.md) — how to run, evaluate, compare, inspect
+- [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) — how a world is generated, rule by rule
+- [docs/FINDINGS.md](docs/FINDINGS.md) — research notebook: experiments, numbers, lessons
+- [docs/WORKFLOW.md](docs/WORKFLOW.md) — running, evaluating and comparing worlds
 - [docs/DEPLOY.md](docs/DEPLOY.md) — building and uploading the Atlas
-- [docs/FINDINGS.md](docs/FINDINGS.md) — research notebook: experiments and lessons
+- [docs/VISION.md](docs/VISION.md) — goals and audiences
+- [docs/DESIGN.md](docs/DESIGN.md) — original architecture notes
 - [docs/DECISIONS.md](docs/DECISIONS.md) — decision log
-- [docs/QUESTIONS.md](docs/QUESTIONS.md) — open questions
-- [STATUS.md](STATUS.md) — current state, next steps, session log
+- [STATUS.md](STATUS.md) — current state and next steps

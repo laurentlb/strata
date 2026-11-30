@@ -1,0 +1,352 @@
+# How a world is generated
+
+This document explains what Strata simulates, how, and at what depth. It is
+meant for a reader who wants to understand where the stories come from.
+Exact numbers live in the tunable files under [`content/medieval/`](../content/medieval);
+the values quoted here are the current defaults.
+
+- [The pipeline](#the-pipeline)
+- [Ground rules: determinism and causality](#ground-rules-determinism-and-causality)
+- [1. Geography](#1-geography)
+- [2. The passage of time](#2-the-passage-of-time)
+- [3. The general population, famine and plague](#3-the-general-population-famine-and-plague)
+- [4. Notable people: birth, marriage, death](#4-notable-people-birth-marriage-death)
+- [5. Who is in the record](#5-who-is-in-the-record)
+- [6. Houses and succession](#6-houses-and-succession)
+- [7. Lordships and kingdoms](#7-lordships-and-kingdoms)
+- [8. Personality](#8-personality)
+- [9. Conflict: rivalries, murders, grudges, feuds](#9-conflict-rivalries-murders-grudges-feuds)
+- [10. War](#10-war)
+- [11. Private lives: friendship, affairs, hidden parentage](#11-private-lives-friendship-affairs-hidden-parentage)
+- [12. Places and burials](#12-places-and-burials)
+- [13. Legends](#13-legends)
+- [14. Truth versus record](#14-truth-versus-record)
+- [15. After the simulation: stories, text, Atlas](#15-after-the-simulation-stories-text-atlas)
+- [16. How it is tuned](#16-how-it-is-tuned)
+- [What is not simulated (yet)](#what-is-not-simulated-yet)
+
+## The pipeline
+
+```
+seed + config + content (tunables, names)
+        │
+        ▼
+ SIMULATION (src/core) ── pure function, no I/O, deterministic
+   terrain → settlements → routes → founding families → titles
+   then, for every month: disasters, deaths, marriages, births,
+   friendships & affairs, rivalries/plots/vengeance, war,
+   (yearly) fading & rising families, sites, legends
+        │
+        ▼
+ HISTORY (JSON) ── terrain, settlements, routes, houses, titles, sites,
+                   legends, figures, events (each with causes)
+        │
+        ├── ANALYSIS (src/analysis): statistics, invariant checks, story sifting
+        ├── NARRATION (src/narrate): kinship labels, biographies, story prose
+        └── ATLAS (src/atlas + atlas/web): static website with chunked data
+```
+
+The simulation knows nothing about text or the web. Everything a reader sees
+is derived afterwards from the history file, which is also what a game
+developer would ship.
+
+## Ground rules: determinism and causality
+
+- **Same seed, same world.** A seeded PRNG (xoshiro128\*\*) replaces
+  `Math.random()`, with one independent stream per subsystem (births,
+  deaths, marriages, war…). Changing one system does not reshuffle the
+  others, so experiments are comparable.
+- **Integer arithmetic** for everything that affects the outcome
+  (probabilities are in parts per million, traits are integers), so the core
+  can be ported to C++/Rust and give identical results.
+- **Every event records its causes.** A death in a famine points to the
+  famine; a vengeance killing points to the accusation that motivated it,
+  which points to the murder, which points to the rivalry. These links are
+  what allows "why did this happen?" in the Atlas, and what the story sifter
+  searches.
+
+## 1. Geography
+
+- **Terrain:** a 128×128 grid. Elevation is integer value noise (4 octaves)
+  minus a radial falloff, giving a continent surrounded by sea. Percentiles
+  set sea level (38% water), mountains and hills; a second noise field
+  (moisture) splits lowland into plains and forest.
+- **Rivers:** from random high points, follow the steepest descent to the
+  sea.
+- **Settlements:** every land cell gets a score (fertility within 3 cells,
+  bonuses for rivers and coasts, some randomness). The best cells are taken
+  greedily with a minimum spacing. Each settlement gets a **carrying
+  capacity**: how many people its land can feed (plains and river land
+  fertile, forest and hills less, mountains barely; +15% on the coast).
+- **Routes:** travel cost along a straight line depends on terrain (rivers
+  are easy, mountains hard, water means a sea route). A minimum spanning tree
+  guarantees everything is connected, plus each settlement's two cheapest
+  links.
+- **Realms:** about one kingdom per 10 settlements. Capitals are chosen far
+  apart (farthest-point sampling by route distance, starting with the
+  richest settlement); every settlement joins the nearest capital.
+
+## 2. The passage of time
+
+One tick is one month. Each month, in order: disasters, deaths, marriages,
+births, friendships and affairs, conflict, war. Once a year: fading and
+rising families, migration, new chapels and castles, legends. Dev worlds run
+200 years (2,400 ticks), the showcase 300.
+
+## 3. The general population, famine and plague
+
+Ordinary people are not individuals: each settlement has a **background
+population** that grows logistically toward its capacity (3%/year at
+low density).
+
+- **Famine:** the yearly chance is 6% at full capacity and scales with the
+  square of crowding, so famines follow overpopulation. A famine lasts a
+  year, kills 12% of the background population, and multiplies mortality of
+  notable people there by 2.5.
+- **Plague:** 1.5% chance per year. It starts somewhere and spreads along
+  routes (70% per link), kills a quarter of the population it reaches, and
+  adds heavy mortality to notables for 8 months.
+- **Migration:** in a famine, families may leave for the least crowded
+  neighboring settlement.
+
+## 4. Notable people: birth, marriage, death
+
+Notable people (nobles, gentry, risen families) are simulated one by one.
+
+- **Death:** an age table of annual mortality (22% in the first year, under
+  1% for older children, rising after 45, 22% at 80+), plus famine, plague,
+  childbirth (1.2% per birth) and violence. Causes are recorded:
+  childhood illness, illness, accident, old age, childbirth, famine, plague,
+  murdered, slain, executed, battle.
+- **Marriage:** single people look for a spouse each month (4%) among
+  unmarried people of the other sex in nearby settlements, within 20 years of
+  age, and not too closely related (no shared parent or grandparent). Women
+  can marry from 15; men from 20, but **younger sons wait until 25** (eldest
+  sons marry early, as heirs did). Widows and widowers mourn a year. 10% never
+  marry (church, circumstance). If no suitable notable partner exists, a
+  **commoner** may be brought in from the background population.
+- **Birth:** married women from 15 to 45 conceive at 4.5% per month, with
+  declining fertility after 35, a year's gap after each birth, and 4% of
+  people sterile. Children belong to their father's house; names avoid
+  living siblings' names.
+
+Measured over 8 worlds: life expectancy at birth ~35, ~20% infant mortality,
+~5.5 children per completed marriage, first marriage at ~17 (women) and ~21
+(men).
+
+## 5. Who is in the record
+
+Following everyone's descendants would explode (early versions grew 2%/year).
+Like a real chronicle, the record follows people who matter:
+
+- **Anchored** people stay: house heads, heirs, their spouses, the head's
+  mother, title holders, minors of anchored people, anyone involved in a
+  dramatic event in the last 15 years, and anyone holding a grudge.
+- Others may **fade** from age 18 (25%/year): they *leave the record* (entered
+  the church, emigrated, took service, married away, fell into obscurity,
+  fled into exile). Their biography ends with "after 1123 nothing more is
+  recorded of him".
+- A married younger son may instead found a **cadet branch** ("Peverel of
+  Ashford").
+- New families **rise** where a settlement has fewer notable households than
+  its size warrants (a merchant, a knighted soldier, a steward…).
+
+Result: the notable population levels off (CV ~5% once settled) while
+families keep rising and dying out. About 17% of founding houses still exist
+after 200 years, close to the historical rate of noble lines failing.
+
+## 6. Houses and succession
+
+A house has a sequence of heads. When a head dies, the successor is chosen by
+**agnatic primogeniture**: the eldest son's line first (his sons if he is
+dead), then younger sons, then up to the father's other lines. When nobody
+qualifies, the house dies out (an `extinction` event).
+
+## 7. Lordships and kingdoms
+
+Each settlement is a **lordship**; each realm is a **kingdom** held by the
+lord of its capital. Title succession:
+
+1. the holder's heir in his house (as above);
+2. otherwise the **female line**: a daughter's son, then a sister's son;
+3. otherwise a **grant** by the king to a local house head (lordships) or an
+   **election** of the strongest lord (kingdoms).
+
+**Usurpation:** when the heir is weak (a minor, a female-line heir, or not a
+son or grandson), an adult kinsman or a neighboring lord of the same realm
+may seize the title. The chance grows with his ambition and boldness and
+drops with his honesty. The rightful heir (and his mother) take a grudge
+against the usurper.
+
+## 8. Personality
+
+Every figure has six traits, integers from −100 to +100: **ambition**,
+**vengefulness**, **greed** (negative is generous), **boldness** (negative
+is cautious), **piety**, **honesty**. Founders get random values; children
+get half the average of their parents plus noise, so families have
+temperaments ("the Vane are a vengeful lot") without being clones. Traits
+drive almost every decision below.
+
+## 9. Conflict: rivalries, murders, grudges, feuds
+
+- **Rivalry:** ambitious, bold heads, heirs and lords may fall out with a
+  man of another house in their own or a neighboring settlement, over land,
+  precedence, an insult, a woman, a debt or hunting rights.
+- **Duel:** rivals may fight (the bolder, the likelier). Prime age and
+  boldness help; 35% of duels are fatal.
+- **Murder plots:** ambitious, dishonest men plot against whoever stands
+  between them and a title (the heir ahead of them, or an impatient heir
+  against his own father), or against a rival. 55% succeed. **60% of
+  murders are secret**: the official cause becomes "a sudden fever", "a fall
+  from his horse", "a bad dish of eels"… A discovered plotter is executed by
+  the king (60%) or flees into exile.
+- **Accusations:** after a secret murder, the victim's kin may accuse
+  someone months or years later. Only 40% of accusations name the true
+  killer; otherwise suspicion falls on the victim's rival or a local man.
+- **Grudges:** the victim's father, sons, brothers, widow, and sometimes his
+  friends, take a grudge against the **believed** culprit. A widow passes her
+  grudge to her son when he comes of age; a dying man's grudges may pass to
+  his heir. Grudges last up to 40 years.
+- **Vengeance:** men with grudges strike (likelier if vengeful and bold):
+  45% kill the target, 20% die in the attempt, the rest fail and try again.
+  If the target is already dead, a very vengeful avenger may turn on his son
+  or house head.
+- **Blood feud:** the second killing between two houses turns into a feud.
+  Feuds end when the houses' heads (if not too vengeful) arrange a
+  **reconciliation marriage**, or after 40 quiet years.
+
+Measured: ~15% of adult men die violently; causal chains reach 10–20 linked
+events and span up to a century.
+
+## 10. War
+
+Once a year, a king may declare war on a neighboring realm. The chance grows
+with his ambition and boldness, ×4 if he holds a grudge against the other
+king, ×3 to recover lost lands, more if the target is weak, and is spread
+over all neighbors. During a war, battles happen at border lordships: up to 8
+notable fighting men per side are levied from the area, the side with the
+larger population (plus luck, plus a defender's advantage) wins, losers die
+at 28%, winners at 8%. A won battle may lead to **conquest**: the lordship
+changes realm, its castle may be slighted, and its lord submits or is
+replaced by the conqueror's son (and takes a grudge). Wars end with peace
+after 2–9 years or when the aggressor dies.
+
+## 11. Private lives: friendship, affairs, hidden parentage
+
+- **Friendship:** adults of the same settlement and similar age may become
+  friends (likelier if honest and generous), at most two each. Friends may
+  avenge each other.
+- **Affairs:** a married woman may take a lover (likelier if impious and
+  dishonest); in 35% of cases he is her husband's friend. Affairs last
+  6–36 months and are secret.
+- **Hidden parentage:** a child conceived during an affair is the lover's
+  half of the time. The record names the husband; the truth is stored as the
+  child's biological father. Some heirs are therefore not of their house's
+  blood.
+- **Discovery:** some affairs come to light: the husband takes a grudge (or a
+  rivalry), and a friendship ends in betrayal.
+
+## 12. Places and burials
+
+- **Family chapels** are founded by pious house heads, **abbeys** by very
+  pious lords, **castles** by lords at their seat (rebuilt if slighted),
+  **battlefields** appear where battles are fought.
+- **Burials:** the dead are buried in their family's chapel (women with their
+  husband's family), the great in the local abbey, the fallen on the
+  battlefield. A chapel becomes a dig site with its row of tombs.
+- Chapels may be dedicated to **local saints** born of legends (below).
+
+## 13. Legends
+
+The world is realistic; its people are not. Memorable events become tales,
+first told 5–30 years later:
+
+| Kind | Born from | Example of drift |
+|---|---|---|
+| Hero | a fighter with kills and battles | 2 kills → 10 → 40 → "a knight of Dalbury … slew a giant" |
+| Ghost | a murder (60% if secret) | the ghost names the true killer, or the man wrongly accused; later blame moves to another house |
+| Saint | a very pious founder of a holy place | miracles accumulate; a martyr if killed; chapels get dedicated to him |
+| Haunted field | a bloody battle | the dead multiply; a local hero leads them |
+| Curse | a plague | blamed on the least pious house head; later early deaths in that house become "proof" |
+
+A tale is a set of facts (subject, culprit, kill count, monster, miracles)
+that **drift one at a time** every ~25 years: numbers grow, names are
+forgotten ("a lord of Marfield"), deeds pass to a more famous man, monsters
+and miracles appear. Each version is stored with a label: **true,
+exaggerated, distorted or invented**. Over 200 years, ~90% of tales stop
+matching the truth.
+
+## 14. Truth versus record
+
+Three layers of hidden truth exist, all stored in the history, all
+recoverable by the reader:
+
+1. **Secret murders:** the public cause of death versus the real killer.
+2. **Hidden parentage:** the recorded father versus the biological one.
+3. **Legends:** what people tell versus what happened.
+
+Characters act on what they **believe**: a grudge targets the accused, not
+the murderer. This produces the most striking stories, such as this one from
+a generated world:
+
+> In 1166, Cedric Dyve fell out with Arnaud Stafford over an insult. In 1170,
+> Arnaud Stafford died of a sudden fever, or so it was said. *(In truth,
+> Cedric Dyve had murdered him.)* His son accused Simon Mandeville. *(He was
+> innocent.)* Ten years later, Merek Esturmy took vengeance for Arnaud,
+> killing Simon. It became a blood feud between the Esturmy and the
+> Mandeville, which ended in 1198 when William Mandeville married Emma
+> Esturmy.
+
+## 15. After the simulation: stories, text, Atlas
+
+- **Story sifting** ([src/analysis/sift.ts](../src/analysis/sift.ts)) searches
+  the event graph for arcs and scores them: blood feuds, tragic
+  misunderstandings (false accusation → innocent killed), unsolved murders,
+  usurpations, wars, rise and fall of houses, secret blood (an heir of
+  hidden parentage), betrayals by a friend.
+- **Narration** ([src/narrate/](../src/narrate)) turns events into text with
+  templates: kinship labels relative to the subject ("his stepson"),
+  biographies, and stories with time connectors ("three years later").
+  It compresses repetition ("after two failed attempts…"). No language
+  model is used.
+- **The Atlas** ([src/atlas/build.ts](../src/atlas/build.ts),
+  [atlas/web/](../atlas/web)) pre-renders all text with link markup and
+  splits the data into chunks; the browser loads ~1.6 MB first, then small
+  files per page.
+
+## 16. How it is tuned
+
+`npm run eval` simulates 8 worlds and checks:
+
+- **invariants** (things that must never happen: a dead man marrying,
+  siblings marrying, a cause after its effect, remarriage within the
+  mourning year…);
+- **determinism** (the same seed twice gives identical output);
+- **34 targets**, each with a reason: demographic plausibility (life
+  expectancy, infant mortality, marriage ages, fertility), stability of the
+  record, and story value (share of adults caught up in a story, length of
+  causal chains, number of legends…);
+- **differences against a baseline**, to see what a change moved.
+
+`npm run sweep` compares design variants across seeds. Every experiment and
+what it taught is logged in [FINDINGS.md](FINDINGS.md).
+
+## What is not simulated (yet)
+
+- **Economy:** no wealth, trade, taxes or prices; capacity and population
+  stand in for resources.
+- **Religion as an institution:** saints and curses exist as beliefs, but
+  there is no church hierarchy, heresy or conversion.
+- **Cultures:** one culture and one set of rules (agnatic succession,
+  patrilocal marriage). Per-culture rules are planned.
+- **Women's agency:** women marry, bear children, transmit claims to titles,
+  carry and pass on grudges, have affairs; they do not head houses, hold
+  titles, found places, plot or fight.
+- **Politics:** no councils, rebellions, realm splits or claims through
+  marriage; wars are between realms only.
+- **Armies and logistics:** battles are abstract (a handful of notable
+  combatants, outcome from population and luck).
+- **Ordinary individuals:** the background population is a number per
+  settlement.
+- **Offices and crafts:** no stewards, knights' careers, artisans or
+  artifacts yet.
