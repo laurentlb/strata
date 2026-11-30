@@ -73,7 +73,7 @@ function affairs(w: World, tick: Tick): void {
     }
     if (!rng.chance(sc.affairDiscoveryPpmPerMonth)) continue;
     w.affairs.delete(woman);
-    secretOut(w, a.eventId);
+    secretOut(w, a.eventId, tick, husband);
     const wasFriend = w.friendships.has(w.pairKey(husband, a.lover));
     const ev = w.addEvent({
       tick,

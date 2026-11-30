@@ -429,7 +429,7 @@ function accusations(w: World, tick: Tick): void {
       causes: [a.murderEventId],
       data: { true: accused === a.killer ? 1 : 0 },
     });
-    if (accused === a.killer) secretOut(w, a.murderEventId);
+    if (accused === a.killer) secretOut(w, a.murderEventId, tick, accuser);
     w.markDrama(tick, accuser, accused);
     for (const k of accusers) {
       if (w.figures[k].traits.vengefulness > -20) w.addGrudge(k, { target: accused, causeEventId: ev.id, sinceTick: tick, victim: a.victim });

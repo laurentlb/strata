@@ -1,15 +1,45 @@
 {
   "mortalityPpmPerYear": [
-    [0, 220000],
-    [1, 35000],
-    [5, 8000],
-    [15, 9000],
-    [30, 14000],
-    [45, 25000],
-    [60, 55000],
-    [70, 110000],
-    [80, 220000],
-    [90, 400000]
+    [
+      0,
+      220000
+    ],
+    [
+      1,
+      35000
+    ],
+    [
+      5,
+      8000
+    ],
+    [
+      15,
+      9000
+    ],
+    [
+      30,
+      14000
+    ],
+    [
+      45,
+      25000
+    ],
+    [
+      60,
+      55000
+    ],
+    [
+      70,
+      110000
+    ],
+    [
+      80,
+      220000
+    ],
+    [
+      90,
+      400000
+    ]
   ],
   "childbirthDeathPpm": 12000,
   "accidentPctOfAdultDeaths": 15,
@@ -31,7 +61,40 @@
     "postpartumMonths": 12,
     "sterilePct": 4
   },
-  "famine": { "ppmPerYearAtCapacity": 60000, "durationMonths": 12, "mortalityMultiplierPct": 250, "backgroundLossPct": 12 },
-  "plague": { "ppmPerYear": 15000, "spreadPct": 70, "durationMonths": 8, "extraMortalityPpmPerMonth": 30000, "backgroundLossPct": 25 },
-  "background": { "growthPpmPerYear": 30000, "initialPctOfCapacity": 60 }
+  "famine": {
+    "ppmPerYearAtCapacity": 60000,
+    "durationMonths": 12,
+    "mortalityMultiplierPct": 250,
+    "backgroundLossPct": 12
+  },
+  "plague": {
+    "ppmPerYear": 15000,
+    "spreadPct": 70,
+    "durationMonths": 8,
+    "extraMortalityPpmPerMonth": 30000,
+    "backgroundLossPct": 25
+  },
+  "background": {
+    "growthPpmPerYear": 30000,
+    "initialPctOfCapacity": 60
+  },
+  "villages": {
+    "foundAtPressurePct": 85,
+    "foundPct": 12,
+    "maxPerTown": 4,
+    "settlersMin": 30,
+    "settlersMax": 70,
+    "capacityPerFertility": 10,
+    "growthPct": 4,
+    "plagueLossPct": 25,
+    "famineLossPct": 12,
+    "burnPct": 40,
+    "pullBelowPct": 80,
+    "pullPct": 10,
+    "enclosurePermille": 15,
+    "resettlePct": 35,
+    "namedFounderPct": 70,
+    "badHarvestPermille": 40,
+    "desertBelowPct": 10
+  }
 }

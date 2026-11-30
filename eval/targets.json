@@ -120,8 +120,8 @@
   },
   "war.wars": {
     "min": 3,
-    "max": 25,
-    "why": "wars every few decades between a handful of realms"
+    "max": 30,
+    "why": "wars every few decades between a handful of realms (dev worlds end with ~7 realms; more realms, more wars)"
   },
   "notables.growthSecondHalfPctPerYear": {
     "min": -0.3,
@@ -248,5 +248,15 @@
     "min": 3,
     "max": 80,
     "why": "deathbed confessions are a recurring chronicle motif, but rare enough to matter"
+  },
+  "villages.desertedPct": {
+    "min": 8,
+    "max": 45,
+    "why": "deserted medieval villages: a sizeable minority of settlements was abandoned (plague, war, poor land, sheep)"
+  },
+  "villages.founded": {
+    "min": 20,
+    "max": 300,
+    "why": "the land was cleared and settled by new villages while population grew"
   }
 }

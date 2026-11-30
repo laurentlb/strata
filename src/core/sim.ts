@@ -5,6 +5,9 @@ import { assignEpithets } from "./systems/epithets";
 import { setupRegalia, yearlyArtifacts } from "./systems/artifacts";
 import { recordWealth, setupEconomy, setupHouses, yearlyEconomy } from "./systems/economy";
 import { love } from "./systems/love";
+import { recordVillages, yearlyVillages } from "./systems/villages";
+import { exportGoals, yearlyGoals } from "./systems/goals";
+import { exportSecrets } from "./systems/intrigue";
 import { monthlyIntrigue, yearlyIntrigue } from "./systems/intrigue";
 import { politics } from "./systems/politics";
 import { disasters, recordPopulation } from "./systems/disasters";
@@ -56,6 +59,7 @@ export function simulate(config: SimConfig, baseContent: Content): History {
   setupRegalia(w, 0);
   const endTick = config.years * TICKS_PER_YEAR;
   recordPopulation(w, 0);
+  recordVillages(w, 0);
   recordWealth(w, 0);
   for (let tick = 1; tick <= endTick; tick++) {
     disasters(w, tick);
@@ -67,15 +71,18 @@ export function simulate(config: SimConfig, baseContent: Content): History {
     drama(w, tick);
     monthlyIntrigue(w, tick);
     yearlyIntrigue(w, tick);
+    yearlyGoals(w, tick);
     warSystem(w, tick);
     politics(w, tick, (a, b, causes, data) => wed(w, tick, a, b, causes, data));
     yearlyHouses(w, tick);
     yearlySites(w, tick);
     yearlyLegends(w, tick);
+    yearlyVillages(w, tick);
     yearlyEconomy(w, tick);
     yearlyArtifacts(w, tick);
     recordWealth(w, tick);
     recordPopulation(w, tick);
+    recordVillages(w, tick);
     if (tick % TICKS_PER_YEAR === 0) w.active = w.active.filter((id) => w.isActive(id));
   }
   assignEpithets(w);
@@ -85,6 +92,7 @@ export function simulate(config: SimConfig, baseContent: Content): History {
     terrain: w.terrain,
     cultures: w.content.cultures.map((c, id) => ({ id, name: c.name, adjective: c.adjective, law: c.law })),
     settlements: w.settlements,
+    villages: w.villages,
     routes: w.routes,
     houses: w.houses,
     titles: w.titles,
@@ -93,5 +101,7 @@ export function simulate(config: SimConfig, baseContent: Content): History {
     artifacts: w.artifacts,
     figures: w.figures,
     events: w.events,
+    secrets: exportSecrets(w),
+    goals: exportGoals(w),
   };
 }

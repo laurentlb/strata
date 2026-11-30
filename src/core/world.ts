@@ -22,6 +22,7 @@ import {
   Title,
   Traits,
   TRAIT_NAMES,
+  Village,
   WorldEvent,
 } from "./types";
 
@@ -67,6 +68,9 @@ export class World {
   /** Settlements reachable within the marriage search radius (incl. self), by settlement. */
   nearby: Id[][] = [];
   bgPop: number[] = [];
+  readonly villages: Village[] = [];
+  /** Current population of each village (0 when deserted). */
+  villagePopNow: number[] = [];
   readonly houses: House[] = [];
   readonly figures: Figure[] = [];
   readonly state: FigureState[] = [];

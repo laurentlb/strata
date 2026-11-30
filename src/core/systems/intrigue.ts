@@ -12,7 +12,7 @@
 // kin) and waits for an occasion (a feast, the hunting season). Each
 // accomplice adds strength — and risk: someone may inform.
 
-import { Id, TICKS_PER_YEAR, Tick } from "../types";
+import { Id, SecretRecord, TICKS_PER_YEAR, Tick } from "../types";
 import { World } from "../world";
 import { addWealth, householdOf } from "./economy";
 import { avengers, grudgeFromKilling, killBy, punish, successorExcluding } from "./drama";
@@ -32,6 +32,13 @@ interface Secret {
   knowers: Set<Id>;
   revealed: boolean;
   blackmailer: Id | null;
+  /** Who learned it, when and how (the culprit first). */
+  known: { id: Id; tick: Tick; how: string; eventId: Id | null }[];
+  /** Twisted versions: people who came to believe someone else did it. */
+  rumours: { holder: Id; blamed: Id; tick: Tick; from: Id; eventId: Id }[];
+  revealedTick: Tick | null;
+  revealedBy: Id | null;
+  blackmailTicks: { blackmailer: Id; tick: Tick }[];
 }
 
 interface Conspiracy {
@@ -51,8 +58,26 @@ const plots = (w: World) => plotsOf.get(w) ?? (plotsOf.set(w, []), plotsOf.get(w
 
 /** Register a hidden act. Those who took part know; sometimes a servant saw. */
 export function addSecret(w: World, tick: Tick, kind: SecretKind, culprit: Id, victim: Id, accomplice: Id | null, eventId: Id): void {
-  const s: Secret = { id: secrets(w).length, kind, culprit, victim, accomplice, eventId, knowers: new Set([culprit]), revealed: false, blackmailer: null };
-  if (accomplice !== null) s.knowers.add(accomplice);
+  const s: Secret = {
+    id: secrets(w).length,
+    kind,
+    culprit,
+    victim,
+    accomplice,
+    eventId,
+    knowers: new Set([culprit]),
+    revealed: false,
+    blackmailer: null,
+    known: [{ id: culprit, tick, how: "did it", eventId }],
+    rumours: [],
+    revealedTick: null,
+    revealedBy: null,
+    blackmailTicks: [],
+  };
+  if (accomplice !== null) {
+    s.knowers.add(accomplice);
+    s.known.push({ id: accomplice, tick, how: kind === "parentage" ? "is the mother" : "took part", eventId });
+  }
   secrets(w).push(s);
   const rng = w.rng("secret-witness");
   if (rng.int(100) < 40) {
@@ -63,14 +88,99 @@ export function addSecret(w: World, tick: Tick, kind: SecretKind, culprit: Id, v
 }
 
 /** Mark a secret as public (it came out by other means: an accusation, a discovered affair). */
-export function secretOut(w: World, eventId: Id): void {
-  for (const s of secrets(w)) if (s.eventId === eventId) s.revealed = true;
+export function secretOut(w: World, eventId: Id, tick: Tick | null = null, by: Id | null = null): void {
+  for (const s of secrets(w))
+    if (s.eventId === eventId && !s.revealed) {
+      s.revealed = true;
+      s.revealedTick = tick;
+      s.revealedBy = by;
+    }
+}
+
+/** Close kin: parents, children, siblings, spouse. */
+function closeKin(w: World, a: Id, b: Id): boolean {
+  const fa = w.figures[a];
+  const fb = w.figures[b];
+  if (fa.fatherId === b || fa.motherId === b || fb.fatherId === a || fb.motherId === a) return true;
+  if (fa.spouseIds.includes(b)) return true;
+  return (fa.fatherId !== null && fa.fatherId === fb.fatherId) || (fa.motherId !== null && fa.motherId === fb.motherId);
+}
+
+/** Whom a teller would gladly blame: a man he hates, a rival, or a man of a house at feud with the victim's. */
+function enemyOf(w: World, teller: Id, s: Secret): Id | null {
+  const ok = (x: Id) => x !== s.culprit && x !== s.victim && x !== teller && w.isActive(x) && w.figures[x].sex === "M";
+  const g = (w.grudges.get(teller) ?? []).map((x) => x.target).find(ok);
+  if (g !== undefined) return g;
+  for (const key of w.rivalries.keys()) {
+    const [a, b] = key.split(":").map(Number);
+    const o = a === teller ? b : b === teller ? a : null;
+    if (o !== null && ok(o)) return o;
+  }
+  const vh = w.figures[s.victim].houseId;
+  for (const key of w.feuds.keys()) {
+    const [a, b] = key.split(":").map(Number);
+    const other = a === vh ? b : b === vh ? a : null;
+    if (other === null) continue;
+    const head = w.currentHead(other);
+    if (head !== null && ok(head)) return head;
+  }
+  return null;
+}
+
+/** A twisted tale: the hearer comes to believe that someone else did it. */
+function rumour(w: World, tick: Tick, s: Secret, hearer: Id, blamed: Id, teller: Id): void {
+  if (s.rumours.some((r) => r.holder === hearer) || s.knowers.has(hearer) || hearer === blamed || !w.isActive(hearer)) return;
+  const ev = w.addEvent({
+    tick,
+    type: "discovery",
+    place: w.state[hearer].settlementId,
+    participants: [
+      { kind: "figure", id: hearer, role: "knower" },
+      { kind: "figure", id: blamed, role: "blamed" },
+      { kind: "figure", id: s.victim, role: "victim" },
+      { kind: "figure", id: teller, role: "teller" },
+    ],
+    causes: [s.eventId],
+    data: { kind: s.kind, how: `heard it from ${w.figures[teller].givenName}`, secret: 1, false: 1 },
+  });
+  s.rumours.push({ holder: hearer, blamed, tick, from: teller, eventId: ev.id });
+  w.markDrama(tick, hearer, blamed);
+  // Kin of a murdered man swear vengeance on the wrong man.
+  if (s.kind === "murder" && closeKin(w, hearer, s.victim) && w.isActive(blamed) && w.figures[hearer].traits.vengefulness > -20)
+    w.addGrudge(hearer, { target: blamed, causeEventId: ev.id, sinceTick: tick, victim: s.victim });
+}
+
+/** For the history file: every secret, who knew it and who believed a lie. */
+export function exportSecrets(w: World): SecretRecord[] {
+  return secrets(w).map((s) => ({
+    id: s.id,
+    kind: s.kind,
+    culprit: s.culprit,
+    victim: s.victim,
+    accomplice: s.accomplice,
+    eventId: s.eventId,
+    known: s.known,
+    rumours: s.rumours,
+    revealedTick: s.revealedTick,
+    revealedBy: s.revealedBy,
+    blackmail: s.blackmailTicks,
+  }));
+}
+
+export function activePlots(w: World): { leader: Id; target: Id; members: Id[]; titleId: Id | null; eventId: Id }[] {
+  return plots(w);
+}
+
+export function activeBlackmail(w: World): { blackmailer: Id; culprit: Id; secretId: number; eventId: Id }[] {
+  return secrets(w)
+    .filter((s) => s.blackmailer !== null && !s.revealed)
+    .map((s) => ({ blackmailer: s.blackmailer!, culprit: s.culprit, secretId: s.id, eventId: s.eventId }));
 }
 
 function learn(w: World, tick: Tick, s: Secret, who: Id, how: string): void {
   if (s.knowers.has(who) || !w.isActive(who)) return;
   s.knowers.add(who);
-  w.addEvent({
+  const ev = w.addEvent({
     tick,
     type: "discovery",
     place: w.state[who].settlementId,
@@ -82,12 +192,20 @@ function learn(w: World, tick: Tick, s: Secret, who: Id, how: string): void {
     causes: [s.eventId],
     data: { kind: s.kind, how, secret: 1 },
   });
+  s.known.push({ id: who, tick, how, eventId: ev.id });
+  // The kin of a murdered man who learn the truth want blood.
+  if (s.kind === "murder" && closeKin(w, who, s.victim) && w.isActive(s.culprit) && w.figures[who].traits.vengefulness > -20) {
+    w.addGrudge(who, { target: s.culprit, causeEventId: ev.id, sinceTick: tick, victim: s.victim });
+    w.markDrama(tick, who, s.culprit);
+  }
 }
 
 /** The secret comes out: consequences depend on what it was. */
 function reveal(w: World, tick: Tick, s: Secret, revealer: Id, how: "revelation" | "confession"): void {
   if (s.revealed) return;
   s.revealed = true;
+  s.revealedTick = tick;
+  s.revealedBy = revealer;
   const ev = w.addEvent({
     tick,
     type: how,
@@ -162,6 +280,11 @@ export function deathbed(w: World, tick: Tick, dead: Id, cause: string): void {
     const isCulprit = s.culprit === dead || s.accomplice === dead;
     const chance = (isCulprit ? 8 : 4) + Math.max(0, Math.trunc(f.traits.piety / 10));
     if (rng.int(100) < chance) reveal(w, tick, s, dead, "confession");
+    else if (!isCulprit && rng.int(100) < 25) {
+      // A whisper to a grown child instead.
+      const child = f.childIds.find((c) => w.isActive(c) && w.ageYears(w.figures[c], tick) >= 16 && !s.knowers.has(c));
+      if (child !== undefined) learn(w, tick, s, child, `was told by ${f.sex === "M" ? "his father" : "her mother"} on the deathbed`);
+    }
   }
 }
 
@@ -178,12 +301,19 @@ export function yearlyIntrigue(w: World, tick: Tick): void {
       // Gossip: a word to a spouse or friend.
       if (rng.int(100) < 10) {
         const ears = [w.state[k].spouseId, ...w.friendsOf(k)].filter((x): x is Id => x !== null && w.isActive(x));
-        if (ears.length) learn(w, tick, s, rng.pick(ears), `heard it from ${w.figures[k].givenName}`);
+        if (ears.length) {
+          const ear = rng.pick(ears);
+          // Tales grow in the telling: sometimes the teller blames an enemy of his own.
+          const enemy = enemyOf(w, k, s);
+          if (enemy !== null && rng.int(100) < 30) rumour(w, tick, s, ear, enemy, k);
+          else learn(w, tick, s, ear, `heard it from ${w.figures[k].givenName}`);
+        }
       }
       if (!w.isActive(s.culprit)) continue;
       // Blackmail: the greedy and dishonest sell their silence.
       if (s.blackmailer === null && kt.greed > 30 && kt.honesty < 0 && rng.int(100) < 15) {
         s.blackmailer = k;
+        s.blackmailTicks.push({ blackmailer: k, tick });
         w.addEvent({
           tick,
           type: "blackmail",
@@ -204,6 +334,12 @@ export function yearlyIntrigue(w: World, tick: Tick): void {
         reveal(w, tick, s, k, "revelation");
         break;
       }
+    }
+    // Rumours spread too.
+    for (const r of s.rumours.slice()) {
+      if (!w.isActive(r.holder) || rng.int(100) >= 8) continue;
+      const ears = [w.state[r.holder].spouseId, ...w.friendsOf(r.holder)].filter((x): x is Id => x !== null && w.isActive(x));
+      if (ears.length) rumour(w, tick, s, rng.pick(ears), r.blamed, r.holder);
     }
     // Ongoing blackmail: the culprit pays, or silences the blackmailer.
     if (!s.revealed && s.blackmailer !== null) {

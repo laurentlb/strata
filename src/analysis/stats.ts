@@ -282,6 +282,18 @@ export function computeStats(h: History): Stats {
   s["intrigue.conspiracies"] = h.events.filter((e) => e.type === "conspiracy" && e.data?.stage === "formed").length;
   s["intrigue.conspiraciesExposed"] = h.events.filter((e) => e.type === "conspiracy" && e.data?.stage !== "formed").length;
   s["intrigue.coups"] = count("coup");
+  const vil = h.villages ?? [];
+  const vev = h.events.filter((e) => e.type === "village");
+  s["villages.founded"] = vev.filter((e) => e.data?.action === "founded").length;
+  s["villages.deserted"] = vev.filter((e) => e.data?.action === "abandoned").length;
+  s["villages.desertedPct"] = (100 * vil.filter((v) => v.abandonedTick !== null).length) / Math.max(1, vil.length);
+  s["villages.resettled"] = vev.filter((e) => e.data?.action === "resettled").length;
+  s["villages.burned"] = vev.filter((e) => e.data?.action === "burned").length;
+  s["knowledge.knowersPerSecret"] = (h.secrets ?? []).reduce((a, x) => a + x.known.length, 0) / Math.max(1, (h.secrets ?? []).length);
+  s["knowledge.rumours"] = (h.secrets ?? []).reduce((a, x) => a + x.rumours.length, 0);
+  s["goals.total"] = (h.goals ?? []).length;
+  s["goals.mistaken"] = (h.goals ?? []).filter((g) => g.mistaken).length;
+  s["goals.vengeanceAchievedPct"] = (100 * (h.goals ?? []).filter((g) => g.kind === "avenge" && g.outcome === "achieved").length) / Math.max(1, (h.goals ?? []).filter((g) => g.kind === "avenge" && g.outcome !== "ongoing").length);
   s["intrigue.coupsKilledPct"] = (100 * h.events.filter((e) => e.type === "coup" && e.data?.outcome === "killed").length) / Math.max(1, count("coup"));
   s["politics.crushed"] = count("submission");
   s["politics.alliances"] = count("alliance");

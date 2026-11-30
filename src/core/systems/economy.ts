@@ -5,6 +5,7 @@
 // rich marry the impoverished noble, debts sour into feuds, ruined lords sell
 // their land to merchants who become nobles.
 
+import { villagePop } from "./villages";
 import { Id, Occupation, Resource, TICKS_PER_YEAR, Tick } from "../types";
 import { BIOME } from "../types";
 import { World } from "../world";
@@ -142,7 +143,7 @@ export function recordWealth(w: World, tick: Tick): void {
   for (const h of w.houses) h.wealthByDecade.push(Math.trunc(w.wealth.get(h.id) ?? 0));
   const ec = w.content.economy;
   for (const s of w.settlements) {
-    const rent = Math.trunc((w.bgPop[s.id] * ec.rentPer100) / 100);
+    const rent = Math.trunc(((w.bgPop[s.id] + (villagePop(w, s.id) >> 2)) * ec.rentPer100) / 100);
     s.prosperityByDecade.push(rent + tradePool(w, s.id));
   }
 }
@@ -172,7 +173,7 @@ export function yearlyEconomy(w: World, tick: Tick): void {
   const rentIncome = new Map<Id, number>();
   for (const s of w.settlements) {
     const famine = w.famines[s.id] !== null ? 2 : 1;
-    const rent = Math.trunc((w.bgPop[s.id] * ec.rentPer100) / 100 / famine);
+    const rent = Math.trunc(((w.bgPop[s.id] + (villagePop(w, s.id) >> 2)) * ec.rentPer100) / 100 / famine);
     const lord = holderOf(w, s.id);
     if (lord !== null) {
       const realm = realmOf(w, s.id);

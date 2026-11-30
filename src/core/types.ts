@@ -1,8 +1,8 @@
 // History schema: the contract between the simulation, the Atlas and game
 // developers. Bump SCHEMA_VERSION on any incompatible change.
 
-export const SCHEMA_VERSION = 9;
-export const GENERATOR_VERSION = "0.9.0";
+export const SCHEMA_VERSION = 10;
+export const GENERATOR_VERSION = "0.10.0";
 export const TICKS_PER_YEAR = 12;
 
 /** Months since the start of the simulation. */
@@ -76,6 +76,28 @@ export interface Settlement {
   prosperityByDecade: number[];
   /** Culture of the people (index into History.cultures) at each decade boundary. */
   cultureByDecade: Id[];
+}
+
+/** A daughter village of a town: founded, grown, burned, deserted, resettled. */
+export interface Village {
+  id: Id;
+  name: string;
+  parentId: Id; // the town whose land it was cleared from
+  x: number;
+  y: number;
+  cell: number;
+  quality: number; // 0-100: how good the land is (poor land is deserted first)
+  capacity: number;
+  foundedTick: Tick;
+  founderId: Id | null;
+  namedFor: Id | null; // the founder, when the place bears his name
+  abandonedTick: Tick | null; // null while inhabited (or resettled)
+  abandonedCause: string | null; // plague, famine, war, drift, enclosure, poor soil
+  resettledTicks: Tick[];
+  /** Population at each decade boundary (null before founding, 0 while deserted). */
+  populationByDecade: (number | null)[];
+  /** Blows suffered (for the cause of desertion). */
+  shocks: { tick: Tick; cause: string }[];
 }
 
 export type Resource = "grain" | "timber" | "wool" | "stone" | "iron" | "silver" | "fish" | "salt";
@@ -301,7 +323,8 @@ export type EventType =
   | "confession" // a deathbed confession
   | "challenge" // a succession is disputed (a secret bastard)
   | "conspiracy" // formed (hidden) or exposed by an informer
-  | "coup"; // conspirators strike
+  | "coup" // conspirators strike
+  | "village"; // a village is founded, burned, abandoned or resettled
 
 export type EntityKind = "figure" | "settlement" | "house";
 
@@ -334,6 +357,41 @@ export interface SimConfig {
   overrides?: Record<string, number>;
 }
 
+/** A secret: who did it, who learned the truth (and how), who believed a lie. */
+export interface SecretRecord {
+  id: Id;
+  kind: "murder" | "affair" | "parentage" | "theft";
+  culprit: Id;
+  victim: Id;
+  accomplice: Id | null;
+  eventId: Id; // the hidden act
+  known: { id: Id; tick: Tick; how: string; eventId: Id | null }[];
+  rumours: { holder: Id; blamed: Id; tick: Tick; from: Id; eventId: Id }[];
+  revealedTick: Tick | null;
+  revealedBy: Id | null;
+  blackmail: { blackmailer: Id; tick: Tick }[];
+}
+
+export type GoalKind = "avenge" | "score" | "seize" | "conspire" | "extort" | "silence" | "longing";
+
+/** What someone wanted, from when to when, and how it ended. */
+export interface Goal {
+  id: Id;
+  holder: Id;
+  kind: GoalKind;
+  target: Id; // the person the goal is about
+  victim: Id | null; // whose death is avenged
+  titleId: Id | null; // what a plot was for
+  since: Tick;
+  until: Tick | null; // null: still pursued at the end of the history
+  outcome: "achieved" | "failed" | "betrayed" | "target died" | "died first" | "peace" | "gave up" | "ongoing" | "lost" | "exposed";
+  causeEventId: Id | null;
+  /** The goal rests on a false belief (a wrong accusation, a twisted rumour). */
+  mistaken: boolean;
+  /** Hidden from the public record (plots, blackmail, a secret love). */
+  secret: boolean;
+}
+
 export interface History {
   schemaVersion: number;
   meta: {
@@ -346,6 +404,7 @@ export interface History {
   terrain: Terrain;
   cultures: CultureInfo[];
   settlements: Settlement[];
+  villages: Village[];
   routes: Route[];
   houses: House[];
   titles: Title[];
@@ -354,6 +413,8 @@ export interface History {
   artifacts: Artifact[];
   figures: Figure[];
   events: WorldEvent[];
+  secrets: SecretRecord[];
+  goals: Goal[];
 }
 
 export interface NamesContent {
@@ -411,6 +472,25 @@ export interface DemographyContent {
     /** Logistic growth rate of the background population, ppm per year. */
     growthPpmPerYear: number;
     initialPctOfCapacity: number;
+  };
+  villages: {
+    foundAtPressurePct: number;
+    foundPct: number;
+    maxPerTown: number;
+    settlersMin: number;
+    settlersMax: number;
+    capacityPerFertility: number;
+    growthPct: number;
+    plagueLossPct: number;
+    famineLossPct: number;
+    burnPct: number;
+    pullBelowPct: number;
+    pullPct: number;
+    enclosurePermille: number;
+    resettlePct: number;
+    namedFounderPct: number;
+    badHarvestPermille: number;
+    desertBelowPct: number;
   };
 }
 
@@ -587,6 +667,8 @@ export interface CultureContent {
   surnames: string[];
   prefixes: string[];
   suffixes: string[];
+  /** Village name templates: {G}/{g} founder's name, {T} the town, {P} a prefix, {S}/{s} a saint. */
+  villages: string[];
 }
 
 export interface Content {
