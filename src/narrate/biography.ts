@@ -155,6 +155,12 @@ export function biography(n: Narrator, id: Id): string {
     else if (f.fatherId === null) para.push(`${He} appears in the earliest records of ${n.place(f.birthSettlementId)}.`);
     else para.push(`${He} was born at ${n.place(f.birthSettlementId)}, a child of ${n.name(f.fatherId)}.`);
   }
+  if (h.cultures && new Set(h.settlements.map((s) => s.cultureByDecade[0])).size > 1) {
+    const adj = h.cultures[f.culture].adjective;
+    const mother = f.motherId !== null ? h.figures[f.motherId] : null;
+    const mixed = mother && mother.culture !== f.culture ? `, though ${his} mother was ${h.cultures[mother.culture].adjective}` : "";
+    para.push(`${He} was ${adj} by birth${mixed}.`);
+  }
   if (f.biologicalFatherId !== null)
     para.push(`[Hidden truth] ${His} true father was not ${n.name(f.fatherId!)} but ${n.name(f.biologicalFatherId)}.`);
   const ch = character(f);
@@ -226,7 +232,9 @@ export function biography(n: Narrator, id: Id): string {
                     ? `as heiress of ${n.rel(id, pred)}, there being no son`
                     : how === "confiscation"
                       ? `when the king confiscated it from ${n.name(pred)}`
-                      : how === "election"
+                      : how === "election" && String(e.data?.title).startsWith("Lordship")
+                    ? `chosen by ${his} kin as the ablest of ${his} house`
+                    : how === "election"
                     ? `chosen by the lords of the realm after ${n.name(pred)} died without heir`
                     : "";
           L(`In ${y} ${he} became ${String(e.data?.title).replace("Lordship of", f.sex === "M" ? "Lord of" : "Lady of").replace("Kingdom of", "ruler of")} ${phrase}.`);

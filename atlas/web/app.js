@@ -17,7 +17,8 @@ function load(path) {
   return cache.get(path);
 }
 
-const S = { world: null, index: null, year: 0, highlight: [], path: [], dig: false };
+const S = { world: null, index: null, year: 0, highlight: [], path: [], dig: false, mode: "realms" };
+const CULTURE_INKS = ["#8a5a2b", "#3d6d9e", "#4f7f3a", "#a8434f", "#7a5c99", "#c08a1e"];
 const REALM_INKS = ["#9b2d20", "#2c4a7a", "#3f6b3a", "#b07a1c", "#6b3f7a", "#2f7470", "#7a4a2a", "#4a4a4a", "#a0522d", "#556b2f"];
 const ARCH = {
   blood_feud: "Blood feud", tragic_misunderstanding: "Tragic misunderstanding", hidden_crime: "Unsolved murder",
@@ -69,6 +70,10 @@ function realmAt(sid, year) {
   return r;
 }
 const realmIndex = (realmId) => S.world.realms.findIndex((r) => r.id === realmId);
+function cultureAt(s, year) {
+  const d = Math.max(0, Math.min(s.cult.length - 1, Math.floor((year - S.world.meta.startYear) / 10)));
+  return s.cult[d];
+}
 function popAt(s, year) {
   const d = Math.max(0, Math.min(s.pop.length - 1, Math.floor((year - S.world.meta.startYear) / 10)));
   return s.pop[d];
@@ -240,7 +245,10 @@ function drawMap() {
     if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue;
     const r = radius(s);
     const ri = realmIndex(realmAt(s.id, year));
-    const ink = REALM_INKS[((ri % REALM_INKS.length) + REALM_INKS.length) % REALM_INKS.length];
+    const ink =
+      S.mode === "cultures"
+        ? CULTURE_INKS[cultureAt(s, year) % CULTURE_INKS.length]
+        : REALM_INKS[((ri % REALM_INKS.length) + REALM_INKS.length) % REALM_INKS.length];
     ctx.beginPath();
     ctx.arc(x, y, r + 2.5 * dpr, 0, Math.PI * 2);
     ctx.fillStyle = ink + "55";
@@ -395,6 +403,10 @@ canvas.addEventListener("wheel", (ev) => {
 canvas.addEventListener("mouseleave", () => ($("#maptip").style.display = "none"));
 $("#zin").addEventListener("click", () => zoomAt(canvas.width / 2, canvas.height / 2, 1.6));
 $("#zout").addEventListener("click", () => zoomAt(canvas.width / 2, canvas.height / 2, 1 / 1.6));
+$("#mapmode").addEventListener("click", () => {
+  S.mode = S.mode === "realms" ? "cultures" : "realms";
+  setYear(S.year);
+});
 $("#zfit").addEventListener("click", () => {
   Z.k = 1;
   Z.cx = Z.cy = null;
@@ -407,7 +419,14 @@ function setYear(y) {
   S.year = Math.max(S.world.meta.startYear, Math.min(S.world.meta.endYear, y));
   yearInput.value = S.year;
   $("#yearlabel").textContent = `Anno ${S.year}`;
-  const key = S.world.realms
+  const key = S.mode === "cultures"
+    ? S.world.cultures
+        .map((c) => {
+          const towns = S.world.settlements.filter((s) => cultureAt(s, S.year) === c.id).length;
+          return towns ? `<span class="sw" style="background:${CULTURE_INKS[c.id % CULTURE_INKS.length]}"></span>${esc(c.name)} <span class="muted kname">(${towns} towns)</span>` : "";
+        })
+        .join("")
+    : S.world.realms
     .map((r, i) => {
       const owned = S.world.lordships.some((l) => realmAt(l.id, S.year) === r.id);
       if (!owned) return "";
@@ -477,7 +496,7 @@ async function pageHome() {
     <h2>Great houses</h2>
     <div class="cols">${great.map(({ h, n }) => `<div>${houseLink(h.id)} <span class="muted">${n} heads, ${h.founded}–${h.ext ?? ""}</span></div>`).join("")}</div>
     <h2>Kingdoms</h2>
-    ${S.world.realms.map((r) => `<div>${esc(r.name)}: <span class="muted">${r.founded > m.startYear ? `proclaimed ${r.founded}, ` : ""}${r.law === "male_preference" ? "daughters may inherit, " : ""}${r.holders.length} rulers</span> — ${r.holders.slice(-3).map(([f, y]) => `${figLink(f)} (${y})`).join(", ")}</div>`).join("")}
+    ${S.world.realms.map((r) => `<div>${esc(r.name)}: <span class="muted">${r.founded > m.startYear ? `proclaimed ${r.founded}, ` : ""}${r.law === "male_preference" ? "daughters may inherit, " : r.law === "elective" ? "the ablest kinsman is chosen, " : ""}${r.holders.length} rulers</span> — ${r.holders.slice(-3).map(([f, y]) => `${figLink(f)} (${y})`).join(", ")}</div>`).join("")}
   `;
   const renderCards = (a) => {
     $("#storycards").innerHTML = (a ? stories.filter((s) => s.arch === a) : varied(stories))
@@ -565,7 +584,7 @@ async function pageFigure(id) {
   }).join("");
   content.innerHTML = `
     <h1>${esc(figName(id))}</h1>
-    <div class="meta">${lifespan(id)}${f.style ? ` · ${esc(f.style)}` : ""}${f.office ? ` · ${esc(f.office)}` : ""} · ${houseLink(r[1])}${house.parent !== null ? ` (branch of ${houseLink(house.parent)})` : ""}</div>
+    <div class="meta">${lifespan(id)}${f.style ? ` · ${esc(f.style)}` : ""}${f.office ? ` · ${esc(f.office)}` : ""} · ${esc(S.world.cultures[f.culture].adjective)} · ${houseLink(r[1])}${house.parent !== null ? ` (branch of ${houseLink(house.parent)})` : ""}</div>
     <dl class="facts">
       ${f.father !== null ? fam("Father", [f.father]) : ""}${f.mother !== null ? fam("Mother", [f.mother]) : ""}
       ${f.bioFather !== null ? `<dt>True father</dt><dd><span class="secret${S.dig ? " revealed" : ""}">${figLink(f.bioFather)}</span></dd>` : ""}
@@ -691,6 +710,14 @@ async function pageEra(from) {
     ${nav}`;
 }
 
+function cultureHistory(s) {
+  const parts = [];
+  s.cult.forEach((c, i) => {
+    if (i === 0 || c !== s.cult[i - 1]) parts.push(`${esc(S.world.cultures[c].name)}${i ? ` from ${S.world.meta.startYear + i * 10}` : ""}`);
+  });
+  return parts.join(", then ");
+}
+
 function sparkline(values, w = 220, h = 36) {
   const max = Math.max(1, ...values);
   const pts = values.map((v, i) => `${(i / Math.max(1, values.length - 1)) * w},${h - (v / max) * (h - 4) - 2}`).join(" ");
@@ -711,6 +738,7 @@ async function pagePlace(id) {
     <p>Population by decade ${sparkline(s.pop)} <span class="muted">${s.pop[0]} → ${s.pop[s.pop.length - 1]}</span></p>
     <p>Wealth produced (rents and trade) ${sparkline(s.prosperity)} <span class="muted">${s.prosperity.at(-1)} marks a year · trade ${s.trade}</span></p>
     <p>${s.res.length ? `Resources: ${s.res.join(", ")}.` : "No notable resources."}</p>
+    <p>People: ${cultureHistory(s)}</p>
     <h2>Allegiance</h2>
     <ul class="timeline">${l.lieges.map(([r, y]) => `<li><span class="y">${y}</span>${esc(S.world.realms.find((x) => x.id === r).name)}</li>`).join("")}</ul>
     <h2>Lords</h2>

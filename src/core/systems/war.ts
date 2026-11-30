@@ -93,6 +93,8 @@ function declarations(w: World, tick: Tick): void {
         ppm *= 3;
         motive = "the recovery of lost lands";
       }
+      // Kings war more readily on other peoples.
+      if (enemy !== null && w.figures[enemy].culture !== w.figures[king].culture) ppm = Math.trunc((ppm * 13) / 10);
       // Weakness invites attack.
       if (strength(w, b) * 3 < strength(w, a) * 2) ppm = Math.trunc((ppm * 3) / 2);
       ppm = Math.trunc(ppm / Math.max(1, neighbors));

@@ -126,6 +126,7 @@ export function checkHistory(h: History, maxReported = 20): string[] {
     if (l.subjectKind === "event" && !h.events[l.subjectId]) fail(`legend ${l.id} bad subject event`);
     for (let i = 1; i < l.versions.length; i++) if (l.versions[i].tick < l.versions[i - 1].tick) fail(`legend ${l.id} versions out of order`);
   }
+  for (const f of figs) if (f.culture < 0 || f.culture >= (h.cultures ?? []).length) fail(`figure ${f.id} bad culture ${f.culture}`);
   // Artifacts: owners in time order; a held artifact's holder exists; buried ones lie in a real site.
   for (const a of h.artifacts ?? []) {
     for (let i = 1; i < a.owners.length; i++) if (a.owners[i].tick < a.owners[i - 1].tick) fail(`artifact ${a.id} owners out of order`);

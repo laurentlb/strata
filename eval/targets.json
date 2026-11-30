@@ -225,5 +225,18 @@
   "legends.cursed": {
     "max": 10,
     "why": "cursed objects should be rare"
+  },
+  "cultures.present": {
+    "min": 2,
+    "why": "a world must hold more than one people"
+  },
+  "cultures.mixedMarriagePct": {
+    "min": 3,
+    "max": 40,
+    "why": "peoples mostly marry among themselves, but not only"
+  },
+  "cultures.townsChangedPct": {
+    "max": 40,
+    "why": "cultural change is slow (over 200 years)"
   }
 }

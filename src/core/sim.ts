@@ -80,6 +80,7 @@ export function simulate(config: SimConfig, baseContent: Content): History {
     schemaVersion: SCHEMA_VERSION,
     meta: { generator: "strata", generatorVersion: GENERATOR_VERSION, config, ticksPerYear: TICKS_PER_YEAR, endTick },
     terrain: w.terrain,
+    cultures: w.content.cultures.map((c, id) => ({ id, name: c.name, adjective: c.adjective, law: c.law })),
     settlements: w.settlements,
     routes: w.routes,
     houses: w.houses,

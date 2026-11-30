@@ -49,7 +49,8 @@ export function setupEconomy(w: World): void {
     const degree = w.neighbors[s.id].length;
     const reach = w.nearby[s.id].length - 1;
     const port = w.neighbors[s.id].some((nb) => w.routes.some((r) => r.sea && ((r.a === s.id && r.b === nb.to) || (r.b === s.id && r.a === nb.to))));
-    s.trade = degree * degree * 3 + reach * 4 + (port ? 35 : n.water >= 6 ? 15 : 0) + (n.river ? 15 : 0) + res.reduce((a, r) => a + value[r], 0);
+    const bonus = w.content.cultures[w.settlementCulture[s.id]]?.tradeBonusPct ?? 0;
+    s.trade = Math.trunc(((degree * degree * 3 + reach * 4 + (port ? 35 : n.water >= 6 ? 15 : 0) + (n.river ? 15 : 0) + res.reduce((a, r) => a + value[r], 0)) * (100 + bonus)) / 100);
   }
 }
 
@@ -126,7 +127,18 @@ export function tradePool(w: World, sid: Id): number {
 }
 
 export function recordWealth(w: World, tick: Tick): void {
+  // Over generations, a town takes on the culture of its lords (language, names, customs).
+  if (tick % TICKS_PER_YEAR === 0 && tick > 0) {
+    const rng = w.rng("culture-drift");
+    for (const s of w.settlements) {
+      const lord = holderOf(w, s.id);
+      if (lord === null) continue;
+      const lc = w.figures[lord].culture;
+      if (lc !== w.settlementCulture[s.id] && rng.int(1000) < 8) w.settlementCulture[s.id] = lc;
+    }
+  }
   if (tick % (10 * TICKS_PER_YEAR) !== 0) return;
+  w.settlements.forEach((s) => s.cultureByDecade.push(w.settlementCulture[s.id]));
   for (const h of w.houses) h.wealthByDecade.push(Math.trunc(w.wealth.get(h.id) ?? 0));
   const ec = w.content.economy;
   for (const s of w.settlements) {

@@ -58,6 +58,8 @@ export function loyalty(w: World, lord: Id, king: Id, realm: Id, tick: Tick): nu
   const seatOfLord = w.state[lord].settlementId;
   const d = routeDistance(w, seatOfLord, w.titles[realm].seat);
   if (d !== Infinity) s -= Math.min(25, Math.trunc(d / 40));
+  // A lord of another people than his king.
+  if (f.culture !== w.figures[king].culture) s -= 20;
   // A rich vassal needs his king less.
   if (tierIndex(w, householdOf(w, lord)) >= 4) s -= 10;
   if (["usurpation", "rebellion", "conquest"].includes(howKingGotIt(w, realm))) s -= 15;
@@ -236,7 +238,9 @@ function endRebellion(w: World, tick: Tick, realm: Id, r: NonNullable<ReturnType
   const leader = r.leader;
   if (rebelsWon && king !== null && w.isActive(leader)) {
     const claim = w.related(leader, king) || hasClaim(w, leader, realm);
-    if (claim || rng.int(100) < pc.depositionPct) {
+    // Rebels of another people than the king want a kingdom of their own, not his crown.
+    const foreign = w.figures[leader].culture !== w.figures[king].culture;
+    if (claim || (!foreign && rng.int(100) < pc.depositionPct)) {
       // The king is overthrown.
       setTitleHolder(w, realm, leader, tick, "rebellion");
       const ev = w.addEvent({
@@ -274,7 +278,7 @@ function endRebellion(w: World, tick: Tick, realm: Id, r: NonNullable<ReturnType
       seat,
       holders: [],
       lieges: [],
-      law: rng.int(100) < w.content.women.malePreferenceRealmsPct ? "male_preference" : "agnatic",
+      law: w.content.cultures[w.settlementCulture[seat]]?.law ?? "agnatic",
       foundedTick: tick,
     });
     setTitleHolder(w, newRealm, leader, tick, "independence");

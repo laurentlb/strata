@@ -74,7 +74,7 @@ export function setupTitles(w: World, tick: Tick): void {
       seat: c,
       holders: [],
       lieges: [],
-      law: lawRng.int(100) < w.content.women.malePreferenceRealmsPct ? "male_preference" : "agnatic",
+      law: w.content.cultures[w.settlementCulture[c]]?.law ?? (lawRng.int(100) < w.content.women.malePreferenceRealmsPct ? "male_preference" : "agnatic"),
       foundedTick: tick,
     });
   }
@@ -182,6 +182,19 @@ function succeedTitle(w: World, tick: Tick, titleId: Id, dead: Id, causeEventId:
   if (w.figures[dead].sex === "F") {
     // A lady or queen: her sons (of her husband's house) come first, then her daughters.
     heir = eldestChild(w, dead, "M") ?? (law === "male_preference" ? eldestChild(w, dead, "F") : null);
+  } else if (law === "elective") {
+    // Tanistry: the house chooses its ablest grown man (sons, brothers, nephews, cousins).
+    const houseId = w.figures[dead].houseId;
+    let best: Id | null = null;
+    let bestScore = -Infinity;
+    for (const id of w.active) {
+      const f = w.figures[id];
+      if (id === dead || !w.isActive(id) || f.sex !== "M" || f.houseId !== houseId || w.ageYears(f, tick) < 18 || f.office !== null) continue;
+      const score = f.traits.ambition + f.traits.boldness + Math.min(40, w.ageYears(f, tick)) + (f.fatherId === dead ? 15 : 0);
+      if (score > bestScore) [best, bestScore] = [id, score];
+    }
+    heir = best ?? successor(w, dead, dead);
+    if (best !== null && w.figures[best].fatherId !== dead) how = "election";
   } else {
     heir = successor(w, dead, dead);
     // Male preference: a daughter comes before brothers, nephews and cousins.

@@ -79,6 +79,8 @@ export class World {
   readonly sites: Site[] = [];
   readonly legends: Legend[] = [];
   readonly artifacts: Artifact[] = [];
+  /** Current culture of each settlement's people. */
+  settlementCulture: Id[] = [];
   /** Wealth in marks, by house id. */
   wealth = new Map<Id, number>();
   /** Open debts: borrower house → lender house. */
@@ -206,7 +208,7 @@ export class World {
   addHouse(tick: Tick, founderId: Id, origin: HouseOrigin, name?: string, parentHouseId: Id | null = null): House {
     const h: House = {
       id: this.houses.length,
-      name: name ?? this.uniqueSurname(),
+      name: name ?? this.uniqueSurname(this.figures[founderId]?.culture ?? 0),
       founderId,
       foundedTick: tick,
       origin,
@@ -222,8 +224,8 @@ export class World {
 
   private usedSurnames = new Map<string, number>();
   /** Surnames are reused only once the pool is exhausted; repeats get a distinguishing epithet later. */
-  uniqueSurname(): string {
-    const pool = this.content.names.surnames;
+  uniqueSurname(culture: Id): string {
+    const pool = this.content.cultures[culture]?.surnames ?? this.content.names.surnames;
     const rng = this.rng("names");
     let best = rng.pick(pool);
     for (let i = 0; i < 8 && (this.usedSurnames.get(best) ?? 0) > 0; i++) {
@@ -237,14 +239,17 @@ export class World {
   addFigure(
     f: Omit<
       Figure,
-      "id" | "spouseIds" | "childIds" | "deathTick" | "deathCause" | "fadeTick" | "fadeReason" | "traits" | "biologicalFatherId" | "burialSiteId" | "epithet" | "office"
+      "id" | "spouseIds" | "childIds" | "deathTick" | "deathCause" | "fadeTick" | "fadeReason" | "traits" | "biologicalFatherId" | "burialSiteId" | "epithet" | "office" | "culture"
     >,
     settlementId: Id,
   ): Figure {
+    // Children take their father's culture; founders and commoners the culture of the land.
+    const culture = f.fatherId !== null ? this.figures[f.fatherId].culture : (this.settlementCulture[settlementId] ?? 0);
     const fig: Figure = {
       id: this.figures.length,
       ...f,
-      traits: this.inheritTraits(f.fatherId, f.motherId),
+      culture,
+      traits: this.inheritTraits(f.fatherId, f.motherId, culture),
       biologicalFatherId: null,
       burialSiteId: null,
       epithet: null,
@@ -272,15 +277,19 @@ export class World {
   }
 
   /** Founders: random (triangular). Children: regress to the parents' mean, plus noise → family temperaments. */
-  inheritTraits(fatherId: Id | null, motherId: Id | null): Traits {
+  inheritTraits(fatherId: Id | null, motherId: Id | null, culture?: Id): Traits {
     const rng = this.rng("traits");
     const t = {} as Traits;
+    const c = culture ?? (fatherId !== null ? this.figures[fatherId].culture : 0);
+    const bias = this.content.cultures[c]?.traitBias;
     for (const k of TRAIT_NAMES) {
       const noise = Math.trunc((rng.range(-100, 100) + rng.range(-100, 100)) / 2);
-      if (fatherId === null || motherId === null) t[k] = noise;
+      // A people's leanings (Velsk boldness, Caerwyn piety…): in full for founders, a nudge for each child.
+      const lean = bias ? bias[k] : 0;
+      if (fatherId === null || motherId === null) t[k] = Math.max(-100, Math.min(100, noise + lean));
       else {
         const parents = Math.trunc((this.figures[fatherId].traits[k] + this.figures[motherId].traits[k]) / 2);
-        t[k] = Math.max(-100, Math.min(100, Math.trunc(parents / 2) + Math.trunc((noise * 3) / 4)));
+        t[k] = Math.max(-100, Math.min(100, Math.trunc(parents / 2) + Math.trunc((noise * 3) / 4) + Math.trunc(lean / 2)));
       }
     }
     return t;
@@ -302,8 +311,9 @@ export class World {
     this.grudges.set(holder, list);
   }
 
-  givenName(sex: Sex, avoid: Set<string>): string {
-    const list = sex === "M" ? this.content.names.male : this.content.names.female;
+  givenName(sex: Sex, avoid: Set<string>, culture = 0): string {
+    const c = this.content.cultures[culture];
+    const list = c ? (sex === "M" ? c.male : c.female) : sex === "M" ? this.content.names.male : this.content.names.female;
     const rng = this.rng("names");
     let name = rng.pick(list);
     for (let i = 0; i < 4 && avoid.has(name); i++) name = rng.pick(list);

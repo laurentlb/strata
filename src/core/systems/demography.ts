@@ -139,6 +139,7 @@ export function marriages(w: World, tick: Tick): void {
           const ch = householdOf(w, c);
           const t = tierIndex(w, ch);
           let wt = Math.max(1, 10 - 3 * Math.abs(t - myTier));
+          if (w.figures[c].culture === f.culture) wt *= 2; // families prefer their own people
           const theirTitled = houseHoldsTitle(w, w.figures[c].houseId);
           if ((myTitled && myTier <= 2 && !theirTitled && t >= 4 && w.houses[ch].occupation === "merchant") ||
               (theirTitled && t <= 2 && !myTitled && myTier >= 4 && w.houses[myHouse].occupation === "merchant")) wt += 30;
@@ -159,7 +160,7 @@ export function marriages(w: World, tick: Tick): void {
       const spouseAge = Math.max(minAge(sex), Math.min(sex === "F" ? 40 : 60, age + rng.range(-8, 8)));
       const spouse = w.addFigure(
         {
-          givenName: w.givenName(sex, new Set()),
+          givenName: w.givenName(sex, new Set(), w.settlementCulture[sid]),
           houseId: -1,
           sex,
           origin: "commoner" as Origin,
@@ -220,7 +221,7 @@ export function births(w: World, tick: Tick): void {
     );
     const child = w.addFigure(
       {
-        givenName: w.givenName(sex, siblingNames),
+        givenName: w.givenName(sex, siblingNames, father.culture),
         houseId: father.houseId, // patrilineal for now (future: per-culture rule)
         sex,
         origin: "born",
@@ -237,7 +238,7 @@ export function births(w: World, tick: Tick): void {
     const secret = biologicalFather(w, mother.id);
     if (secret) {
       child.biologicalFatherId = secret.lover;
-      child.traits = w.inheritTraits(secret.lover, mother.id); // temperament comes from the real father
+      child.traits = w.inheritTraits(secret.lover, mother.id, child.culture); // temperament comes from the real father
     }
     const ev = w.addEvent({
       tick,

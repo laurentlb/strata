@@ -109,7 +109,7 @@ export function createHousehold(
   const mk = (sex: Sex, age: number, avoid: Set<string>, fatherId: Id | null, motherId: Id | null): Figure =>
     w.addFigure(
       {
-        givenName: w.givenName(sex, avoid),
+        givenName: w.givenName(sex, avoid, fatherId !== null ? w.figures[fatherId].culture : w.settlementCulture[settlementId]),
         houseId: -1,
         sex,
         origin,

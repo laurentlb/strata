@@ -17,7 +17,7 @@
   "reconciliationPctPerYear": 10,
   "executionPct": 60,
   "realmsPer10Settlements": 1,
-  "warPpmPerYear": 45000,
+  "warPpmPerYear": 36000,
   "battlePpmPerMonth": 25000,
   "battleDeathPctLoser": 28,
   "battleDeathPctWinner": 8,

@@ -1,8 +1,8 @@
 // History schema: the contract between the simulation, the Atlas and game
 // developers. Bump SCHEMA_VERSION on any incompatible change.
 
-export const SCHEMA_VERSION = 7;
-export const GENERATOR_VERSION = "0.7.0";
+export const SCHEMA_VERSION = 8;
+export const GENERATOR_VERSION = "0.8.0";
 export const TICKS_PER_YEAR = 12;
 
 /** Months since the start of the simulation. */
@@ -74,6 +74,8 @@ export interface Settlement {
   trade: number;
   /** Yearly income produced here (rents + trade), in marks, at each decade boundary. */
   prosperityByDecade: number[];
+  /** Culture of the people (index into History.cultures) at each decade boundary. */
+  cultureByDecade: Id[];
 }
 
 export type Resource = "grain" | "timber" | "wool" | "stone" | "iron" | "silver" | "fish" | "salt";
@@ -170,6 +172,16 @@ export interface Figure {
   epithet: string | null;
   /** Religious office, if the figure took vows ("Abbess of St. Hilda's"). */
   office: string | null;
+  /** Culture (index into History.cultures): the father's, or the land's for founders and commoners. */
+  culture: Id;
+}
+
+/** A people: names, laws and leanings (public part, in the history file). */
+export interface CultureInfo {
+  id: Id;
+  name: string;
+  adjective: string;
+  law: SuccessionLaw;
 }
 
 export type LegendKind = "hero" | "ghost" | "saint" | "haunted_field" | "curse" | "cursed";
@@ -216,7 +228,7 @@ export type TitleHow =
   | "confiscation"; // taken from a defeated rebel
 
 /** Succession law of a realm (and of its lordships). */
-export type SuccessionLaw = "agnatic" | "male_preference";
+export type SuccessionLaw = "agnatic" | "male_preference" | "elective"; // elective: the house picks its ablest man (tanistry)
 
 export interface Title {
   id: Id;
@@ -325,6 +337,7 @@ export interface History {
     endTick: Tick;
   };
   terrain: Terrain;
+  cultures: CultureInfo[];
   settlements: Settlement[];
   routes: Route[];
   houses: House[];
@@ -556,7 +569,21 @@ export interface ArtifactsContent {
   salePct: number;
 }
 
+export interface CultureContent {
+  name: string;
+  adjective: string;
+  law: SuccessionLaw;
+  tradeBonusPct: number;
+  traitBias: Traits;
+  male: string[];
+  female: string[];
+  surnames: string[];
+  prefixes: string[];
+  suffixes: string[];
+}
+
 export interface Content {
+  cultures: CultureContent[];
   economy: EconomyContent;
   artifacts: ArtifactsContent;
   love: LoveContent;

@@ -318,6 +318,25 @@ export function computeStats(h: History): Stats {
   s["economy.ageAtDeathRich"] = richD.length ? mean(richD) : NaN;
   s["economy.ageAtDeathPoor"] = poorD.length ? mean(poorD) : NaN;
 
+  // ---- cultures ----
+  const cultureEnd = h.settlements.map((x) => x.cultureByDecade[x.cultureByDecade.length - 1]);
+  const cultureStart = h.settlements.map((x) => x.cultureByDecade[0]);
+  s["cultures.present"] = new Set(cultureStart).size;
+  s["cultures.atEnd"] = new Set(cultureEnd).size;
+  s["cultures.townsChangedPct"] = (100 * cultureEnd.filter((c, i) => c !== cultureStart[i]).length) / Math.max(1, cultureEnd.length);
+  s["cultures.mixedMarriagePct"] =
+    (100 * marriages.filter((e) => { const [a, b] = e.participants.map((p) => figs[p.id].culture); return a !== b; }).length) / Math.max(1, marriages.length);
+  s["cultures.foreignLordPct"] = (() => {
+    let n = 0, f = 0;
+    for (const t of h.titles) if (t.kind === "lordship") for (const hd of t.holders) {
+      n++;
+      const d = Math.min(h.settlements[t.seat].cultureByDecade.length - 1, Math.floor(hd.fromTick / DECADE));
+      if (figs[hd.figureId].culture !== h.settlements[t.seat].cultureByDecade[d]) f++;
+    }
+    return (100 * f) / Math.max(1, n);
+  })();
+  s["cultures.elections"] = h.events.filter((e) => e.type === "title" && e.data?.how === "election").length;
+
   // ---- artifacts ----
   const arts = h.artifacts ?? [];
   s["artifacts.total"] = arts.length;

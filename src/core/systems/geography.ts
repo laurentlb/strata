@@ -9,6 +9,64 @@ export function generateGeography(w: World): void {
   placeSettlements(w);
   buildRoutes(w);
   computeNearby(w);
+  assignCultures(w);
+}
+
+/**
+ * Peoples occupy regions: a few culture seeds far apart (by road), every
+ * settlement joining the nearest. Places are then named in their people's tongue.
+ */
+function assignCultures(w: World): void {
+  const n = w.settlements.length;
+  const cultures = w.content.cultures;
+  const k = Math.max(1, Math.min(cultures.length, Math.round(n / 12)));
+  const rng = w.rng("cultures");
+  // Which peoples live in this world (a random subset when there are fewer regions than peoples).
+  const pool = cultures.map((_, i) => i);
+  const chosen: number[] = [];
+  while (chosen.length < k) chosen.push(pool.splice(rng.int(pool.length), 1)[0]);
+  const dist: number[][] = [];
+  for (let s = 0; s < n; s++) {
+    const d = new Array(n).fill(Infinity);
+    d[s] = 0;
+    const done = new Array(n).fill(false);
+    for (;;) {
+      let u = -1;
+      for (let i = 0; i < n; i++) if (!done[i] && d[i] < Infinity && (u < 0 || d[i] < d[u])) u = i;
+      if (u < 0) break;
+      done[u] = true;
+      for (const nb of w.neighbors[u]) if (d[u] + nb.cost < d[nb.to]) d[nb.to] = d[u] + nb.cost;
+    }
+    dist.push(d);
+  }
+  const seeds = [rng.int(n)];
+  while (seeds.length < k) {
+    let best = -1;
+    let bestD = -1;
+    for (let s = 0; s < n; s++) {
+      const d = Math.min(...seeds.map((x) => dist[x][s]));
+      if (d !== Infinity && d > bestD) [best, bestD] = [s, d];
+    }
+    if (best < 0) break;
+    seeds.push(best);
+  }
+  w.settlementCulture = w.settlements.map((s) => {
+    let bi = 0;
+    for (let i = 1; i < seeds.length; i++) if (dist[seeds[i]][s.id] < dist[seeds[bi]][s.id]) bi = i;
+    return chosen[bi];
+  });
+  const used = new Set<string>();
+  const names = w.rng("names");
+  for (const s of w.settlements) {
+    const c = cultures[w.settlementCulture[s.id]];
+    let name = "";
+    for (let attempt = 0; attempt < 40; attempt++) {
+      name = names.pick(c.prefixes) + names.pick(c.suffixes);
+      if (!used.has(name)) break;
+    }
+    used.add(name);
+    s.name = name;
+  }
 }
 
 function placeSettlements(w: World): void {
@@ -37,24 +95,15 @@ function placeSettlements(w: World): void {
   }
   const order = score.map((s, i) => [s, i]).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
   const minDist2 = 11 * 11;
-  const used = new Set<string>();
-  const { settlementPrefixes, settlementSuffixes } = w.content.names;
-  const names = w.rng("names");
   for (const [, cell] of order) {
     if (w.settlements.length >= w.config.settlementCount) break;
     const x = cell % W;
     const y = Math.floor(cell / W);
     if (w.settlements.some((s) => ((s.cell % W) - x) ** 2 + (Math.floor(s.cell / W) - y) ** 2 < minDist2)) continue;
-    let name = "";
-    for (let attempt = 0; attempt < 30; attempt++) {
-      name = names.pick(settlementPrefixes) + names.pick(settlementSuffixes);
-      if (!used.has(name)) break;
-    }
-    used.add(name);
     const id = w.settlements.length;
     w.settlements.push({
       id,
-      name,
+      name: "", // named once its culture is known
       x: x * t.cellSize + (t.cellSize >> 1),
       y: y * t.cellSize + (t.cellSize >> 1),
       cell,
@@ -64,6 +113,7 @@ function placeSettlements(w: World): void {
       resources: [],
       trade: 0,
       prosperityByDecade: [],
+      cultureByDecade: [],
     });
     w.famines.push(null);
     w.bgPop.push(Math.trunc((capacity[cell] * w.content.demography.background.initialPctOfCapacity) / 100));
