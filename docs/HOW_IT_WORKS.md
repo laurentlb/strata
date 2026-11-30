@@ -8,6 +8,7 @@ the values quoted here are the current defaults.
 - [The pipeline](#the-pipeline)
 - [Ground rules: determinism and causality](#ground-rules-determinism-and-causality)
 - [1. Geography](#1-geography)
+- [1b. Peoples](#1b-peoples)
 - [2. The passage of time](#2-the-passage-of-time)
 - [3. The general population, famine and plague](#3-the-general-population-famine-and-plague)
 - [4. Notable people: birth, marriage, death](#4-notable-people-birth-marriage-death)
@@ -90,6 +91,31 @@ developer would ship.
 - **Realms:** about one kingdom per 10 settlements. Capitals are chosen far
   apart (farthest-point sampling by route distance, starting with the
   richest settlement); every settlement joins the nearest capital.
+
+## 1b. Peoples
+
+A world holds two to four peoples, defined in
+[content/medieval/cultures.json](../content/medieval/cultures.json):
+
+| People | Flavour | Succession law | Leanings |
+|---|---|---|---|
+| Ardish | Anglo-Norman | agnatic (sons only) | a little ambitious |
+| Velsk | Norse | male preference (daughters before cousins) | bold, vengeful, less pious |
+| Caerwyn | Welsh | elective: the house chooses its ablest grown man | pious, vengeful, honest, generous |
+| Monteval | Occitan | male preference | ambitious, greedy; +30% trade |
+
+- **Regions:** culture seeds are placed far apart on the road network and
+  every settlement joins the nearest, so peoples hold regions with mixed
+  borders. Places, houses and people are named in their people's tongue.
+- **People** take their father's culture (founders and commoners, that of
+  the land); a culture's leanings shift its people's traits.
+- **Laws:** a kingdom follows the law of its capital's people.
+- **Frictions:** families prefer partners of their own people (x2); a lord of
+  another people than his king is less loyal (−20); rebels of another people
+  proclaim their own kingdom rather than take the crown; kings war more
+  readily on other peoples (x1.3).
+- **Change:** a town slowly takes on the culture of its lords (0.8% a year
+  while they differ), so the cultural map shifts over centuries.
 
 ## 2. The passage of time
 

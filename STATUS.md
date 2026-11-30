@@ -2,7 +2,9 @@
 
 **Phase:** research prototype. Simulation: geography, demography, houses,
 titles, drama, war, social life, love, women's power, politics, economy,
-artifacts, sites, legends, epithets. Atlas v1.1 (family trees, eras, tours, related links).
+artifacts, cultures, sites, legends, epithets. Atlas with open cases,
+culture map mode, mobile layout, zoomable map. Live at
+https://laurentlb.github.io/strata/ (rebuilt on every push). Atlas v1.1 (family trees, eras, tours, related links).
 Atlas not yet deployed (Laurent uploads; see docs/DEPLOY.md).
 
 ## Latest eval (8 seeds x 200y, 30 settlements)
@@ -19,13 +21,16 @@ adult women and ~60% of all adults have a story beat.
   500-year showcase.
 - HTML eval report not visually verified.
 
-## Next steps (from the archaeologist roadmap)
-1. Open cases + earned secrets + discovery journal in the Atlas.
-2. Dig-site view per place (strata by century), tomb inscriptions that may
-   lie, artifacts with ownership trails, abandoned villages.
-3. Unreliable in-world sources (biased chronicles, charters, epitaphs).
-4. More cultures (names, laws), church hierarchy, offices.
-5. Scale to a 500-year showcase; split large Atlas files.
+## Next steps
+Direction (Laurent, 2026-11-30): open cases ✓, cultures ✓, game devs a
+little (history format documented ✓, --setting ✓), keep showcase size.
+1. Cases v2: more case types (who betrayed the king? where is the hoard?),
+   difficulty, a journal of secrets uncovered.
+2. Cultures v2: languages for legends and epithets, customs (dowry vs.
+   bride price, feud rules), religion differences.
+3. Dig-site view per place; tomb inscriptions that may lie.
+4. Narration polish (variety, shorter names, friends named as friends).
+5. Game devs: JSON Schema file, example of loading a history in a game.
 
 ## Session log
 - **2026-11-30** — Repo created. Vision, design draft, decisions, questions.
@@ -54,3 +59,5 @@ adult women and ~60% of all adults have a story beat.
   debts, land market, effects on mortality/marriage/loyalty) and artifacts
   with full provenance; Atlas treasure pages, fortunes, town economies.
   49/49 targets.
+- **2026-11-30** — Atlas polish (mobile, zoom, labels), open cases,
+  cultures, history format doc, --setting. 52/52 targets.

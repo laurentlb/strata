@@ -45,6 +45,7 @@ duel becomes, over five generations of retelling:
 
 | Area | Depth |
 |---|---|
+| **Peoples** | Two to four cultures per world (Anglo-Norman, Norse, Welsh, Occitan flavours) with their own names, laws (sons only, daughters too, or the ablest kinsman elected) and leanings; they hold regions, prefer to marry their own, rebel against foreign kings, and slowly absorb each other |
 | **Geography** | Procedural continent (noise terrain, biomes, rivers); settlements on fertile land, rivers and coasts; carrying capacity; road and sea routes |
 | **Population** | Background population per settlement growing toward its capacity; famines caused by overcrowding; plagues spreading along routes; famine migration |
 | **People** | Monthly births, marriages and deaths for every notable person: age-based mortality, childbirth, kinship rules, mourning, younger sons marrying late, celibacy, infertility, commoners marrying in |
@@ -93,13 +94,15 @@ and open it in a browser. Other entry points:
 npm run sim -- --seed 1                    # one world → runs/seed-1/ (history.json, stats, report, stories.md)
 npm run stories -- runs/seed-1 --top 10    # the best stories, told as prose
 npm run inspect -- runs/seed-1 --bio 1693  # a biography
-npm run eval                               # evaluate 8 worlds against 49 plausibility and story targets
+npm run eval                               # evaluate 8 worlds against 52 plausibility and story targets
 ```
 
 ## The Atlas
 
 A static website (no server code) built from one world: a parchment map whose
 kingdoms change as you drag the timeline, the best stories on the front page,
+**open cases** (unsolved murders, secret fathers, thefts: read the evidence,
+name the guilty, then see the truth), a map that shows kingdoms or peoples,
 guided tours that step a story across the map, a page for each quarter-century
 of history, and a page for every person (with family tree), house (with its
 fortune), place (with its economy), tomb, treasure, legend and event. Every
@@ -142,7 +145,7 @@ item has a maker, a value, a chain of owners and a resting place.
 - **Templates, not language models,** for all text: deterministic, free,
   translatable.
 - **Measured and read.** Each change is evaluated on 8 worlds against
-  invariants and 49 targets, and the output is read. What each experiment
+  invariants and 52 targets, and the output is read. What each experiment
   taught is in [docs/FINDINGS.md](docs/FINDINGS.md).
 
 ## Status

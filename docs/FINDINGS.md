@@ -446,3 +446,28 @@ to read on a small screen.
 
 Lesson: **real use finds what metrics and desktop testing don't** (layout
 feedback loops, phone-only readability, monotonous rankings).
+
+## E12 - Open cases, cultures, label flicker (2026-11-30)
+
+**Label flicker.** Town names appeared and disappeared as the timeline moved:
+labels were ranked by current population and placed under dots that grow
+with population, so each year a different name won each overlap. Fix: a
+fixed rank (capitals, then land capacity) and a fixed placement (below the
+largest the dot ever gets). Verified: identical labels and positions at
+1000, 1100, 1200, 1299.
+
+**Open cases.** 60 cases per showcase world (27 secret murders, 14 secret
+parentages, 19 thefts), each with public evidence only (hidden truths are
+stripped from clues), four shuffled suspects, a verdict and the revealed
+truth. Building the "whose child?" case exposed a modelling flaw: children
+inherited temperament from the *recorded* father, so a resemblance clue
+would have pointed at the wrong man. Children now inherit from their real
+father — more realistic, and it makes resemblance a fair clue. Lesson:
+**turning hidden truths into a game forces them to be consistent.**
+
+**Cultures.** Four peoples with their own names, laws, leanings and trade.
+Dev worlds hold three, the showcase four (regions of 5 to 22 towns). Per
+dev world: ~12% mixed marriages, ~10% of lordships held by a lord of another
+people, ~9% of towns changing culture in 200 years, ~22 elections under the
+Caerwyn law. More peoples meant more breakaway kingdoms and more wars
+(+35%), so the base war rate was lowered (36000 ppm). 52/52 targets.
