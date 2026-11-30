@@ -182,6 +182,8 @@ docs/              documentation (below)
 ## Documentation
 
 - [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) — how a world is generated, rule by rule
+- [docs/WRITING.md](docs/WRITING.md) — how the English text is generated, and what makes it readable
+- [docs/KNOWLEDGE.md](docs/KNOWLEDGE.md) — secrets, who knows them, rumours and false beliefs, goals
 - [docs/HISTORY_FORMAT.md](docs/HISTORY_FORMAT.md) — the history file, field by field, and how to customize a world
 - [docs/FINDINGS.md](docs/FINDINGS.md) — research notebook: experiments, numbers, lessons
 - [docs/WORKFLOW.md](docs/WORKFLOW.md) — running, evaluating and comparing worlds

@@ -405,6 +405,8 @@ Objects with histories, for the reader and as loot for games.
 
 ## 11g. Intrigue
 
+(A longer explanation, for readers: [KNOWLEDGE.md](KNOWLEDGE.md).)
+
 Code: [src/core/systems/intrigue.ts](../src/core/systems/intrigue.ts).
 
 - **Secrets.** A secret murder, an affair, a theft or a child fathered by a
@@ -526,6 +528,8 @@ a generated world:
 > Esturmy.
 
 ## 15. After the simulation: stories, text, Atlas
+
+(How the text is written, in more depth: [WRITING.md](WRITING.md).)
 
 - **Story sifting** ([src/analysis/sift.ts](../src/analysis/sift.ts)) searches
   the event graph for arcs and scores them: blood feuds, tragic
