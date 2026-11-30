@@ -228,7 +228,12 @@ function drawMap() {
   }
   // Settlements, biggest first; labels skip if they would overlap (more fit as you zoom in).
   const labelBoxes = [];
-  const order = ss.slice().sort((a, b) => (S.highlight.includes(b.id) ? 1 : 0) - (S.highlight.includes(a.id) ? 1 : 0) || popAt(b, year) - popAt(a, year));
+  // Label priority and position must not depend on the year, or names flicker as the slider moves:
+  // rank by a fixed importance (capitals ever, then land capacity), place below the largest the dot ever gets.
+  const seats = new Set(S.world.realms.map((r) => r.seat));
+  const importance = (s) => (seats.has(s.id) ? 1e9 : 0) + s.cap;
+  const order = ss.slice().sort((a, b) => (S.highlight.includes(b.id) ? 1 : 0) - (S.highlight.includes(a.id) ? 1 : 0) || importance(b) - importance(a) || a.id - b.id);
+  const maxRadius = (s) => (2.2 + Math.sqrt(Math.max(...s.pop)) / 16) * dpr * dotK;
   const dots = [];
   for (const s of order) {
     const [x, y] = P(s.x, s.y);
@@ -257,7 +262,7 @@ function drawMap() {
       ctx.lineWidth = 2.5 * dpr;
       ctx.stroke();
     }
-    dots.push([s, x, y, r, isSeat]);
+    dots.push([s, x, y, maxRadius(s), isSeat]);
   }
   for (const [s, x, y, r, isSeat] of dots) {
     ctx.font = `${isSeat ? "bold " : ""}${fontPx * (isSeat ? 1.1 : 1)}px Georgia, serif`;
