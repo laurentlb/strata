@@ -68,3 +68,9 @@ Format: date — decision — why — alternatives considered.
   alternative designs, plays with rules, records findings in
   `docs/FINDINGS.md`; keeps `README.md` current (state, features, choices).
   Goal: an interesting, credible world that is fun for an archaeologist.
+- **2026-11-30** — Direction (Laurent's answers): next Atlas feature = **open
+  cases** (mysteries with clues, suspects, revealed truth, a journal); next
+  simulation depth = **several cultures** (names, languages, laws, customs);
+  game developers: **start a little now** (document the history format,
+  configurable setting without code, keep the format stable); showcase world
+  stays **300 years / 60 towns**.
