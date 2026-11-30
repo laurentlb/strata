@@ -61,6 +61,11 @@ Metrics come from `npm run eval` (8 seeds × 200 years) or `npm run sweep`
 14. **Performance and analysis must be guarded too.** A naive friend lookup
    made a run 60x slower (126 s); `Math.max(...array)` crashed stats at
    scale. Added a perf target; analysis code avoids spreads.
+15. **A web view changes what "interesting" means.** In the Atlas, the
+   best moments are navigational: walking back a "why?" chain from a blood
+   feud to a secret murder, or opening a lord's page and finding his true
+   father under a dig-here mark. Causes and hidden truths, stored once in
+   the event log, become the exploration mechanic for free.
 10. **Good narration compresses.** Merging repeated failures ("after three
    failed attempts…"), keeping only the first acquisition of a title in
    dynastic stories, numbering battles: the same events read far better.
@@ -234,3 +239,17 @@ head where the plague began; later early deaths in that house become
 Observations: the full showcase (200 settlements) will be ~40-60 s and
 >150 MB, so the Atlas needs chunked data. War count (131 in 500 years)
 scales with the number of realm pairs: normalize declaration odds per realm.
+
+## E7 - The Atlas (2026-11-30)
+
+Static site, chunked data (world + index up front; figures, events and
+place chronicles on demand), text pre-rendered with link markup at build
+time, hidden truths as click-to-reveal spans. Showcase world (seed 7, 300
+years, 60 settlements): 35,871 lives, 99,062 events, 87 legends, 412 files,
+44 MB total, ~1.6 MB initial load.
+
+Found while building: duplicate feud stories (same pair of houses, feud
+restarted after a reconciliation) - now one story per pair; overlapping town
+labels - collision check; secrets leaking through colored badges - CSS hides
+all children until revealed; stale data in the browser after a rebuild -
+build id stamped into all URLs.

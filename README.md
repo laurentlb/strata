@@ -9,9 +9,9 @@ out what really happened behind what the chronicles say.
 Main inspiration: *Diol / Diel / Dial* (James Ryan, 2015), an interactive
 encyclopedia of a generated world; Dwarf Fortress' legends mode.
 
-**Status:** research prototype (M1–M3 and a first M5 legends layer done). Simulation,
-evaluation tooling, biographies and story sifting work in the terminal. No
-web Atlas yet. See [STATUS.md](STATUS.md) and [docs/FINDINGS.md](docs/FINDINGS.md).
+**Status:** research prototype (M1–M5 first versions done): simulation,
+evaluation tooling, biographies, story sifting, legends, and a static web
+**Atlas**. See [STATUS.md](STATUS.md) and [docs/FINDINGS.md](docs/FINDINGS.md).
 
 ## What it does today
 
@@ -22,6 +22,7 @@ npm install
 npm run sim -- --seed 1                    # → runs/seed-1/{history.json, stats.json, report.md, stories.md}
 npm run stories -- runs/seed-1 --top 5     # the best stories, told as prose
 npm run inspect -- runs/seed-1 --bio 1693  # a biography
+npm run atlas -- --seed 7 --years 300 --settlements 60 --households 180   # → dist/atlas (static website)
 npm run eval                               # 8 worlds: invariants, determinism, 34 plausibility & story targets, Δ vs baseline
 ```
 
@@ -51,6 +52,17 @@ Example story (seed 1, abridged):
 | Places | Family chapels, abbeys, castles, battlefields; burials (tombs to excavate); castles slighted after conquest |
 | Legends | Heroes, ghosts, saints, haunted battlefields, plague curses; tales **drift** each generation (exaggeration, forgotten names, shifted blame, monsters, miracles); local saints get chapels dedicated to them |
 | Truth vs. record | Secret murders (public cause vs. real), false accusations, hidden parentage, legends vs. what happened: all recoverable by the archaeologist. Biographies mark *[Hidden truth]* |
+
+### The Atlas (web)
+
+A static site (no server code) built from one world: `npm run atlas`.
+Stories landing page, parchment map with realms changing over a time slider,
+pages for people (biography, family, traits, life path on the map), houses,
+places (lords, allegiance, population, chronicle), sites (tombs), legends
+(tellings vs. the record), events ("why did this happen?" causal chains).
+Hidden truths appear as *dig here* spans the reader uncovers. Data is
+chunked: a visitor loads ~1.6 MB (≈400 KB gzipped) first, then small files
+per page. Deployment: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ### Output (history JSON, schema v5)
 
@@ -106,7 +118,9 @@ src/core/         simulation (pure: config + content → history)
   systems/        geography, disasters, demography, houses, titles, drama, war, social, sites, legends
 src/analysis/     stats, invariant checks, story sifting, plain descriptions
 src/narrate/      kinship labels, biographies, story prose
-src/cli/          run, eval (+HTML report), sweep, compare, inspect, stories
+src/atlas/        Atlas build (history → chunked static data)
+atlas/web/        Atlas client (index.html, app.js, style.css, .htaccess)
+src/cli/          run, eval (+HTML report), sweep, compare, inspect, stories, atlas
 content/medieval/ names, demography, houses, drama, social, legends tunables
 eval/             plausibility targets, baseline metrics
 docs/             vision, design, MVP plan, workflow, findings, decisions, questions
@@ -118,6 +132,7 @@ docs/             vision, design, MVP plan, workflow, findings, decisions, quest
 - [docs/DESIGN.md](docs/DESIGN.md) — architecture and simulation design
 - [docs/MVP.md](docs/MVP.md) — milestone plan
 - [docs/WORKFLOW.md](docs/WORKFLOW.md) — how to run, evaluate, compare, inspect
+- [docs/DEPLOY.md](docs/DEPLOY.md) — building and uploading the Atlas
 - [docs/FINDINGS.md](docs/FINDINGS.md) — research notebook: experiments and lessons
 - [docs/DECISIONS.md](docs/DECISIONS.md) — decision log
 - [docs/QUESTIONS.md](docs/QUESTIONS.md) — open questions

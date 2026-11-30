@@ -10,7 +10,7 @@
 //
 // Text markup: {{f:ID|Name}} figure link, {{s:ID|Name}} place, {{h:ID|Name}} house, [[...]] hidden truth.
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { sift } from "../analysis/sift";
 import { History, Id, TICKS_PER_YEAR, TRAIT_NAMES, WorldEvent } from "../core/types";
@@ -89,6 +89,11 @@ export function buildAtlas(h: History, outDir: string, webDir: string): { files:
   mkdirSync(join(outDir, "data", "ev"), { recursive: true });
   mkdirSync(join(outDir, "data", "place"), { recursive: true });
   cpSync(webDir, outDir, { recursive: true });
+  const buildId = `${h.meta.config.seed}-${Date.now().toString(36)}`;
+  for (const f of ["index.html", "app.js"]) {
+    const p = join(outDir, f);
+    writeFileSync(p, readFileSync(p, "utf8").split("__BUILD__").join(buildId));
+  }
   let files = 0;
   let bytes = 0;
   const write = (rel: string, data: unknown) => {

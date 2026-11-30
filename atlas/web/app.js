@@ -1,5 +1,6 @@
 // Strata Atlas — static client. Loads small files up front, everything else in chunks on demand.
 
+const BUILD = "__BUILD__"; // replaced at build time: busts browser caches after a redeploy
 const $ = (sel) => document.querySelector(sel);
 const content = $("#content");
 const cache = new Map();
@@ -7,7 +8,7 @@ function load(path) {
   if (!cache.has(path)) {
     cache.set(
       path,
-      fetch("data/" + path).then((r) => {
+      fetch("data/" + path + "?v=" + BUILD).then((r) => {
         if (!r.ok) throw new Error(`${path}: ${r.status}`);
         return r.json();
       }),
