@@ -275,6 +275,14 @@ export function computeStats(h: History): Stats {
   s["politics.rebellions"] = count("rebellion");
   s["politics.depositions"] = count("deposition");
   s["politics.independence"] = count("independence");
+  s["intrigue.discoveries"] = count("discovery");
+  s["intrigue.blackmail"] = count("blackmail");
+  s["intrigue.revelations"] = count("revelation");
+  s["intrigue.confessions"] = count("confession");
+  s["intrigue.conspiracies"] = h.events.filter((e) => e.type === "conspiracy" && e.data?.stage === "formed").length;
+  s["intrigue.conspiraciesExposed"] = h.events.filter((e) => e.type === "conspiracy" && e.data?.stage !== "formed").length;
+  s["intrigue.coups"] = count("coup");
+  s["intrigue.coupsKilledPct"] = (100 * h.events.filter((e) => e.type === "coup" && e.data?.outcome === "killed").length) / Math.max(1, count("coup"));
   s["politics.crushed"] = count("submission");
   s["politics.alliances"] = count("alliance");
   s["politics.realmsAtEnd"] = h.titles.filter((t) => t.kind === "realm" && h.titles.some((l) => l.kind === "lordship" && l.lieges.length && l.lieges[l.lieges.length - 1].realmId === t.id)).length;

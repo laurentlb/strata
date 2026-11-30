@@ -1,6 +1,7 @@
 // Template biographies: a life told from the record, with the hidden truth
 // (secret murders, false accusations) marked as such for the archaeologist.
 
+import { epitaph, leftBehind } from "./voice";
 import { Figure, History, Id, TICKS_PER_YEAR, WorldEvent } from "../core/types";
 import { hash32 } from "../core/rng";
 import { kinship } from "./kinship";
@@ -396,6 +397,47 @@ export function biography(n: Narrator, id: Id): string {
       case "submission":
         if (role === "king") L(`In ${y} ${he} crushed the rebellion.`);
         break;
+      case "discovery": {
+        if (role !== "knower") break;
+        const k = String(e.data?.kind);
+        const what = k === "murder" ? `that ${R("culprit")} had murdered ${R("victim")}` : k === "parentage" ? `that ${R("victim")} was the child of ${R("culprit")}` : k === "affair" ? `that ${R("culprit")} was the lover of the wife of ${R("victim")}` : `that ${R("culprit")} was a thief`;
+        L(`[Hidden truth] In ${y} ${he} learned ${what}, and kept it to ${f.sex === "M" ? "himself" : "herself"}.`);
+        break;
+      }
+      case "blackmail":
+        if (role === "blackmailer") L(`[Hidden truth] In ${y} ${he} began to make ${R("victim")} pay for ${his} silence.`);
+        if (role === "victim") L(`[Hidden truth] From ${y} ${he} paid ${R("blackmailer")} to keep a secret.`);
+        break;
+      case "revelation": {
+        const k = String(e.data?.kind);
+        if (role === "revealer") L(`In ${y} ${he} made public what ${he} knew of ${R("culprit")}${k === "murder" ? `: the murder of ${R("victim")}` : k === "affair" ? `'s adultery` : k === "parentage" ? `'s bastard, ${R("victim")}` : `'s theft`}.`);
+        if (role === "culprit") L(`In ${y} ${R("revealer")} exposed ${his} ${k === "murder" ? "crime" : k === "affair" ? "adultery" : k === "parentage" ? "secret child" : "theft"} to all.`);
+        break;
+      }
+      case "confession":
+        if (role === "penitent") L(`On ${his} deathbed ${he} confessed a secret kept for years.`);
+        if (role === "culprit" && other("penitent") !== id) L(`In ${y}, on ${his} deathbed, ${R("penitent")} revealed ${his} ${e.data?.kind === "murder" ? "crime" : "secret"}.`);
+        break;
+      case "challenge":
+        if (role === "claimant") L(`In ${y} ${he} denounced ${R("challenged")} as a bastard${e.data?.outcome === "set aside" ? ` and took ${e.data?.title ? "the " + e.data.title : "the inheritance"}` : ", in vain"}.`);
+        if (role === "challenged") L(`In ${y} ${R("claimant")} denounced ${f.sex === "M" ? "him" : "her"} as a bastard${e.data?.outcome === "set aside" ? ` and took ${e.data?.title ? "the " + e.data.title : "the inheritance"} from ${f.sex === "M" ? "him" : "her"}` : ", in vain"}.`);
+        break;
+      case "conspiracy":
+        if (e.data?.stage === "formed") {
+          if (role === "leader") L(`[Hidden truth] In ${y} ${he} began to plot in secret against ${R("target")}.`);
+        } else {
+          if (role === "informer") L(`In ${y} ${he} betrayed ${R("leader")}'s conspiracy against ${R("target")}, and was rewarded.`);
+          if (role === "leader") L(`In ${y} ${his} conspiracy against ${R("target")} was betrayed by ${R("informer")}.`);
+          if (role === "target") L(`In ${y} ${R("informer")} warned ${f.sex === "M" ? "him" : "her"} of a conspiracy led by ${R("leader")}.`);
+        }
+        break;
+      case "coup": {
+        const ok = e.data?.outcome === "killed";
+        if (role === "leader") L(`In ${y} ${he} and ${his} fellow conspirators fell upon ${R("target")} ${e.data?.occasion}${ok ? " and killed " + (h.figures[other("target")!].sex === "M" ? "him" : "her") : ", but the blow failed"}.`);
+        if (role === "conspirator") L(`In ${y} ${he} joined in the attack on ${R("target")} ${e.data?.occasion}.`);
+        if (role === "target" && !ok) L(`In ${y} ${he} escaped conspirators led by ${R("leader")} ${e.data?.occasion}.`);
+        break;
+      }
     }
   }
   for (const d of pendingSpouseDeaths) life.push({ t: d.tick - 0.5, s: d.text });
@@ -423,6 +465,11 @@ export function biography(n: Narrator, id: Id): string {
     if (f.burialSiteId !== null) {
       const site = h.sites[f.burialSiteId];
       endLines.push(site.kind === "battlefield" ? `${He} lies with the fallen on the ${site.name}.` : `${He} was buried in the ${site.name}.`);
+      if (site.kind !== "battlefield" && (f.origin !== "commoner" || style)) endLines.push(`${His} tomb reads: ${epitaph(n, id)}`);
+    }
+    if (["murdered", "slain", "battle", "executed"].includes(cause)) {
+      const lb = leftBehind(n, id, de.tick);
+      if (lb) endLines.push(lb);
     }
   } else if (f.fadeTick !== null) {
     endLines.push(`After ${n.year(f.fadeTick)} ${he} disappears from the record. ${sub(FADE_PHRASES[f.fadeReason ?? "obscurity"])}`);

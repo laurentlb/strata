@@ -19,6 +19,8 @@ export type Archetype =
   | "queen"
   | "fortune"
   | "ruin"
+  | "conspiracy"
+  | "confession"
   | "chain";
 
 export interface Story {
@@ -357,6 +359,41 @@ export function sift(h: History): Story[] {
       toTick: e.tick,
       eventIds: ids,
       protagonists: people(ids).slice(0, 6),
+    });
+  }
+
+  // Conspiracies: from the first secret meeting to the coup or the informer.
+  for (const e of h.events.filter((x) => x.type === "conspiracy" && x.data?.stage === "formed")) {
+    const chain = descendants(e.id, (x) => ["coup", "conspiracy", "death", "execution", "title", "usurpation", "vengeance"].includes(x.type), 4);
+    if (chain.length < 2) continue;
+    const ids = [...new Set([...e.causes, ...chain])].sort((a, b) => a - b);
+    const coup = chain.map((id) => h.events[id]).find((x) => x.type === "coup");
+    const exposed = chain.some((id) => h.events[id].type === "conspiracy" && h.events[id].data?.stage === "exposed");
+    stories.push({
+      archetype: "conspiracy",
+      title: `The conspiracy of ${name(fig(e, "leader")!)} against ${name(fig(e, "target")!)} (${year(e.tick)})`,
+      score: 45 + (coup?.data?.outcome === "killed" ? 40 : 0) + (exposed ? 25 : 0) + chain.length * 2,
+      fromTick: h.events[ids[0]].tick,
+      toTick: h.events[ids[ids.length - 1]].tick,
+      eventIds: ids,
+      protagonists: people(ids).slice(0, 10),
+    });
+  }
+  // Confessions and revelations: an old secret and what it set loose.
+  for (const e of h.events.filter((x) => x.type === "confession" || x.type === "revelation")) {
+    const origin = h.events[e.causes[0]];
+    if (!origin) continue;
+    const after = descendants(e.id, (x) => ["vengeance", "challenge", "death", "feud", "duel", "usurpation"].includes(x.type), 4);
+    const ids = [...new Set([...origin.causes, origin.id, e.id, ...after])].sort((a, b) => a - b);
+    const span = (e.tick - origin.tick) / TICKS_PER_YEAR;
+    stories.push({
+      archetype: "confession",
+      title: e.type === "confession" ? `The deathbed confession of ${name(fig(e, "penitent")!)} (${year(e.tick)})` : `What ${name(fig(e, "revealer")!)} revealed (${year(e.tick)})`,
+      score: 35 + Math.min(30, span) + after.length * 5 + (String(e.data?.kind) === "murder" ? 15 : 0),
+      fromTick: origin.tick,
+      toTick: h.events[ids[ids.length - 1]].tick,
+      eventIds: ids,
+      protagonists: people(ids).slice(0, 8),
     });
   }
 

@@ -3,6 +3,7 @@
 import { Artifact, History, Id, TICKS_PER_YEAR, WorldEvent } from "../core/types";
 import type { Story } from "../analysis/sift";
 import { Narrator } from "./biography";
+import { connector, foreshadow, leftBehind, motive, oath, plain, polish, spoken } from "./voice";
 
 function cap(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -112,6 +113,44 @@ export function eventSentence(n: Narrator, e: WorldEvent): string | null {
           return null;
       }
     }
+    case "discovery":
+      return `[${N("knower")} learned the secret of ${N("culprit")}.]`;
+    case "blackmail":
+      return `[${N("blackmailer")} began to make ${N("victim")} pay for silence.]`;
+    case "revelation": {
+      const k = String(e.data?.kind);
+      const what = k === "murder" ? `that ${N("culprit")} had murdered ${N("victim")}` : k === "parentage" ? `that ${N("victim")} was the son of ${N("culprit")}, not of the man who raised him` : k === "affair" ? `that ${N("culprit")} had been the lover of ${N("accomplice")}` : `that ${N("culprit")} had stolen from ${N("victim")}`;
+      return `${N("revealer")} made it known ${what}.`;
+    }
+    case "confession": {
+      const pen = e.participants.find((p) => p.role === "penitent")?.id;
+      const own = pen === e.participants.find((p) => p.role === "culprit")?.id || pen === e.participants.find((p) => p.role === "accomplice")?.id;
+      const k = String(e.data?.kind);
+      if (own) {
+        const sin = k === "murder" ? `the murder of ${N("victim")}` : k === "parentage" ? `that ${N("victim")} was not ${N("accomplice")}'s husband's child` : k === "affair" ? "an old adultery" : `the theft from ${N("victim")}`;
+        return `On the deathbed, ${N("penitent")} confessed to ${sin}.`;
+      }
+      const what = k === "murder" ? `that ${N("culprit")} had murdered ${N("victim")}` : k === "parentage" ? `that ${N("victim")} was the child of ${N("culprit")}` : k === "affair" ? `that ${N("culprit")} had been the lover of ${N("accomplice")}` : `that ${N("culprit")} had stolen from ${N("victim")}`;
+      return `On the deathbed, ${N("penitent")} revealed a secret kept for years: ${what}.`;
+    }
+    case "challenge":
+      return e.data?.outcome === "set aside"
+        ? `${N("claimant")} challenged ${N("challenged")}'s right to the ${e.data?.title} as a bastard, and won it.`
+        : `${N("claimant")} denounced ${N("challenged")} as a bastard, but could not take ${e.data?.title ? "the " + e.data.title : "the inheritance"}.`;
+    case "conspiracy":
+      return e.data?.stage === "formed"
+        ? `[In secret, ${N("leader")} began to gather men against ${N("target")}.]`
+        : `${N("informer")} betrayed the conspiracy of ${N("leader")} against ${N("target")}.`;
+    case "coup": {
+      const n2 = Number(e.data?.conspirators ?? 1) - 1;
+      const W = ["", "one", "two", "three", "four", "five"];
+      const tg = e.participants.find((p) => p.role === "target")?.id;
+      const male = tg === undefined || n.h.figures[tg].sex === "M";
+      const band = n2 ? ` and ${W[n2] ?? n2} accomplice${n2 > 1 ? "s" : ""}` : "";
+      return e.data?.outcome === "killed"
+        ? `${N("leader")}${band} fell upon ${N("target")} ${e.data?.occasion} and killed ${male ? "him" : "her"}.`
+        : `${N("leader")}${band} fell upon ${N("target")} ${e.data?.occasion}, but ${male ? "he" : "she"} escaped.`;
+    }
     case "love": {
       const why = e.data?.forbidden === "feud" ? ", though their houses were at feud" : e.data?.forbidden === "rank" ? ", though their families stood far apart in rank" : "";
       return `${N("lover")} and ${N("beloved")} fell in love${why}.`;
@@ -159,85 +198,210 @@ export function eventSentence(n: Narrator, e: WorldEvent): string | null {
   }
 }
 
-function connector(prevTick: number | null, tick: number, n: Narrator): string {
-  if (prevTick === null) return `In ${n.year(tick)}, `;
-  const gap = Math.floor((tick - prevTick) / TICKS_PER_YEAR);
-  if (gap === 0) return n.year(tick) === n.year(prevTick) ? "That same year, " : `In ${n.year(tick)}, `;
-  if (gap === 1) return "The next year, ";
-  if (gap < 10) return `${cap(["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][gap])} years later, `;
-  return `In ${n.year(tick)}, `;
+/** A one-line hook for a story, from its shape and facts. */
+function hook(n: Narrator, s: Story): string {
+  const evs = s.eventIds.map((id) => n.h.events[id]);
+  const deaths = evs.filter((e) => (e.type === "vengeance" && e.data?.outcome !== "failed") || (e.type === "duel" && e.data?.fatal) || e.type === "murder" || (e.type === "coup" && e.data?.outcome === "killed")).length;
+  const years = n.year(s.toTick) - n.year(s.fromTick);
+  const over = evs.find((e) => e.type === "rivalry")?.data?.over;
+  switch (s.archetype) {
+    case "blood_feud":
+      return `A quarrel${over ? ` over ${over}` : ""} that cost ${deaths || "many"} li${deaths === 1 ? "fe" : "ves"} in ${years} years.`;
+    case "tragic_misunderstanding":
+      return "A secret murder, a wrong accusation, and an innocent man's death.";
+    case "hidden_crime":
+      return "A death that was no accident, and a killer never named.";
+    case "usurpation":
+      return evs.some((e) => e.type === "regency") ? "A dead lord, a child heir, and a kinsman who would not wait." : "A seized inheritance, and what it cost.";
+    case "war":
+      return `${evs.filter((e) => e.type === "battle").length} battles, and the fate of a border.`;
+    case "rise_and_fall":
+      return evs.some((e) => e.type === "extinction") ? "From nothing to lords, and back to dust." : "How a family of nobodies came to rule.";
+    case "hidden_parentage":
+      return "An heir who was not his father's son.";
+    case "betrayal":
+      return "A friend, a wife, and a betrayal.";
+    case "forbidden_love":
+      return "Two lovers their families would not allow.";
+    case "lost_love":
+      return "A love lost, and found again in secret.";
+    case "rebellion":
+      return "Lords against their king.";
+    case "scheming_mother":
+      return "A mother who would stop at nothing for her son.";
+    case "queen":
+      return "A woman who held power in a world of men.";
+    case "fortune":
+      return "How money bought land and a name.";
+    case "ruin":
+      return "How debt brought down a house.";
+    case "conspiracy":
+      return "Men who met in secret, and what came of it.";
+    case "confession":
+      return "A secret kept for years, and spoken at the end.";
+    default:
+      return "";
+  }
+}
+
+/** Who fell by violence in an event (for "he left a widow…"). */
+function victimOf(e: WorldEvent): Id | null {
+  const r = (role: string) => e.participants.find((p) => p.role === role && p.kind === "figure")?.id ?? null;
+  if (e.type === "vengeance" && e.data?.outcome === "killed") return r("target");
+  if (e.type === "vengeance" && e.data?.outcome === "attacker_died") return r("avenger");
+  if (e.type === "duel" && e.data?.fatal) return r("loser");
+  if (e.type === "murder" && !e.data?.secret) return r("victim");
+  if (e.type === "coup" && e.data?.outcome === "killed") return r("target");
+  if (e.type === "execution") return r("condemned");
+  return null;
+}
+
+/** The actor whose character explains an act. */
+function actorOf(e: WorldEvent): [Id | null, "quarrel" | "vengeance" | "murder" | "duel" | "plot"] | null {
+  const r = (role: string) => e.participants.find((p) => p.role === role && p.kind === "figure")?.id ?? null;
+  if (e.type === "rivalry") return [r("instigator"), "quarrel"];
+  if (e.type === "vengeance") return [r("avenger"), "vengeance"];
+  if (e.type === "murder" && !e.data?.secret) return [r("murderer"), "murder"];
+  if (e.type === "duel") return [r("winner"), "duel"];
+  if (e.type === "coup" || (e.type === "conspiracy" && e.data?.stage === "formed")) return [r("leader"), "plot"];
+  return null;
 }
 
 export function tellStory(n: Narrator, s: Story): string {
+  const links = n.links;
+  n.links = true; // markup is needed to polish references; stripped again below for plain text
+  const h = n.h;
   const lines: string[] = [`### ${s.title}`, `*${s.archetype.replace(/_/g, " ")} · score ${Math.round(s.score)}*`, ""];
-  let prev: number | null = null;
-  const sentences: string[] = [];
-  const seenTitles = new Set<string>();
+  const evs = s.eventIds.map((id) => h.events[id]);
   // Compress repeated failed attempts by the same avenger on the same target.
-  const failedBefore = new Map<Id, number>(); // event id → number of prior failures merged into it
+  const failedBefore = new Map<Id, number>();
   const skip = new Set<Id>();
   const pending = new Map<string, Id[]>();
-  for (const id of s.eventIds) {
-    const e = n.h.events[id];
+  for (const e of evs) {
     if (e.type !== "vengeance") continue;
-    const av = e.participants.find((p) => p.role === "avenger")?.id;
-    const tg = e.participants.find((p) => p.role === "target")?.id;
-    const key = `${av}:${tg}`;
-    if (e.data?.outcome === "failed") {
-      pending.set(key, [...(pending.get(key) ?? []), id]);
-    } else {
+    const key = `${e.participants.find((p) => p.role === "avenger")?.id}:${e.participants.find((p) => p.role === "target")?.id}`;
+    if (e.data?.outcome === "failed") pending.set(key, [...(pending.get(key) ?? []), e.id]);
+    else {
       const fails = pending.get(key) ?? [];
       for (const f of fails) skip.add(f);
-      if (fails.length) failedBefore.set(id, fails.length);
+      if (fails.length) failedBefore.set(e.id, fails.length);
       pending.delete(key);
     }
   }
-  for (const fails of pending.values()) if (fails.length > 1) {
-    // Only failures: keep the last, mention the count.
-    for (const f of fails.slice(0, -1)) skip.add(f);
-    failedBefore.set(fails[fails.length - 1], fails.length - 1);
-  }
+  for (const fails of pending.values())
+    if (fails.length > 1) {
+      for (const f of fails.slice(0, -1)) skip.add(f);
+      failedBefore.set(fails[fails.length - 1], fails.length - 1);
+    }
   const WORDS = ["", "one", "two", "three", "four", "five", "six"];
-  for (const id of s.eventIds) {
-    if (skip.has(id)) continue;
-    const e = n.h.events[id];
-    // In dynastic stories, only the first acquisition of each title is worth telling.
+  const sentences: string[] = [];
+  // Prologue: when the story ends in a death, start from it.
+  const lastDeath = [...evs].reverse().map(victimOf).find((x) => x !== null) ?? null;
+  const lastDeathEv = lastDeath !== null ? [...evs].reverse().find((e) => victimOf(e) === lastDeath)! : null;
+  if (lastDeath !== null && lastDeathEv && evs.length > 3 && n.year(lastDeathEv.tick) - n.year(evs[0].tick) >= 3)
+    sentences.push(`To understand how ${n.name(lastDeath)} came to die at ${n.place(lastDeathEv.place)} in ${n.year(lastDeathEv.tick)}, one must go back to ${n.year(evs[0].tick)}.`);
+  const seenTitles = new Set<string>();
+  const sworn = new Set<string>();
+  const characterized = new Set<Id>();
+  let oaths = 0;
+  const mourned = new Set<Id>();
+  let prev: number | null = null;
+  evs.forEach((e, idx) => {
+    if (skip.has(e.id)) return;
     if (s.archetype === "rise_and_fall" && e.type === "title") {
       const key = String(e.data?.title);
-      if (seenTitles.has(key)) continue;
+      if (seenTitles.has(key)) return;
       seenTitles.add(key);
     }
     let sentence = eventSentence(n, e);
-    if (!sentence) continue;
-    // Several titles taken at once by the same person: one sentence.
+    if (!sentence) return;
     if (e.type === "title") {
       const holder = e.participants.find((p) => p.role === "holder")?.id;
       const same = s.eventIds.filter((x) => {
-        const o = n.h.events[x];
+        const o = h.events[x];
         return o.type === "title" && o.tick === e.tick && o.participants.find((p) => p.role === "holder")?.id === holder;
       });
       if (same.length > 1) {
-        if (same[0] !== id) continue;
-        const names = same.map((x) => String(n.h.events[x].data?.title).replace(/^(Lordship|Kingdom) of /, ""));
+        if (same[0] !== e.id) return;
+        const names = same.map((x) => String(h.events[x].data?.title).replace(/^(Lordship|Kingdom) of /, ""));
         sentence = `${n.name(holder!)} inherited ${same.length} titles: ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}.`;
       }
     }
-    const prior = failedBefore.get(id);
+    // Character explains the act: "Hugh, ambitious and hot-headed, fell out with…"
+    const actor = actorOf(e);
+    if (actor && actor[0] !== null && !characterized.has(actor[0])) {
+      const m = motive(n, actor[0], actor[1]);
+      if (m) characterized.add(actor[0]);
+      const token = n.name(actor[0]);
+      if (m && sentence.startsWith(token)) sentence = `${token}, ${m.slice(0, -2).toLowerCase()},${sentence.slice(token.length)}`;
+      else if (m && e.type === "vengeance") sentence = m + sentence;
+    }
+    const prior = failedBefore.get(e.id);
     if (prior) {
       const k = WORDS[prior] ?? String(prior);
-      sentence = e.data?.outcome === "failed"
-        ? sentence.replace(", and failed.", `, and failed again (after ${k} earlier attempt${prior > 1 ? "s" : ""}).`)
-        : `After ${k} failed attempt${prior > 1 ? "s" : ""}, ` + sentence;
+      sentence = e.data?.outcome === "failed" ? sentence.replace(", and failed.", `, and failed again (after ${k} earlier attempt${prior > 1 ? "s" : ""}).`) : `After ${k} failed attempt${prior > 1 ? "s" : ""}, ${sentence.charAt(0).toLowerCase() + sentence.slice(1)}`;
     }
-    // Lowercase only generic sentence openings; names keep their capital.
-    const generic = /^(It|At|Peace|The|With|Among|After) /.test(sentence);
-    sentences.push(connector(prev, e.tick, n) + (generic ? sentence.charAt(0).toLowerCase() + sentence.slice(1) : sentence));
+    // An oath before an avenger's first attempt.
+    if (e.type === "vengeance") {
+      const av = e.participants.find((p) => p.role === "avenger")!.id;
+      const tg = e.participants.find((p) => p.role === "target")!.id;
+      const key = `${av}:${tg}`;
+      if (!sworn.has(key)) {
+        sworn.add(key);
+        const avenged = e.participants.find((p) => p.role === "avenged")?.id ?? null;
+        const o = oaths < 2 ? oath(n, av, tg, avenged) : null;
+        if (o) {
+          sentences.push(o);
+          oaths++;
+        }
+      }
+    }
+    const generic = /^(It|At|On|Peace|The|With|Among|After|People|Unable|Nursing|True|Fearless|Ambitious|Hungry|Cold|Greedy|Bold)\b/.test(sentence);
+    const conn = connector(n, prev, e.tick, e.id);
+    if (sentence.startsWith("[")) sentences.push("[" + conn + (sentence.startsWith("[{{") ? sentence.slice(1) : sentence.charAt(1).toLowerCase() + sentence.slice(2)));
+    else sentences.push(conn + (generic && !/^(Unable|Nursing|True|Fearless|Ambitious|Hungry|Cold|Greedy|Bold)/.test(sentence) ? sentence.charAt(0).toLowerCase() + sentence.slice(1) : sentence.replace(/^(Unable|Nursing|True|Fearless|Ambitious|Hungry|Cold|Greedy|Bold)/, (w) => w.toLowerCase())));
     prev = e.tick;
+    const said = spoken(n, e);
+    if (said) sentences.push(said);
+    const v = victimOf(e);
+    if (v !== null && !mourned.has(v)) {
+      mourned.add(v);
+      const lb = leftBehind(n, v, e.tick);
+      if (lb) sentences.push(lb);
+    }
+    const hint = foreshadow(n, e, evs.slice(idx + 1));
+    if (hint) sentences.push(hint);
+  });
+  // Epilogue: graves, tales, the toll.
+  const epi: string[] = [];
+  const inStory = new Set(evs.flatMap((e) => e.participants.filter((p) => p.kind === "figure").map((p) => p.id)));
+  const people = [...new Set(s.protagonists)].filter((p) => inStory.has(p));
+  for (const p of people.slice(0, 6)) {
+    const f = h.figures[p];
+    if (f.burialSiteId !== null && epi.length < 2) epi.push(`${n.name(p)} lies ${h.sites[f.burialSiteId].kind === "battlefield" ? "on" : "in"} the ${h.sites[f.burialSiteId].name}.`);
   }
-  // Keep proper nouns capitalized after the connector (names start uppercase in templates).
+  const tale = h.legends.find((l) => l.subjectKind === "figure" && people.includes(l.subjectId));
+  if (tale) epi.push(`The people of ${n.place(tale.place)} still tell of it: “${tale.versions[tale.versions.length - 1].text}”`);
+  // Attribution: the annals of a house of God in the story's country, and their bias.
+  const places = new Set(evs.map((e) => e.place).filter((x): x is number => x !== null));
+  const abbey = h.sites.find((x) => (x.kind === "abbey" || x.kind === "convent") && places.has(x.settlementId) && x.foundedTick <= s.toTick);
+  let source = "";
+  if (abbey) {
+    const patron = abbey.founderId !== null ? h.figures[abbey.founderId].houseId : null;
+    const involved = patron !== null && people.some((p) => h.figures[p].houseId === patron);
+    source = `*From the annals of the ${abbey.name}.${involved ? ` The monks owed their house to the ${h.houses[patron!].name}, and their pages are kind to that family.` : ""}*`;
+  }
+  const hk = hook(n, s);
+  if (hk) lines.push(`*${hk}*`, "");
   lines.push(sentences.join(" "));
-  return lines.join("\n");
+  if (epi.length) lines.push("", epi.join(" "));
+  if (source) lines.push("", source);
+  let text = polish(h, lines.join("\n"));
+  n.links = links;
+  if (!links) text = plain(text);
+  return text;
 }
+
 
 /** Interest of an artifact for a reader: many hands, violence, secrets, a resting place to dig. */
 export function artifactScore(h: History, a: Artifact): number {

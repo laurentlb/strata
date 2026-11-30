@@ -147,6 +147,20 @@ export function describeEvent(h: History, e: WorldEvent): string {
       const l = h.legends[Number(e.data?.legendId)];
       return `A tale is first told in ${place}: "${l.versions[0].text}"`;
     }
+    case "discovery":
+      return `${fig("knower")} learns the ${e.data?.kind} secret of ${fig("culprit")} (${e.data?.how})`;
+    case "blackmail":
+      return `${fig("blackmailer")} blackmails ${fig("victim")} over a ${e.data?.kind}`;
+    case "revelation":
+      return `${fig("revealer")} reveals the ${e.data?.kind} of ${fig("culprit")} against ${fig("victim")}`;
+    case "confession":
+      return `${fig("penitent")} confesses on the deathbed: the ${e.data?.kind} of ${fig("culprit")} against ${fig("victim")}`;
+    case "challenge":
+      return `${fig("claimant")} challenges ${fig("challenged")} as a bastard (${e.data?.outcome})`;
+    case "conspiracy":
+      return e.data?.stage === "formed" ? `${fig("leader")} begins a conspiracy against ${fig("target")}` : `${fig("informer")} exposes ${fig("leader")}'s conspiracy against ${fig("target")}`;
+    case "coup":
+      return `${fig("leader")} strikes at ${fig("target")} ${e.data?.occasion} (${e.data?.outcome})`;
     default:
       return `${e.type}`;
   }
