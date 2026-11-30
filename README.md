@@ -18,7 +18,7 @@ map, TypeScript.
 The website is the showcase. If people enjoy exploring generated worlds,
 game developers will follow.
 
-Status: **design phase** — no code yet. See [STATUS.md](STATUS.md).
+Status: **M0/M1** — tooling + minimal demography sim. See [STATUS.md](STATUS.md).
 
 ## Docs
 
@@ -27,4 +27,5 @@ Status: **design phase** — no code yet. See [STATUS.md](STATUS.md).
 - [docs/DECISIONS.md](docs/DECISIONS.md) — decision log
 - [docs/QUESTIONS.md](docs/QUESTIONS.md) — open questions to resolve
 - [docs/MVP.md](docs/MVP.md) — milestone plan
+- [docs/WORKFLOW.md](docs/WORKFLOW.md) — how to run, evaluate, compare, inspect
 - [STATUS.md](STATUS.md) — current state, next steps, session log

@@ -18,3 +18,8 @@ record them, and push the project forward.
 - Design before code: until the MVP scope is agreed (see STATUS), only docs
   and throwaway prototypes.
 - Language: English for code and docs.
+
+## Simulation workflow
+See `docs/WORKFLOW.md`. After any sim change: `npm run eval`, check
+invariants/targets/Δ, read a few lives with `inspect`, commit with key
+metric changes in the message, update the baseline when accepted.
