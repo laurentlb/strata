@@ -73,6 +73,9 @@ events.
 **How it works, system by system, with the actual rules and what is not
 simulated yet: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).**
 
+**Live test build of the Atlas:** https://laurentlb.github.io/strata/ (rebuilt
+by GitHub Actions on every push; work in progress).
+
 ## Try it
 
 Requires Node.js 20+.

@@ -1,5 +1,15 @@
 # Deploying the Atlas
 
+## Automatic test deployment (GitHub Pages)
+
+Every push to `main` runs [.github/workflows/pages.yml](../.github/workflows/pages.yml):
+it installs dependencies, typechecks, simulates the showcase world (seed 7,
+300 years, 60 settlements), builds the Atlas and publishes it to
+https://laurentlb.github.io/strata/. Nothing generated is committed to git.
+One-time setup: repository Settings → Pages → Source: **GitHub Actions**.
+
+## Manual deployment to another host
+
 The Atlas is a fully static site (HTML + JS + JSON). No PHP or database is
 needed; any static host works (OVH shared hosting included).
 
