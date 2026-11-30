@@ -101,7 +101,7 @@ Even without risings, houses don't vanish: commoner grooms marrying notable
 women found houses.
 
 ### Open issues noticed
-- Men's first-marriage age 20.5 (target 21–30): men marry as soon as
+- (Resolved in E3: younger sons now wait until 25; eldest sons marry early.) Men's first-marriage age was 20.5 (target 21–30): men married as soon as
   allowed. Real cause: younger sons waited for means. Will come naturally
   with wealth/status; not worth a hack.
 - Events per adult ≈ 6 regardless of parameters (lesson 4).
