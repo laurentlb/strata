@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { checkHistory } from "../analysis/checks";
 import { computeStats } from "../analysis/stats";
 import { simulate } from "../core/sim";
+import { htmlReport } from "./htmlReport";
 import { ROOT, configFromArgs, fmt, hashHistory, loadContent, num, readJson, sparkline, table, writeJson } from "./common";
 
 export interface Aggregate {
@@ -19,6 +20,7 @@ export interface EvalResult {
   config: { years: number; seeds: number[]; settlements: number; households: number };
   aggregate: Aggregate;
   series: Record<string, number[]>; // mean across seeds
+  distributions: Record<string, Record<string, number>>; // mean across seeds
   violations: string[];
   deterministic: boolean;
   totalSimMs: number;
@@ -51,6 +53,7 @@ export function runEval(args: Record<string, unknown>): EvalResult {
   const seeds = Array.from({ length: n }, (_, i) => start + i);
   const perSeed: Record<string, number>[] = [];
   const series: Record<string, number[][]> = {};
+  const dists: Record<string, Record<string, number>> = {};
   const violations: string[] = [];
   let totalSimMs = 0;
   let firstHash = "";
@@ -64,6 +67,10 @@ export function runEval(args: Record<string, unknown>): EvalResult {
     const st = computeStats(h);
     perSeed.push({ ...st.scalars, "perf.simMs": ms });
     for (const [k, xs] of Object.entries(st.series)) (series[k] ??= []).push(xs);
+    for (const [k, dist] of Object.entries(st.distributions)) {
+      const acc = (dists[k] ??= {});
+      for (const [c, v] of Object.entries(dist)) acc[c] = (acc[c] ?? 0) + v / seeds.length;
+    }
     process.stderr.write(`seed ${seed}: ${ms.toFixed(0)} ms, ${h.figures.length} figures\n`);
   }
   const deterministic = hashHistory(simulate({ ...base, seed: seeds[0] }, content)) === firstHash;
@@ -89,6 +96,7 @@ export function runEval(args: Record<string, unknown>): EvalResult {
     config: { years: base.years, seeds, settlements: base.settlementCount, households: base.foundingHouseholds },
     aggregate,
     series: meanSeries,
+    distributions: dists,
     violations,
     deterministic,
     totalSimMs,
@@ -155,8 +163,9 @@ export function cmdEval(args: Record<string, unknown>): number {
   writeJson(join(dir, `${stamp}_${r.commit}.json`), r);
   writeJson(join(dir, "latest.json"), r);
   writeFileSync(join(dir, "latest.md"), text);
+  writeFileSync(join(dir, "latest.html"), htmlReport(r, comparable ? baseline : null, targets, 1000));
   console.log(text);
-  console.log(`Saved runs/eval/latest.md and runs/eval/${stamp}_${r.commit}.json`);
+  console.log(`Saved runs/eval/latest.{md,html} and runs/eval/${stamp}_${r.commit}.json`);
 
   if (args["update-baseline"]) {
     writeJson(BASELINE, r);
