@@ -1,8 +1,8 @@
 // History schema: the contract between the simulation, the Atlas and game
 // developers. Bump SCHEMA_VERSION on any incompatible change.
 
-export const SCHEMA_VERSION = 8;
-export const GENERATOR_VERSION = "0.8.0";
+export const SCHEMA_VERSION = 9;
+export const GENERATOR_VERSION = "0.9.0";
 export const TICKS_PER_YEAR = 12;
 
 /** Months since the start of the simulation. */
@@ -294,7 +294,14 @@ export type EventType =
   | "sale" // a lordship is sold
   | "ruin" // (also used for sites) a house loses its fortune
   | "ennoblement" // a merchant house enters the nobility
-  | "artifact"; // an artifact is made, taken, lost, given, hidden…
+  | "artifact" // an artifact is made, taken, lost, given, hidden…
+  | "discovery" // someone learns a secret (hidden)
+  | "blackmail" // a knower sells his silence (hidden)
+  | "revelation" // a secret comes out
+  | "confession" // a deathbed confession
+  | "challenge" // a succession is disputed (a secret bastard)
+  | "conspiracy" // formed (hidden) or exposed by an informer
+  | "coup"; // conspirators strike
 
 export type EntityKind = "figure" | "settlement" | "house";
 

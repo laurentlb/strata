@@ -6,6 +6,7 @@ import { World } from "../world";
 import { inheritGrudges } from "./drama";
 import { onDeathLove, onMarriage, takeGriefDeaths } from "./love";
 import { onDeathArtifacts, onWedding } from "./artifacts";
+import { addSecret, deathbed } from "./intrigue";
 import { addWealth, householdOf, mortalityPct, tierIndex } from "./economy";
 import { leftRecord } from "./houses";
 import { legendOnDeath } from "./legends";
@@ -43,6 +44,7 @@ export function die(w: World, tick: Tick, id: Id, cause: DeathCause, causes: Id[
   if (!ev) return;
   const battleSite = cause === "battle" && causes.length ? w.events[causes[0]].data?.siteId : undefined;
   bury(w, tick, id, typeof battleSite === "number" ? battleSite : null);
+  deathbed(w, tick, id, cause);
   onDeathArtifacts(w, tick, id, ev.id);
   leftRecord(w, tick, id, ev.id);
   inheritGrudges(w, tick, id);
@@ -252,6 +254,7 @@ export function births(w: World, tick: Tick): void {
       causes: secret ? [secret.affairEventId] : [],
       ...(secret ? { data: { hiddenFather: secret.lover } } : {}),
     });
+    if (secret) addSecret(w, tick, "parentage", secret.lover, child.id, mother.id, ev.id);
     if (rng.chance(w.content.demography.childbirthDeathPpm)) die(w, tick, mother.id, "childbirth", [ev.id]);
   }
 }

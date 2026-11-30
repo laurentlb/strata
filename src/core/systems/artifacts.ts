@@ -9,6 +9,7 @@
 import { Artifact, ArtifactHow, ArtifactKind, Id, TICKS_PER_YEAR, Tick } from "../types";
 import { World } from "../world";
 import { addWealth, householdOf, spend, takeRuined, tierIndex } from "./economy";
+import { addSecret } from "./intrigue";
 
 const PREFIX = ["Grey", "Raven", "Thorn", "Ash", "Storm", "Dusk", "Wolf", "Iron", "Frost", "Ember", "Red", "Bright", "Briar", "Hollow", "Winter", "Sorrow", "Oak", "Night"];
 const SUFFIX = ["fang", "brand", "bite", "song", "edge", "wake", "mourn", "tongue", "warden", "thorn", "light", "fall", "call", "reaver"];
@@ -37,7 +38,7 @@ function nameOf(w: World, id: Id): string {
   return `${f.givenName} ${w.houses[f.houseId].name}`;
 }
 
-function giveTo(w: World, a: Artifact, figureId: Id | null, siteId: Id | null, tick: Tick, how: ArtifactHow, eventId: Id | null): void {
+export function giveTo(w: World, a: Artifact, figureId: Id | null, siteId: Id | null, tick: Tick, how: ArtifactHow, eventId: Id | null): void {
   const prev = a.fate.kind === "held" ? a.fate.figureId : null;
   if (prev !== null) w.possessions.set(prev, (w.possessions.get(prev) ?? []).filter((x) => x !== a.id));
   a.owners.push({ tick, figureId, siteId, how, eventId });
@@ -317,6 +318,7 @@ export function yearlyArtifacts(w: World, tick: Tick): void {
       const a = w.artifacts[rng.pick(loot)];
       const ev = artifactEvent(w, tick, a, "stolen", [[thief, "thief"], [victim, "owner"]], w.state[victim].settlementId, [w.rivalries.get(key) ?? -1], { secret: 1 });
       giveTo(w, a, thief, null, tick, "stolen", ev);
+      addSecret(w, tick, "theft", thief, victim, null, ev);
       w.markDrama(tick, thief, victim);
     }
   }

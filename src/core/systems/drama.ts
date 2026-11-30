@@ -6,6 +6,7 @@
 import { DeathCause, Id, TICKS_PER_YEAR, Tick } from "../types";
 import { World } from "../world";
 import { die, wed } from "./demography";
+import { addSecret, secretOut } from "./intrigue";
 import { leftRecord, relation, successor } from "./houses";
 import { holderOf, realmOf } from "./titles";
 
@@ -41,7 +42,7 @@ function players(w: World, tick: Tick): Id[] {
 }
 
 /** Vengeful close kin of a victim: father, adult sons, brothers, widow. */
-function avengers(w: World, victim: Id, tick: Tick): Id[] {
+export function avengers(w: World, victim: Id, tick: Tick): Id[] {
   const f = w.figures[victim];
   const out: Id[] = [];
   const add = (id: Id | null) => {
@@ -60,7 +61,7 @@ function avengers(w: World, victim: Id, tick: Tick): Id[] {
   return out;
 }
 
-function grudgeFromKilling(w: World, tick: Tick, victim: Id, culprit: Id, causeEventId: Id): void {
+export function grudgeFromKilling(w: World, tick: Tick, victim: Id, culprit: Id, causeEventId: Id): void {
   for (const a of avengers(w, victim, tick)) {
     if (w.figures[a].traits.vengefulness > -20) {
       w.addGrudge(a, { target: culprit, causeEventId, sinceTick: tick, victim });
@@ -70,7 +71,7 @@ function grudgeFromKilling(w: World, tick: Tick, victim: Id, culprit: Id, causeE
 }
 
 /** Death by violence: logs it, then succession etc. via `die`. */
-function killBy(w: World, tick: Tick, victim: Id, killer: Id, cause: DeathCause, causeEventId: Id, extra?: Record<string, string | number>): Id | null {
+export function killBy(w: World, tick: Tick, victim: Id, killer: Id, cause: DeathCause, causeEventId: Id, extra?: Record<string, string | number>): Id | null {
   const before = w.events.length;
   die(w, tick, victim, cause, [causeEventId], { killer, ...extra });
   return w.events.length > before ? before : null; // death event id
@@ -218,7 +219,7 @@ function plotTarget(w: World, p: Id, tick: Tick): [Id, Id] | null {
   return null;
 }
 
-function successorExcluding(w: World, root: Id, excl: Id[]): Id | null {
+export function successorExcluding(w: World, root: Id, excl: Id[]): Id | null {
   // Temporarily treat excluded as inactive by searching manually (agnatic primogeniture).
   const houseId = w.figures[root].houseId;
   const down = (id: Id, depth: number): Id | null => {
@@ -306,6 +307,7 @@ function plots(w: World, tick: Tick, ps: Id[]): void {
     const deathId = killBy(w, tick, victim, p, "murdered", ev.id, secret ? { apparent: String(ev.data!.method) } : undefined);
     if (deathId === null) continue;
     if (secret) {
+      addSecret(w, tick, "murder", p, victim, null, ev.id);
       if (rng.int(100) < d.suspicionPct)
         w.pendingAccusations.push({ atTick: tick + rng.range(1, 36), murderEventId: ev.id, victim, killer: p });
     } else {
@@ -316,7 +318,7 @@ function plots(w: World, tick: Tick, ps: Id[]): void {
 }
 
 /** The liege of the place may execute (or the culprit flees into exile). */
-function punish(w: World, tick: Tick, culprit: Id, causeEventId: Id, place: Id): void {
+export function punish(w: World, tick: Tick, culprit: Id, causeEventId: Id, place: Id): void {
   if (!w.isActive(culprit)) return;
   const rng = w.rng("justice");
   const realm = realmOf(w, place);
@@ -374,6 +376,7 @@ function motherPlots(w: World, tick: Tick): void {
     const deathId = killBy(w, tick, heir1, wife, "murdered", ev.id, secret ? { apparent: "a sudden fever" } : undefined);
     if (deathId === null) continue;
     if (secret) {
+      addSecret(w, tick, "murder", wife, heir1, null, ev.id);
       if (rng.int(100) < w.content.drama.suspicionPct) w.pendingAccusations.push({ atTick: tick + rng.range(1, 36), murderEventId: ev.id, victim: heir1, killer: wife });
     } else grudgeFromKilling(w, tick, heir1, wife, deathId);
   }
@@ -426,6 +429,7 @@ function accusations(w: World, tick: Tick): void {
       causes: [a.murderEventId],
       data: { true: accused === a.killer ? 1 : 0 },
     });
+    if (accused === a.killer) secretOut(w, a.murderEventId);
     w.markDrama(tick, accuser, accused);
     for (const k of accusers) {
       if (w.figures[k].traits.vengefulness > -20) w.addGrudge(k, { target: accused, causeEventId: ev.id, sinceTick: tick, victim: a.victim });
@@ -463,7 +467,10 @@ function vengeance(w: World, tick: Tick): void {
         });
         w.markDrama(tick, h, g.target);
         list.splice(list.indexOf(g), 1);
-        if (ok) killBy(w, tick, g.target, h, "murdered", ev.id, { apparent: rng.pick(SECRET_COVERS) });
+        if (ok) {
+          killBy(w, tick, g.target, h, "murdered", ev.id, { apparent: rng.pick(SECRET_COVERS) });
+          addSecret(w, tick, "murder", h, g.target, null, ev.id);
+        }
         continue;
       }
     }

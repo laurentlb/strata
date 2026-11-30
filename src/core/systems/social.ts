@@ -3,6 +3,7 @@
 
 import { Id, Tick } from "../types";
 import { World } from "../world";
+import { addSecret, secretOut } from "./intrigue";
 
 const ADULT = 16;
 
@@ -72,6 +73,7 @@ function affairs(w: World, tick: Tick): void {
     }
     if (!rng.chance(sc.affairDiscoveryPpmPerMonth)) continue;
     w.affairs.delete(woman);
+    secretOut(w, a.eventId);
     const wasFriend = w.friendships.has(w.pairKey(husband, a.lover));
     const ev = w.addEvent({
       tick,
@@ -141,6 +143,7 @@ function affairs(w: World, tick: Tick): void {
       data: { secret: 1, withFriend: friends.includes(lover) ? 1 : 0, rekindled: rekindled ? 1 : 0 },
     });
     w.affairs.set(id, { lover, eventId: ev.id, untilTick: tick + rng.range(sc.affairMonthsMin, sc.affairMonthsMax) });
+    addSecret(w, tick, "affair", lover, husband, id, ev.id);
   }
 }
 

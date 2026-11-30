@@ -5,6 +5,7 @@ import { assignEpithets } from "./systems/epithets";
 import { setupRegalia, yearlyArtifacts } from "./systems/artifacts";
 import { recordWealth, setupEconomy, setupHouses, yearlyEconomy } from "./systems/economy";
 import { love } from "./systems/love";
+import { monthlyIntrigue, yearlyIntrigue } from "./systems/intrigue";
 import { politics } from "./systems/politics";
 import { disasters, recordPopulation } from "./systems/disasters";
 import { generateGeography } from "./systems/geography";
@@ -64,6 +65,8 @@ export function simulate(config: SimConfig, baseContent: Content): History {
     social(w, tick);
     love(w, tick, (a, b, causes, data) => void wed(w, tick, a, b, causes, data));
     drama(w, tick);
+    monthlyIntrigue(w, tick);
+    yearlyIntrigue(w, tick);
     warSystem(w, tick);
     politics(w, tick, (a, b, causes, data) => wed(w, tick, a, b, causes, data));
     yearlyHouses(w, tick);
