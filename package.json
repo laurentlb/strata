@@ -12,6 +12,7 @@
     "compare": "tsx src/cli/main.ts compare",
     "sweep": "tsx src/cli/main.ts sweep",
     "stories": "tsx src/cli/main.ts stories",
+    "atlas": "tsx src/cli/main.ts atlas",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm test && npm run eval"

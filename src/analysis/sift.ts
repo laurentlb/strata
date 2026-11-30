@@ -51,9 +51,13 @@ export function sift(h: History): Story[] {
     return [...s];
   };
 
-  // Blood feuds: everything violent between the two houses.
+  // Blood feuds: everything violent between the two houses (one story per pair of houses).
+  const feudPairs = new Set<string>();
   for (const e of h.events.filter((x) => x.type === "feud")) {
     const [ha, hb] = e.participants.map((p) => p.id);
+    const pairKey = ha < hb ? `${ha}:${hb}` : `${hb}:${ha}`;
+    if (feudPairs.has(pairKey)) continue;
+    feudPairs.add(pairKey);
     const between = (x: WorldEvent) => {
       const ids = x.participants.filter((p) => p.kind === "figure").map((p) => h.figures[p.id].houseId);
       return ids.includes(ha) && ids.includes(hb);

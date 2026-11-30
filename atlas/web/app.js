@@ -1,0 +1,600 @@
+// Strata Atlas — static client. Loads small files up front, everything else in chunks on demand.
+
+const $ = (sel) => document.querySelector(sel);
+const content = $("#content");
+const cache = new Map();
+function load(path) {
+  if (!cache.has(path)) {
+    cache.set(
+      path,
+      fetch("data/" + path).then((r) => {
+        if (!r.ok) throw new Error(`${path}: ${r.status}`);
+        return r.json();
+      }),
+    );
+  }
+  return cache.get(path);
+}
+
+const S = { world: null, index: null, year: 0, highlight: [], path: [], dig: false };
+const REALM_INKS = ["#9b2d20", "#2c4a7a", "#3f6b3a", "#b07a1c", "#6b3f7a", "#2f7470", "#7a4a2a", "#4a4a4a", "#a0522d", "#556b2f"];
+const ARCH = {
+  blood_feud: "Blood feud", tragic_misunderstanding: "Tragic misunderstanding", hidden_crime: "Unsolved murder",
+  usurpation: "Usurpation", war: "War", rise_and_fall: "Rise and fall", hidden_parentage: "Secret blood", betrayal: "Betrayal",
+};
+const TRAITS = [["ambition", "content", "ambitious"], ["vengefulness", "forgiving", "vengeful"], ["greed", "generous", "greedy"], ["boldness", "cautious", "bold"], ["piety", "worldly", "pious"], ["honesty", "deceitful", "honest"]];
+const TRAIT_SIGN = [1, 1, 1, 1, 1, 1];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+// ---------- helpers ----------
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function figName(id) {
+  const r = S.index[id];
+  return r ? `${r[0]} ${S.world.houses[r[1]].name}` : "?";
+}
+function lifespan(id) {
+  const r = S.index[id];
+  return `${r[2]}–${r[3] ?? (r[5] & 8 ? "?" : "")}`;
+}
+const figLink = (id) => `<a href="#/figure/${id}">${esc(figName(id))}</a>`;
+const houseLink = (id) => `<a href="#/house/${id}">House ${esc(S.world.houses[id].name)}</a>`;
+const placeLink = (id) => `<a href="#/place/${id}">${esc(S.world.settlements[id].name)}</a>`;
+const siteLink = (id) => `<a href="#/site/${id}">${esc(S.world.sites[id].name)}</a>`;
+
+/** Text markup → HTML: {{f:ID|Name}}, {{s:ID|Name}}, {{h:ID|Name}}, [[secret]]. */
+function markup(text) {
+  let html = esc(text);
+  html = html.replace(/\{\{([fsh]):(\d+)\|([^}]*)\}\}/g, (_m, k, id, name) => {
+    const route = { f: "figure", s: "place", h: "house" }[k];
+    return `<a href="#/${route}/${id}">${name}</a>`;
+  });
+  html = html.replace(/\[\[(.+?)\]\](?!\])/g, (_m, inner) => `<span class="secret${S.dig ? " revealed" : ""}">${inner}</span>`);
+  return html;
+}
+function prose(text) {
+  return `<div class="prose">${text.split(/\n\n+/).filter((p) => p.trim()).map((p) => `<p>${markup(p)}</p>`).join("")}</div>`;
+}
+function holderAt(holders, year) {
+  let h = null;
+  for (const [fig, from] of holders) if (from <= year) h = fig;
+  return h;
+}
+function realmAt(sid, year) {
+  const l = S.world.lordships[sid];
+  let r = null;
+  for (const [realmId, from] of l.lieges) if (from <= year) r = realmId;
+  return r;
+}
+const realmIndex = (realmId) => S.world.realms.findIndex((r) => r.id === realmId);
+function popAt(s, year) {
+  const d = Math.max(0, Math.min(s.pop.length - 1, Math.floor((year - S.world.meta.startYear) / 10)));
+  return s.pop[d];
+}
+async function figure(id) {
+  const c = await load(`fig/${Math.floor(id / S.world.meta.figChunk)}.json`);
+  return c[id % S.world.meta.figChunk];
+}
+async function event(id) {
+  const c = await load(`ev/${Math.floor(id / S.world.meta.evChunk)}.json`);
+  return c[id % S.world.meta.evChunk];
+}
+const events = (ids) => Promise.all(ids.map(event));
+function setView(opts) {
+  S.highlight = opts.highlight ?? [];
+  S.path = opts.path ?? [];
+  if (opts.year !== undefined) setYear(opts.year);
+  else drawMap();
+}
+
+// ---------- map ----------
+const canvas = $("#map");
+const ctx = canvas.getContext("2d");
+let terrainImg = null;
+let view = { scale: 1, ox: 0, oy: 0 };
+
+function buildTerrain() {
+  const t = S.world.terrain;
+  const dec = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+  const biome = dec(t.biome);
+  const elev = dec(t.elev);
+  const river = dec(t.river);
+  const off = document.createElement("canvas");
+  off.width = t.w;
+  off.height = t.h;
+  const g = off.getContext("2d");
+  const img = g.createImageData(t.w, t.h);
+  const COL = { 0: [176, 196, 190], 1: [233, 221, 182], 2: [186, 192, 146], 3: [214, 194, 146], 4: [170, 152, 124] };
+  for (let i = 0; i < t.w * t.h; i++) {
+    let [r, gg, b] = COL[biome[i]];
+    const e = elev[i];
+    const shade = biome[i] === 0 ? (e - 60) * 0.25 : (e - 140) * 0.18;
+    r += shade; gg += shade; b += shade;
+    if (river[i] && biome[i] !== 0) [r, gg, b] = [128, 160, 168];
+    // Coast line darkening.
+    if (biome[i] === 0) {
+      const x = i % t.w, y = (i / t.w) | 0;
+      const land = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+        const nx = x + dx, ny = y + dy;
+        return nx >= 0 && ny >= 0 && nx < t.w && ny < t.h && biome[ny * t.w + nx] !== 0;
+      });
+      if (land) [r, gg, b] = [140, 158, 150];
+    }
+    const grain = ((i * 2654435761) >>> 24) / 255 - 0.5;
+    img.data[i * 4] = r + grain * 8;
+    img.data[i * 4 + 1] = gg + grain * 8;
+    img.data[i * 4 + 2] = b + grain * 6;
+    img.data[i * 4 + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  terrainImg = off;
+}
+
+function resizeMap() {
+  const r = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, r.width * dpr);
+  canvas.height = Math.max(1, r.height * dpr);
+  drawMap();
+}
+
+function drawMap() {
+  if (!S.world || !terrainImg) return;
+  const t = S.world.terrain;
+  const size = t.w * t.cell;
+  const W = canvas.width, H = canvas.height;
+  const scale = Math.min(W, H) / size;
+  view = { scale, ox: (W - size * scale) / 2, oy: (H - size * scale) / 2 };
+  const P = (x, y) => [view.ox + x * scale, view.oy + y * scale];
+  ctx.fillStyle = "#e9dfc4";
+  ctx.fillRect(0, 0, W, H);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(terrainImg, view.ox, view.oy, size * scale, size * scale);
+  const dpr = window.devicePixelRatio || 1;
+  const year = S.year;
+  const ss = S.world.settlements;
+  // Routes.
+  ctx.lineWidth = 1.2 * dpr;
+  for (const [a, b, sea] of S.world.routes) {
+    ctx.strokeStyle = sea ? "rgba(60,90,110,0.45)" : "rgba(110,80,50,0.45)";
+    ctx.setLineDash(sea ? [2 * dpr, 4 * dpr] : [5 * dpr, 3 * dpr]);
+    ctx.beginPath();
+    ctx.moveTo(...P(ss[a].x, ss[a].y));
+    ctx.lineTo(...P(ss[b].x, ss[b].y));
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // Life path / story path.
+  if (S.path.length > 1) {
+    ctx.strokeStyle = "rgba(140,47,28,0.8)";
+    ctx.lineWidth = 2.5 * dpr;
+    ctx.beginPath();
+    S.path.forEach((sid, i) => (i ? ctx.lineTo(...P(ss[sid].x, ss[sid].y)) : ctx.moveTo(...P(ss[sid].x, ss[sid].y))));
+    ctx.stroke();
+  }
+  // Sites standing this year.
+  ctx.font = `${11 * dpr}px Georgia, serif`;
+  ctx.textAlign = "center";
+  const siteCount = new Map();
+  for (const s of S.world.sites) {
+    if (s.founded > year) continue;
+    const ruined = s.ruined !== null && s.ruined <= year;
+    const glyph = s.kind === "castle" ? (ruined ? "⌂" : "♜") : s.kind === "abbey" ? "✠" : s.kind === "battlefield" ? "⚔" : null;
+    if (!glyph) continue;
+    const k = siteCount.get(s.s) ?? 0;
+    siteCount.set(s.s, k + 1);
+    const [x, y] = P(ss[s.s].x, ss[s.s].y);
+    ctx.fillStyle = ruined ? "rgba(90,70,50,0.5)" : "rgba(60,40,25,0.85)";
+    ctx.fillText(glyph, x + (k - 0.5) * 12 * dpr, y - 12 * dpr);
+  }
+  // Settlements (labels skip if they would overlap an earlier one).
+  const labelBoxes = [];
+  const order = ss.slice().sort((a, b) => popAt(b, year) - popAt(a, year));
+  for (const s of order) {
+    const [x, y] = P(s.x, s.y);
+    const pop = popAt(s, year);
+    const sizeK = Math.max(0.45, Math.min(1.3, (size * scale) / dpr / 560)); // smaller dots on small maps
+    const r = (2.5 + Math.sqrt(pop) / 14) * dpr * sizeK;
+    const ri = realmIndex(realmAt(s.id, year));
+    ctx.beginPath();
+    ctx.arc(x, y, r + 2.5 * dpr, 0, Math.PI * 2);
+    ctx.fillStyle = REALM_INKS[ri % REALM_INKS.length] + "55";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = REALM_INKS[ri % REALM_INKS.length];
+    ctx.fill();
+    const isSeat = S.world.realms.some((rl) => rl.seat === s.id);
+    if (isSeat) {
+      ctx.strokeStyle = "#2b2118";
+      ctx.lineWidth = 1.5 * dpr;
+      ctx.stroke();
+    }
+    if (S.highlight.includes(s.id)) {
+      ctx.beginPath();
+      ctx.arc(x, y, r + 7 * dpr, 0, Math.PI * 2);
+      ctx.strokeStyle = "#8c2f1c";
+      ctx.lineWidth = 2.5 * dpr;
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#2b2118";
+    ctx.font = `${(isSeat ? 13 : 11) * dpr}px Georgia, serif`;
+    const tw = ctx.measureText(s.name).width;
+    const box = [x - tw / 2 - 2, y + r + 2 * dpr, x + tw / 2 + 2, y + r + 14 * dpr];
+    const hit = labelBoxes.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
+    if (!hit || S.highlight.includes(s.id)) {
+      labelBoxes.push(box);
+      ctx.fillText(s.name, x, y + r + 12 * dpr);
+    }
+  }
+}
+
+function nearestSettlement(ev) {
+  const r = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const mx = (ev.clientX - r.left) * dpr, my = (ev.clientY - r.top) * dpr;
+  let best = null, bd = 18 * dpr;
+  for (const s of S.world.settlements) {
+    const x = view.ox + s.x * view.scale, y = view.oy + s.y * view.scale;
+    const d = Math.hypot(x - mx, y - my);
+    if (d < bd) [best, bd] = [s, d];
+  }
+  return best;
+}
+canvas.addEventListener("click", (ev) => {
+  const s = nearestSettlement(ev);
+  if (s) location.hash = `#/place/${s.id}`;
+});
+canvas.addEventListener("mousemove", (ev) => {
+  const tip = $("#maptip");
+  const s = S.world && nearestSettlement(ev);
+  if (!s) return (tip.style.display = "none");
+  const lord = holderAt(S.world.lordships[s.id].holders, S.year);
+  const realm = S.world.realms.find((r) => r.id === realmAt(s.id, S.year));
+  tip.innerHTML = `<b>${esc(s.name)}</b> · ~${popAt(s, S.year)} souls<br>${realm ? esc(realm.name) : ""}${lord !== null ? `<br>Lord: ${esc(figName(lord))}` : ""}`;
+  const r = canvas.getBoundingClientRect();
+  tip.style.left = Math.min(r.width - 200, ev.clientX - r.left + 14) + "px";
+  tip.style.top = ev.clientY - r.top + 10 + "px";
+  tip.style.display = "block";
+});
+canvas.addEventListener("mouseleave", () => ($("#maptip").style.display = "none"));
+
+// ---------- timeline ----------
+const yearInput = $("#year");
+function setYear(y) {
+  S.year = Math.max(S.world.meta.startYear, Math.min(S.world.meta.endYear, y));
+  yearInput.value = S.year;
+  $("#yearlabel").textContent = `Anno ${S.year}`;
+  const key = S.world.realms
+    .map((r, i) => {
+      const owned = S.world.lordships.some((l) => realmAt(l.id, S.year) === r.id);
+      if (!owned) return "";
+      const k = holderAt(r.holders, S.year);
+      return `<span class="sw" style="background:${REALM_INKS[i % REALM_INKS.length]}"></span>${esc(r.name.replace("Kingdom of ", ""))}${k !== null ? ` <span class="muted">(${esc(figName(k))})</span>` : ""}`;
+    })
+    .join("");
+  $("#realmkey").innerHTML = key;
+  drawMap();
+}
+yearInput.addEventListener("input", () => setYear(Number(yearInput.value)));
+function drawDensity() {
+  const c = $("#density");
+  const dpr = window.devicePixelRatio || 1;
+  const r = c.getBoundingClientRect();
+  c.width = r.width * dpr;
+  c.height = r.height * dpr;
+  const g = c.getContext("2d");
+  const d = S.world.density;
+  const max = Math.max(1, ...d);
+  const w = c.width / d.length;
+  g.fillStyle = "rgba(140,47,28,0.55)";
+  d.forEach((v, i) => {
+    const h = (v / max) * (c.height - 2);
+    g.fillRect(i * w + 1, c.height - h, Math.max(1, w - 2), h);
+  });
+}
+
+// ---------- pages ----------
+async function pageHome() {
+  const stories = await load("stories.json");
+  const legends = await load("legends.json");
+  const m = S.world.meta;
+  setView({ highlight: [], year: S.year || m.endYear });
+  const great = S.world.houses
+    .map((h) => ({ h, n: h.heads.length }))
+    .filter((x) => x.n >= 3)
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 16);
+  const arches = [...new Set(stories.map((s) => s.arch))];
+  content.innerHTML = `
+    <h1>The Chronicle of a Lost Realm</h1>
+    <div class="meta">${m.startYear}–${m.endYear} · ${m.counts.figures.toLocaleString()} recorded lives · ${m.counts.events.toLocaleString()} events · ${m.counts.legends} legends</div>
+    <div class="intro">
+      <p>You are an archaeologist. Before you lie the records of a land that is no more: its houses and lords, its wars and feuds, its saints and ghosts.
+      The chronicles do not always tell the truth. Where you see <span class="secret">hidden</span>, dig, and the truth will be revealed.</p>
+      <p>Drag the timeline under the map to watch the kingdoms change. Click any town on the map.</p>
+    </div>
+    <h2>Chronicles</h2>
+    <div class="filters" id="archf"><button class="on" data-a="">All</button>${arches.map((a) => `<button data-a="${a}">${ARCH[a] ?? a}</button>`).join("")}</div>
+    <div class="cards" id="storycards"></div>
+    <h2>Legends</h2>
+    <div class="cards">${legends
+      .slice()
+      .sort((a, b) => b.versions.length - a.versions.length)
+      .slice(0, 9)
+      .map((l) => `<a class="card" href="#/legend/${l.id}"><span class="t">${markup(l.subject).replace(/<[^>]+>/g, "")}</span><span class="s"><span class="badge">${l.kind.replace("_", " ")}</span> ${esc(S.world.settlements[l.place].name)}, c. ${l.versions[0][0]}</span></a>`)
+      .join("")}</div>
+    <p><a href="#/legends">All ${legends.length} legends →</a></p>
+    <h2>Great houses</h2>
+    <div class="cols">${great.map(({ h, n }) => `<div>${houseLink(h.id)} <span class="muted">${n} heads, ${h.founded}–${h.ext ?? ""}</span></div>`).join("")}</div>
+    <h2>Kingdoms</h2>
+    ${S.world.realms.map((r) => `<div>${esc(r.name)}: <span class="muted">${r.holders.length} rulers</span> — ${r.holders.slice(-3).map(([f, y]) => `${figLink(f)} (${y})`).join(", ")}</div>`).join("")}
+  `;
+  const renderCards = (a) => {
+    $("#storycards").innerHTML = stories
+      .filter((s) => !a || s.arch === a)
+      .slice(0, 24)
+      .map((s) => `<a class="card" href="#/story/${s.id}"><span class="t">${esc(s.title)}</span><span class="s"><span class="badge">${ARCH[s.arch] ?? s.arch}</span> ${s.from}–${s.to}</span></a>`)
+      .join("");
+  };
+  renderCards("");
+  $("#archf").addEventListener("click", (e) => {
+    if (e.target.tagName !== "BUTTON") return;
+    document.querySelectorAll("#archf button").forEach((b) => b.classList.toggle("on", b === e.target));
+    renderCards(e.target.dataset.a);
+  });
+}
+
+async function pageStory(id) {
+  const stories = await load("stories.json");
+  const s = stories.find((x) => x.id === id);
+  if (!s) return notFound();
+  setView({ highlight: s.places, year: s.from });
+  content.innerHTML = `
+    <h1>${esc(s.title)}</h1>
+    <div class="meta"><span class="badge">${ARCH[s.arch] ?? s.arch}</span> ${s.from}–${s.to}</div>
+    ${prose(s.text)}
+    <h2>People</h2>
+    <div class="cols">${s.people.map((p) => `<div>${figLink(p)} <span class="muted">${lifespan(p)}</span></div>`).join("")}</div>
+    <h2>The record, event by event</h2>
+    <ul class="timeline" id="evlist"><li class="loading">…</li></ul>`;
+  const evs = await events(s.events);
+  $("#evlist").innerHTML = evs.map((e) => `<li class="notable"><span class="y">${e.y}</span><a href="#/event/${e.id}" class="muted">§</a> ${markup(e.text)}</li>`).join("");
+}
+
+async function pageFigure(id) {
+  const f = await figure(id);
+  if (!f) return notFound();
+  const r = S.index[id];
+  const evs = await events(f.events);
+  const places = [];
+  for (const e of evs) if (e.place !== null && places[places.length - 1] !== e.place) places.push(e.place);
+  setView({ highlight: [...new Set(places)], path: places, year: r[2] });
+  const house = S.world.houses[r[1]];
+  const fam = (label, ids) => (ids.length ? `<dt>${label}</dt><dd>${ids.map((c) => `${figLink(c)} <span class="muted">${lifespan(c)}</span>`).join(", ")}</dd>` : "");
+  const traits = TRAITS.map(([k, lo, hi], i) => {
+    const v = f.traits[i] * TRAIT_SIGN[i];
+    return `<span>${lo}</span><span class="bar"><i style="left:calc(${(v + 100) / 2}% - 2px)"></i></span><span class="r">${hi}</span>`;
+  }).join("");
+  content.innerHTML = `
+    <h1>${esc(figName(id))}</h1>
+    <div class="meta">${lifespan(id)}${f.style ? ` · ${esc(f.style)}` : ""} · ${houseLink(r[1])}${house.parent !== null ? ` (branch of ${houseLink(house.parent)})` : ""}</div>
+    <dl class="facts">
+      ${f.father !== null ? fam("Father", [f.father]) : ""}${f.mother !== null ? fam("Mother", [f.mother]) : ""}
+      ${f.bioFather !== null ? `<dt>True father</dt><dd><span class="secret${S.dig ? " revealed" : ""}">${figLink(f.bioFather)}</span></dd>` : ""}
+      ${fam(f.spouses.length > 1 ? "Spouses" : "Spouse", f.spouses)}
+      ${fam("Children", f.children)}
+      <dt>Born at</dt><dd>${placeLink(f.place)}</dd>
+      ${f.burial !== null ? `<dt>Buried</dt><dd>${siteLink(f.burial)}</dd>` : ""}
+    </dl>
+    <div class="traits">${traits}</div>
+    <h2>Life</h2>
+    ${prose(f.bio)}
+    <h2>Every recorded event</h2>
+    <ul class="timeline">${evs
+      .map((e) => `<li class="${["birth", "marriage", "death"].includes(e.type) ? "" : "notable"}"><span class="y">${e.y}</span><a href="#/event/${e.id}" class="muted">§</a> ${markup(e.text)}</li>`)
+      .join("")}</ul>`;
+}
+
+async function pageHouse(id) {
+  const h = S.world.houses[id];
+  if (!h) return notFound();
+  const members = [];
+  S.index.forEach((r, fid) => r[1] === id && members.push(fid));
+  const seats = new Set();
+  for (const l of S.world.lordships) for (const [f] of l.holders) if (S.index[f][1] === id) seats.add(l.seat);
+  setView({ highlight: [...seats], year: h.founded });
+  const branches = S.world.houses.filter((x) => x.parent === id);
+  const chapels = S.world.sites.filter((s) => s.house === id);
+  const titles = [];
+  for (const t of [...S.world.lordships, ...S.world.realms]) for (const [f, y] of t.holders) if (S.index[f][1] === id) titles.push([y, f, t.name]);
+  titles.sort((a, b) => a[0] - b[0]);
+  content.innerHTML = `
+    <h1>House ${esc(h.name)}</h1>
+    <div class="meta">${{ founder: "An old house", upstart: "A family risen from the common folk", commoner: "A family of common origin", cadet: "A cadet branch" }[h.origin] ?? h.origin} · founded ${h.founded} by ${figLink(h.founder)}${h.ext ? ` · died out ${h.ext}` : ""}</div>
+    ${h.parent !== null ? `<p>A branch of ${houseLink(h.parent)}.</p>` : ""}
+    ${branches.length ? `<p>Branches: ${branches.map((b) => houseLink(b.id)).join(", ")}</p>` : ""}
+    <h2>Heads of the house</h2>
+    <ul class="timeline">${h.heads.map(([f, y]) => `<li class="notable"><span class="y">${y}</span>${figLink(f)} <span class="muted">${lifespan(f)}</span></li>`).join("") || "<li class='muted'>No recorded heads.</li>"}</ul>
+    ${titles.length ? `<h2>Titles held</h2><ul class="timeline">${titles.map(([y, f, n]) => `<li><span class="y">${y}</span>${esc(n)}: ${figLink(f)}</li>`).join("")}</ul>` : ""}
+    ${chapels.length ? `<h2>Places</h2>${chapels.map((s) => `<div>${siteLink(s.id)} <span class="muted">${s.burials.length} burials</span></div>`).join("")}` : ""}
+    <h2>Members (${members.length})</h2>
+    <div class="cols">${members.map((m) => `<div>${figLink(m)} <span class="muted">${lifespan(m)}</span></div>`).join("")}</div>`;
+}
+
+function sparkline(values, w = 220, h = 36) {
+  const max = Math.max(1, ...values);
+  const pts = values.map((v, i) => `${(i / Math.max(1, values.length - 1)) * w},${h - (v / max) * (h - 4) - 2}`).join(" ");
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts}" fill="none" stroke="#8c2f1c" stroke-width="2"/></svg>`;
+}
+
+async function pagePlace(id) {
+  const s = S.world.settlements[id];
+  if (!s) return notFound();
+  setView({ highlight: [id] });
+  const l = S.world.lordships[id];
+  const sites = S.world.sites.filter((x) => x.s === id);
+  const pf = await load(`place/${id}.json`);
+  const evs = await events(pf.events.slice(-120));
+  content.innerHTML = `
+    <h1>${esc(s.name)}</h1>
+    <div class="meta">${esc(l.name)} · land for ~${s.cap} souls</div>
+    <p>Population by decade ${sparkline(s.pop)} <span class="muted">${s.pop[0]} → ${s.pop[s.pop.length - 1]}</span></p>
+    <h2>Allegiance</h2>
+    <ul class="timeline">${l.lieges.map(([r, y]) => `<li><span class="y">${y}</span>${esc(S.world.realms.find((x) => x.id === r).name)}</li>`).join("")}</ul>
+    <h2>Lords</h2>
+    <ul class="timeline">${l.holders.map(([f, y, how]) => `<li class="${how === "inheritance" ? "" : "notable"}"><span class="y">${y}</span>${figLink(f)} <span class="muted">${how.replace("_", " ")}</span></li>`).join("")}</ul>
+    ${sites.length ? `<h2>Places of note</h2>${sites.map((x) => `<div>${siteLink(x.id)} <span class="muted">${x.kind}, ${x.founded}${x.ruined ? `, ruined ${x.ruined}` : ""}</span></div>`).join("")}` : ""}
+    <h2>Chronicle of ${esc(s.name)}</h2>
+    <p class="muted">${pf.events.length} notable events${pf.events.length > 120 ? " (the last 120 shown)" : ""}.</p>
+    <ul class="timeline">${evs.map((e) => `<li class="notable"><span class="y">${e.y}</span><a href="#/event/${e.id}" class="muted">§</a> ${markup(e.text)}</li>`).join("")}</ul>`;
+}
+
+function pageSite(id) {
+  const s = S.world.sites[id];
+  if (!s) return notFound();
+  setView({ highlight: [s.s], year: s.founded });
+  const kind = { chapel: "A family chapel", abbey: "An abbey", castle: "A castle", battlefield: "A battlefield" }[s.kind];
+  content.innerHTML = `
+    <h1>${esc(s.name)}</h1>
+    <div class="meta">${kind} at ${placeLink(s.s)} · ${s.founder !== null ? `founded ${s.founded} by ${figLink(s.founder)}` : `since ${s.founded}`}${s.ruined ? ` · ruined ${s.ruined}` : ""}</div>
+    ${s.house !== null ? `<p>Belongs to ${houseLink(s.house)}.</p>` : ""}
+    <h2>${s.kind === "battlefield" ? "The fallen" : "Tombs"} (${s.burials.length})</h2>
+    ${s.burials.length ? `<ul class="timeline">${s.burials.map(([f, y]) => `<li><span class="y">${y}</span>${figLink(f)} <span class="muted">${lifespan(f)}</span></li>`).join("")}</ul>` : "<p class='muted'>No one is known to lie here.</p>"}`;
+}
+
+async function pageLegend(id) {
+  const legends = await load("legends.json");
+  const l = legends.find((x) => x.id === id);
+  if (!l) return notFound();
+  setView({ highlight: [l.place], year: l.versions[0][0] });
+  content.innerHTML = `
+    <h1>The legend of ${markup(l.subject)}</h1>
+    <div class="meta"><span class="badge">${l.kind.replace("_", " ")}</span> told at ${placeLink(l.place)}</div>
+    <h2>As it was told</h2>
+    <ul class="versions timeline">${l.versions
+      .map(([y, text, truth]) => `<li class="notable"><span class="y">c. ${y}</span>“${esc(text)}” <span class="secret${S.dig ? " revealed" : ""}"><span class="badge ${truth}">${truth}</span></span></li>`)
+      .join("")}</ul>
+    <h2>What the record shows</h2>
+    <div class="secret${S.dig ? " revealed" : ""}" style="display:block;padding:6px 10px">${l.record.map((r) => `<div>${markup(r)}</div>`).join("")}</div>`;
+}
+
+async function pageLegends() {
+  const legends = await load("legends.json");
+  setView({ highlight: [] });
+  content.innerHTML = `<h1>Legends</h1><div class="meta">${legends.length} tales told across the land</div>
+    <div class="cards">${legends.map((l) => `<a class="card" href="#/legend/${l.id}"><span class="t">${markup(l.subject).replace(/<[^>]+>/g, "")}</span><span class="s"><span class="badge">${l.kind.replace("_", " ")}</span> ${esc(S.world.settlements[l.place].name)}, c. ${l.versions[0][0]} · ${l.versions.length} tellings</span></a>`).join("")}</div>`;
+}
+
+async function pageEvent(id) {
+  const e = await event(id);
+  if (!e) return notFound();
+  setView({ highlight: e.place !== null ? [e.place] : [], year: e.y });
+  const why = async (ids, depth) => {
+    if (!ids.length || depth > 7) return "";
+    const evs = await events(ids);
+    const parts = [];
+    for (const c of evs) parts.push(`<div class="why"><span class="y muted">${c.y}</span> <a href="#/event/${c.id}" class="muted">§</a> ${markup(c.text)}${await why(c.causes, depth + 1)}</div>`);
+    return parts.join("");
+  };
+  const cons = await events(e.cons.slice(0, 40));
+  content.innerHTML = `
+    <h1>${MONTHS[e.m]} ${e.y}</h1>
+    <div class="meta">${e.type}${e.place !== null ? ` at ${placeLink(e.place)}` : ""}</div>
+    <p class="lead">${markup(e.text)}</p>
+    <h2>Why did this happen?</h2>
+    ${e.causes.length ? await why(e.causes, 0) : "<p class='muted'>The record names no cause.</p>"}
+    <h2>What followed</h2>
+    ${cons.length ? `<ul class="timeline">${cons.map((c) => `<li class="notable"><span class="y">${c.y}</span><a href="#/event/${c.id}" class="muted">§</a> ${markup(c.text)}</li>`).join("")}</ul>` : "<p class='muted'>Nothing the record links to it.</p>"}
+    ${e.people.length ? `<h2>People</h2><div class="cols">${e.people.map((p) => `<div>${figLink(p)} <span class="muted">${lifespan(p)}</span></div>`).join("")}</div>` : ""}`;
+}
+
+function pageSearch(q) {
+  const needle = q.trim().toLowerCase();
+  setView({ highlight: [] });
+  if (!needle) return pageHome();
+  const people = [];
+  S.index.forEach((r, id) => {
+    const name = `${r[0]} ${S.world.houses[r[1]].name}`.toLowerCase();
+    if (name.includes(needle)) people.push(id);
+  });
+  // Rank: lords, people in stories, legends first.
+  people.sort((a, b) => (S.index[b][5] & 7) - (S.index[a][5] & 7) || a - b);
+  const houses = S.world.houses.filter((h) => h.name.toLowerCase().includes(needle) && h.heads.length > 0);
+  const places = S.world.settlements.filter((s) => s.name.toLowerCase().includes(needle));
+  content.innerHTML = `<h1>“${esc(q)}”</h1>
+    ${places.length ? `<h2>Places</h2>${places.map((s) => `<div>${placeLink(s.id)}</div>`).join("")}` : ""}
+    ${houses.length ? `<h2>Houses</h2><div class="cols">${houses.slice(0, 40).map((h) => `<div>${houseLink(h.id)} <span class="muted">${h.founded}–${h.ext ?? ""}</span></div>`).join("")}</div>` : ""}
+    <h2>People (${people.length})</h2>
+    <div class="cols">${people.slice(0, 200).map((p) => `<div>${figLink(p)} <span class="muted">${lifespan(p)}</span></div>`).join("")}</div>`;
+}
+
+function notFound() {
+  content.innerHTML = `<h1>Lost to time</h1><p>No record survives here. <a href="#/">Return to the chronicle.</a></p>`;
+}
+
+// ---------- secrets ----------
+content.addEventListener("click", (ev) => {
+  const s = ev.target.closest(".secret");
+  if (s && !s.classList.contains("revealed")) {
+    ev.preventDefault();
+    s.classList.add("revealed");
+  }
+});
+$("#digall").addEventListener("change", (e) => {
+  S.dig = e.target.checked;
+  document.querySelectorAll(".secret").forEach((s) => s.classList.toggle("revealed", S.dig));
+});
+
+// ---------- router ----------
+async function route() {
+  const hash = location.hash.replace(/^#\/?/, "");
+  const [page, arg] = hash.split("/");
+  content.scrollTop = 0;
+  try {
+    if (!page) await pageHome();
+    else if (page === "story") await pageStory(Number(arg));
+    else if (page === "figure") await pageFigure(Number(arg));
+    else if (page === "house") await pageHouse(Number(arg));
+    else if (page === "place") await pagePlace(Number(arg));
+    else if (page === "site") pageSite(Number(arg));
+    else if (page === "legend") await pageLegend(Number(arg));
+    else if (page === "legends") await pageLegends();
+    else if (page === "event") await pageEvent(Number(arg));
+    else if (page === "search") pageSearch(decodeURIComponent(arg ?? ""));
+    else notFound();
+  } catch (err) {
+    console.error(err);
+    content.innerHTML = `<h1>The page crumbles</h1><p class="muted">${esc(err.message)}</p>`;
+  }
+}
+window.addEventListener("hashchange", route);
+$("#search").addEventListener("submit", (e) => {
+  e.preventDefault();
+  location.hash = `#/search/${encodeURIComponent($("#q").value)}`;
+});
+$("#random").addEventListener("click", () => {
+  // A random life worth reading: someone in a story, a legend, or a lord.
+  const pool = [];
+  S.index.forEach((r, id) => r[5] & 7 && pool.push(id));
+  location.hash = `#/figure/${pool[Math.floor(Math.random() * pool.length)]}`;
+});
+
+// ---------- boot ----------
+(async () => {
+  const [world, index] = await Promise.all([load("world.json"), load("index.json")]);
+  S.world = world;
+  S.index = index;
+  $("#subtitle").textContent = `World ${world.meta.seed} · ${world.meta.startYear}–${world.meta.endYear}`;
+  yearInput.min = world.meta.startYear;
+  yearInput.max = world.meta.endYear;
+  S.year = world.meta.startYear;
+  buildTerrain();
+  resizeMap();
+  drawDensity();
+  setYear(world.meta.startYear);
+  window.addEventListener("resize", () => {
+    resizeMap();
+    drawDensity();
+  });
+  route();
+})();

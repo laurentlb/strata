@@ -10,6 +10,9 @@ export class Narrator {
   readonly consequences: Id[][];
   readonly deathEvent: (WorldEvent | null)[];
 
+  /** When true, names and places are emitted as {{f:ID|Name}} / {{s:ID|Name}} link markup (for the Atlas). */
+  links = false;
+
   constructor(readonly h: History) {
     this.byFigure = h.figures.map(() => []);
     this.consequences = h.events.map(() => []);
@@ -32,11 +35,19 @@ export class Narrator {
 
   name(id: Id): string {
     const f = this.h.figures[id];
-    return `${f.givenName} ${this.h.houses[f.houseId].name}`;
+    const text = `${f.givenName} ${this.h.houses[f.houseId].name}`;
+    return this.links ? `{{f:${id}|${text}}}` : text;
+  }
+
+  houseName(id: Id): string {
+    const text = this.h.houses[id].name;
+    return this.links ? `{{h:${id}|${text}}}` : text;
   }
 
   place(id: Id | null): string {
-    return id === null ? "an unknown place" : this.h.settlements[id].name;
+    if (id === null) return "an unknown place";
+    const text = this.h.settlements[id].name;
+    return this.links ? `{{s:${id}|${text}}}` : text;
   }
 
   /** "his brother Odo Vane" / "Odo Vane" */

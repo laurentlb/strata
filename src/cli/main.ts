@@ -1,3 +1,4 @@
+import { cmdAtlas } from "./atlas";
 import { parseArgs } from "./common";
 import { cmdCompare } from "./compare";
 import { cmdEval } from "./eval";
@@ -19,6 +20,7 @@ const USAGE = `strata <command> [options]
                       --random N [--adults] [--pick SEED] | --busiest N | --bio ID,ID]
            Read lives and events (no option: overview)
   stories  [RUN_DIR] [--top N] [--type ARCHETYPE]   Sifted stories told as prose
+  atlas    [--from RUN_DIR | --seed N --years Y ...] [--out DIR]   Build the static web Atlas
   sweep    --param KEY --values a,b,c | --variants "A:k=v,k=v;B:k=v"
            [--seeds N] [--metrics m1,m2]   Compare design variants
   (run/eval/sweep accept --set "section.key=value,..." to override tunables)
@@ -33,6 +35,7 @@ const commands: Record<string, (a: typeof args) => number> = {
   inspect: cmdInspect,
   sweep: cmdSweep,
   stories: cmdStories,
+  atlas: cmdAtlas,
 };
 if (!cmd || !commands[cmd]) {
   console.log(USAGE);
