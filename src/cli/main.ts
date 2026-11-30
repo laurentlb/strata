@@ -3,6 +3,7 @@ import { cmdCompare } from "./compare";
 import { cmdEval } from "./eval";
 import { cmdInspect } from "./inspect";
 import { cmdRun } from "./run";
+import { cmdStories } from "./stories";
 import { cmdSweep } from "./sweep";
 
 const USAGE = `strata <command> [options]
@@ -15,8 +16,9 @@ const USAGE = `strata <command> [options]
   compare  A B [--threshold PCT]
            Metric diff between two runs or evals
   inspect  [RUN_DIR] [--figure ID | --event ID | --year Y | --house ID |
-                      --random N [--adults] [--pick SEED] | --busiest N]
+                      --random N [--adults] [--pick SEED] | --busiest N | --bio ID,ID]
            Read lives and events (no option: overview)
+  stories  [RUN_DIR] [--top N] [--type ARCHETYPE]   Sifted stories told as prose
   sweep    --param KEY --values a,b,c | --variants "A:k=v,k=v;B:k=v"
            [--seeds N] [--metrics m1,m2]   Compare design variants
   (run/eval/sweep accept --set "section.key=value,..." to override tunables)
@@ -30,6 +32,7 @@ const commands: Record<string, (a: typeof args) => number> = {
   compare: cmdCompare,
   inspect: cmdInspect,
   sweep: cmdSweep,
+  stories: cmdStories,
 };
 if (!cmd || !commands[cmd]) {
   console.log(USAGE);

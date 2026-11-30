@@ -19,6 +19,7 @@ export interface War {
 
 const wars: WeakMap<World, War[]> = new WeakMap();
 const lostLands: WeakMap<World, Map<Id, Id>> = new WeakMap(); // lordship → realm that lost it
+const battleCount: WeakMap<World, Map<Id, number>> = new WeakMap(); // battles fought at each settlement
 
 function warsOf(w: World): War[] {
   let list = wars.get(w);
@@ -154,6 +155,11 @@ function monthOfWar(w: World, tick: Tick, war: War): void {
   const sd = Math.trunc((strength(w, war.defender) * 13) / 10) + rng.int(Math.max(1, strength(w, war.defender))); // defenders' advantage
   const attackerWon = sa > sd;
   const lord = holderOf(w, target);
+  const nth = (battleCount.get(w)?.get(seat) ?? 0) + 1;
+  if (!battleCount.get(w)) battleCount.set(w, new Map());
+  battleCount.get(w)!.set(seat, nth);
+  const ORD = ["", "", "Second ", "Third ", "Fourth ", "Fifth ", "Sixth ", "Seventh "];
+  const battleName = `${ORD[nth] ?? `${nth}th `}Battle of ${w.settlements[seat].name}`;
   const ev = w.addEvent({
     tick,
     type: "battle",
@@ -163,7 +169,7 @@ function monthOfWar(w: World, tick: Tick, war: War): void {
       ...def.map((id) => ({ kind: "figure" as const, id, role: "defender" })),
     ],
     causes: [war.eventId],
-    data: { name: `Battle of ${w.settlements[seat].name}`, victor: attackerWon ? w.titles[war.attacker].name : w.titles[war.defender].name },
+    data: { name: battleName, victor: attackerWon ? w.titles[war.attacker].name : w.titles[war.defender].name },
   });
   war.battles++;
   w.markDrama(tick, ...att, ...def);

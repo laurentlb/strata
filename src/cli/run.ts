@@ -6,6 +6,7 @@ import { checkHistory } from "../analysis/checks";
 import { computeStats, Stats } from "../analysis/stats";
 import { simulate } from "../core/sim";
 import { History } from "../core/types";
+import { storiesMarkdown } from "./stories";
 import { ROOT, configFromArgs, fmt, hashHistory, loadContent, sparkline, table, writeJson } from "./common";
 
 export function statsReport(h: History, stats: Stats, extra: Record<string, string> = {}): string {
@@ -42,6 +43,7 @@ export function cmdRun(args: Record<string, unknown>): number {
     "invariant violations": violations.length === 0 ? "none" : `${violations.length}`,
   });
   writeFileSync(join(out, "report.md"), report);
+  writeFileSync(join(out, "stories.md"), storiesMarkdown(h, 30));
   console.log(report);
   if (violations.length > 0) {
     console.log("## Invariant violations\n");

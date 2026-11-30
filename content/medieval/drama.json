@@ -18,8 +18,8 @@
   "executionPct": 60,
   "realmsPer10Settlements": 1,
   "warPpmPerYear": 45000,
-  "battlePpmPerMonth": 60000,
-  "battleDeathPctLoser": 22,
-  "battleDeathPctWinner": 6,
+  "battlePpmPerMonth": 25000,
+  "battleDeathPctLoser": 28,
+  "battleDeathPctWinner": 8,
   "conquestPct": 40
 }

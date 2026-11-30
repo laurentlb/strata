@@ -11,6 +11,7 @@
     "inspect": "tsx src/cli/main.ts inspect",
     "compare": "tsx src/cli/main.ts compare",
     "sweep": "tsx src/cli/main.ts sweep",
+    "stories": "tsx src/cli/main.ts stories",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm test && npm run eval"

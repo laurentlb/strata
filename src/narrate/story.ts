@@ -1,0 +1,154 @@
+// Tell a sifted story as prose: event sentences with time and causal connectors.
+
+import { Id, TICKS_PER_YEAR, WorldEvent } from "../core/types";
+import type { Story } from "../analysis/sift";
+import { Narrator } from "./biography";
+
+function cap(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+export function eventSentence(n: Narrator, e: WorldEvent): string | null {
+  const h = n.h;
+  const f = (role: string) => {
+    const p = e.participants.find((x) => x.role === role && x.kind === "figure");
+    return p ? p.id : null;
+  };
+  const N = (role: string) => {
+    const id = f(role);
+    return id === null ? "someone" : n.name(id);
+  };
+  const rel = (subjectRole: string, otherRole: string) => {
+    const a = f(subjectRole);
+    const b = f(otherRole);
+    if (a === null || b === null) return N(otherRole);
+    return n.rel(a, b);
+  };
+  const place = n.place(e.place);
+  switch (e.type) {
+    case "rivalry":
+      return `${N("instigator")} fell out with ${N("rival")} over ${e.data?.over}.`;
+    case "duel":
+      return `${N("winner")} ${e.data?.fatal ? "killed" : "defeated"} ${N("loser")} in a duel at ${place}.`;
+    case "murder":
+      return e.data?.secret
+        ? `${N("victim")} died at ${place}, of ${e.data?.method} — so it was said. [In truth, ${rel("victim", "murderer")} had murdered him, for ${e.data?.motive}.]`
+        : `${N("murderer")} murdered ${rel("murderer", "victim")} at ${place}, for ${e.data?.motive}.`;
+    case "plot":
+      return `${N("plotter")}'s plot against ${rel("plotter", "target")} was uncovered.`;
+    case "accusation":
+      return `${N("accuser")} accused ${N("accused")} of the death of ${rel("accuser", "victim")}.${e.data?.true ? "" : " [He was innocent.]"}`;
+    case "vengeance": {
+      const av = f("avenged") !== null ? ` for ${rel("avenger", "avenged")}` : "";
+      if (e.data?.outcome === "killed") return `${N("avenger")} took vengeance${av}, killing ${N("target")}.`;
+      if (e.data?.outcome === "attacker_died") return `${N("avenger")} sought vengeance${av} on ${N("target")}, and was killed in the attempt.`;
+      return `${N("avenger")} tried to take vengeance${av} on ${N("target")}, and failed.`;
+    }
+    case "feud":
+      return `It became a blood feud between the ${h.houses[e.participants[0].id].name} and the ${h.houses[e.participants[1].id].name}.`;
+    case "reconciliation":
+      return `Peace came at last when ${N("groom")} married ${N("bride")}.`;
+    case "execution":
+      return `${N("condemned")} was executed by order of ${N("judge")}.`;
+    case "usurpation":
+      return `On the death of ${N("predecessor")}, ${rel("predecessor", "usurper")} seized the ${e.data?.title}${f("rightful_heir") !== null ? `, setting aside the rightful heir, ${rel("predecessor", "rightful_heir")}` : ""}.`;
+    case "title":
+      return `${N("holder")} became ${String(e.data?.title).replace("Lordship of", "lord of").replace("Kingdom of", "ruler of")}.`;
+    case "succession":
+      return null;
+    case "war":
+      return `${N("aggressor")} of ${String(e.data?.attacker).replace("Kingdom of ", "")} declared war on ${String(e.data?.defender).replace("Kingdom of ", "")}, driven by ${e.data?.motive}.`;
+    case "battle": {
+      const dead = h.events.filter((x) => x.type === "death" && x.causes.includes(e.id)).map((x) => n.name(x.participants[0].id));
+      return `At the ${e.data?.name}, victory went to ${String(e.data?.victor).replace("Kingdom of ", "")}${dead.length ? `; among the fallen were ${dead.slice(0, 4).join(", ")}${dead.length > 4 ? ` and ${dead.length - 4} more` : ""}` : ""}.`;
+    }
+    case "conquest":
+      return `${String(e.data?.title).replace("Lordship of", "The lordship of")} passed to ${String(e.data?.to).replace("Kingdom of ", "")}${f("former_lord") !== null ? `; ${N("former_lord")} ${e.data?.fate === "dispossessed" ? "was dispossessed" : "submitted"}` : ""}.`;
+    case "peace":
+      return `Peace was made after ${e.data?.battles} battles.`;
+    case "rise":
+      return `${N("founder")}, a ${e.data?.kind} of ${place}, rose to prominence.`;
+    case "extinction":
+      return `With the death of ${N("last")}, the House of ${h.houses[e.participants[0].id].name} came to an end.`;
+    case "death": {
+      const d = e.participants[0].id;
+      const c = String(e.data?.cause);
+      if (["slain", "battle", "executed"].includes(c) || (c === "murdered" && !e.data?.apparent)) return null; // told by the killing event
+      if (c === "murdered") return null;
+      return `${n.name(d)} died at ${place}${c === "old_age" ? " in old age" : c === "plague" ? " of the plague" : ""}.`;
+    }
+    default:
+      return null;
+  }
+}
+
+function connector(prevTick: number | null, tick: number, n: Narrator): string {
+  if (prevTick === null) return `In ${n.year(tick)}, `;
+  const gap = Math.floor((tick - prevTick) / TICKS_PER_YEAR);
+  if (gap === 0) return n.year(tick) === n.year(prevTick) ? "That same year, " : `In ${n.year(tick)}, `;
+  if (gap === 1) return "The next year, ";
+  if (gap < 10) return `${cap(["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][gap])} years later, `;
+  return `In ${n.year(tick)}, `;
+}
+
+export function tellStory(n: Narrator, s: Story): string {
+  const lines: string[] = [`### ${s.title}`, `*${s.archetype.replace(/_/g, " ")} · score ${Math.round(s.score)}*`, ""];
+  let prev: number | null = null;
+  const sentences: string[] = [];
+  const seenTitles = new Set<string>();
+  // Compress repeated failed attempts by the same avenger on the same target.
+  const failedBefore = new Map<Id, number>(); // event id → number of prior failures merged into it
+  const skip = new Set<Id>();
+  const pending = new Map<string, Id[]>();
+  for (const id of s.eventIds) {
+    const e = n.h.events[id];
+    if (e.type !== "vengeance") continue;
+    const av = e.participants.find((p) => p.role === "avenger")?.id;
+    const tg = e.participants.find((p) => p.role === "target")?.id;
+    const key = `${av}:${tg}`;
+    if (e.data?.outcome === "failed") {
+      pending.set(key, [...(pending.get(key) ?? []), id]);
+    } else {
+      const fails = pending.get(key) ?? [];
+      for (const f of fails) skip.add(f);
+      if (fails.length) failedBefore.set(id, fails.length);
+      pending.delete(key);
+    }
+  }
+  for (const fails of pending.values()) if (fails.length > 1) {
+    // Only failures: keep the last, mention the count.
+    for (const f of fails.slice(0, -1)) skip.add(f);
+    failedBefore.set(fails[fails.length - 1], fails.length - 1);
+  }
+  const WORDS = ["", "one", "two", "three", "four", "five", "six"];
+  for (const id of s.eventIds) {
+    if (skip.has(id)) continue;
+    const e = n.h.events[id];
+    // In dynastic stories, only the first acquisition of each title is worth telling.
+    if (s.archetype === "rise_and_fall" && e.type === "title") {
+      const key = String(e.data?.title);
+      if (seenTitles.has(key)) continue;
+      seenTitles.add(key);
+    }
+    let sentence = eventSentence(n, e);
+    if (!sentence) continue;
+    const prior = failedBefore.get(id);
+    if (prior) {
+      const k = WORDS[prior] ?? String(prior);
+      sentence = e.data?.outcome === "failed"
+        ? sentence.replace(", and failed.", `, and failed again (after ${k} earlier attempt${prior > 1 ? "s" : ""}).`)
+        : `After ${k} failed attempt${prior > 1 ? "s" : ""}, ` + sentence;
+    }
+    // Lowercase only generic sentence openings; names keep their capital.
+    const generic = /^(It|At|Peace|The|With|Among|After) /.test(sentence);
+    sentences.push(connector(prev, e.tick, n) + (generic ? sentence.charAt(0).toLowerCase() + sentence.slice(1) : sentence));
+    prev = e.tick;
+  }
+  // Keep proper nouns capitalized after the connector (names start uppercase in templates).
+  lines.push(sentences.join(" "));
+  return lines.join("\n");
+}
+
+export function protagonistsLine(n: Narrator, ids: Id[]): string {
+  return ids.map((id) => n.name(id)).join(", ");
+}
