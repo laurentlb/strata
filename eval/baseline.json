@@ -1,6 +1,6 @@
 {
- "commit": "81e49f6",
- "date": "2026-11-30T02:54:41.173Z",
+ "commit": "519f0c2",
+ "date": "2026-11-30T02:59:41.887Z",
  "config": {
   "years": 200,
   "seeds": [
@@ -193,14 +193,19 @@
    "max": 113
   },
   "events.foundation": {
-   "mean": 171.125,
-   "min": 161,
-   "max": 197
+   "mean": 169.375,
+   "min": 158,
+   "max": 192
   },
   "events.friendship": {
    "mean": 3909.375,
    "min": 3663,
    "max": 4070
+  },
+  "events.legend": {
+   "mean": 34.25,
+   "min": 18,
+   "max": 53
   },
   "events.marriage": {
    "mean": 3564.25,
@@ -248,9 +253,9 @@
    "max": 913
   },
   "events.ruin": {
-   "mean": 1.25,
+   "mean": 2.25,
    "min": 0,
-   "max": 2
+   "max": 4
   },
   "events.succession": {
    "mean": 1360.625,
@@ -263,9 +268,9 @@
    "max": 253
   },
   "events.total": {
-   "mean": 35183.75,
-   "min": 33614,
-   "max": 36748
+   "mean": 35217.25,
+   "min": 33661,
+   "max": 36787
   },
   "events.usurpation": {
    "mean": 10.25,
@@ -382,6 +387,51 @@
    "min": 445,
    "max": 489
   },
+  "legends.curse": {
+   "mean": 1.125,
+   "min": 0,
+   "max": 3
+  },
+  "legends.driftedPct": {
+   "mean": 80.83527215438082,
+   "min": 69.23076923076923,
+   "max": 91.42857142857143
+  },
+  "legends.falseNowPct": {
+   "mean": 93.5031171554105,
+   "min": 83.33333333333333,
+   "max": 97.5609756097561
+  },
+  "legends.ghost": {
+   "mean": 8.75,
+   "min": 4,
+   "max": 14
+  },
+  "legends.haunted_field": {
+   "mean": 6.25,
+   "min": 0,
+   "max": 13
+  },
+  "legends.hero": {
+   "mean": 9.5,
+   "min": 4,
+   "max": 20
+  },
+  "legends.meanVersions": {
+   "mean": 3.3581064600073542,
+   "min": 3.088235294117647,
+   "max": 3.5555555555555554
+  },
+  "legends.saint": {
+   "mean": 8.625,
+   "min": 5,
+   "max": 11
+  },
+  "legends.total": {
+   "mean": 34.25,
+   "min": 18,
+   "max": 53
+  },
   "lineage.maxGenerations": {
    "mean": 10.75,
    "min": 10,
@@ -478,19 +528,19 @@
    "max": 643
   },
   "perf.simMs": {
-   "mean": 2133.7402,
-   "min": 1991.043599999999,
-   "max": 2260.4675000000007
+   "mean": 2230.3177625,
+   "min": 2097.536,
+   "max": 2503.3993999999993
   },
   "record.causedEventsPct": {
-   "mean": 14.342623994244255,
-   "min": 13.580246913580247,
-   "max": 14.761142721669037
+   "mean": 14.428894210170057,
+   "min": 13.671819999436794,
+   "max": 14.804063860667634
   },
   "record.eventsPerAdult": {
-   "mean": 7.689190843658635,
-   "min": 7.577892781316348,
-   "max": 7.7960599677859
+   "mean": 7.692572348150145,
+   "min": 7.583067940552017,
+   "max": 7.799281377772271
   },
   "sites.abbey": {
    "mean": 0.875,
@@ -503,29 +553,29 @@
    "max": 14
   },
   "sites.burials": {
-   "mean": 1226.5,
-   "min": 992,
-   "max": 1405
+   "mean": 1225.875,
+   "min": 898,
+   "max": 1522
   },
   "sites.castle": {
-   "mean": 29.875,
-   "min": 28,
+   "mean": 29.125,
+   "min": 26,
    "max": 31
   },
   "sites.chapel": {
-   "mean": 130.875,
-   "min": 116,
-   "max": 155
+   "mean": 129.875,
+   "min": 120,
+   "max": 151
   },
   "sites.lordsWithKnownTombPct": {
-   "mean": 24.73149903439495,
-   "min": 14.772727272727273,
-   "max": 30.96446700507614
+   "mean": 23.921475397991568,
+   "min": 12.5,
+   "max": 31.472081218274113
   },
   "sites.ruined": {
-   "mean": 1.25,
+   "mean": 2.25,
    "min": 0,
-   "max": 2
+   "max": 4
   },
   "social.affairs": {
    "mean": 296.375,
@@ -558,14 +608,14 @@
    "max": 22.648990211869656
   },
   "story.adultsInDramaPct": {
-   "mean": 60.23795736762129,
-   "min": 58.833790181908796,
+   "mean": 60.24751920758553,
+   "min": 58.85870919511587,
    "max": 61.10766943377524
   },
   "story.eventsDepth4plus": {
-   "mean": 461.625,
-   "min": 387,
-   "max": 559
+   "mean": 465.25,
+   "min": 388,
+   "max": 565
   },
   "story.generationalChains": {
    "mean": 89.5,
@@ -801,5 +851,5 @@
  },
  "violations": [],
  "deterministic": true,
- "totalSimMs": 17069.9216
+ "totalSimMs": 17842.5421
 }
