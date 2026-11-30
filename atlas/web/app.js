@@ -1040,7 +1040,7 @@ function timeChart(title, years, series, { kind = "line", unit = "", note = "" }
   let g = "";
   for (let k = 0; k <= 4; k++) {
     const v = (max / 4) * k;
-    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="gridl"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="axis">${fmtN(Math.round(v))}</text>`;
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="gridl"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="axis">${max <= 5 ? v.toFixed(2) : fmtN(Math.round(v))}</text>`;
   }
   const step = Math.max(1, Math.ceil(n / 7));
   for (let i = 0; i < n; i += step) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" class="axis">${years[i]}</text>`;
