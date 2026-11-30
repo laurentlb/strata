@@ -545,3 +545,59 @@ any other murder (the family tie is now named: "fell upon his own father").
 Lesson 22: **reading twenty generated stories end to end finds more than
 any metric** — every bug above was grammatical or referential, invisible to
 the eval.
+
+## E15 - Villages, knowledge and goals (2026-11-30)
+
+Prompted by a comparison with Diol (its settlements are founded, annexed and
+abandoned; its people track what they know of each other).
+
+**Villages.** Towns stay fixed (a dozen systems hang on them), so villages
+are a lighter entity hanging off each town. When a town presses on its land,
+a younger son or a yeoman leads 30-70 settlers out to clear new ground 3-7
+cells away and often names the place after himself (*Hakonseter*,
+*Walterthorpe*, *Mas de Miquel*, *Treowain*). Villages grow, pay a quarter
+rent to the town's lord, and take the first blows: plague and famine (worse
+on poor land), burning in battles, bad harvests on thin soil, villagers
+drifting back to the town when land is freed there, and greedy lords with
+wool to sell turning them over to sheep. An established village that falls
+to a tenth of what its land can feed after such a blow is deserted; a ruin
+may be resettled decades later. Per dev world: ~86 villages founded, ~29%
+deserted at the end. Each village has an Atlas page with "what a dig would
+find" (post-holes, ash layers, plague graves, house platforms under
+pasture), and the map shows villages and ruins at the timeline's year.
+
+**Tuning notes.** First pass: 62% deserted by famine (tiny villages die at
+the first blow). Second: 9% (villages recover too fast). The working rule:
+desert only *established* villages (15+ years) that fall below 10% of their
+capacity after a blow, plus poor-soil failures. Village rents first made
+lords 83% richer — and richer lords won more rebellions, which meant more
+kingdoms and more wars; rents were cut to a quarter.
+
+**Knowledge.** Every secret now records who learned it, when and how ("saw
+it with their own eyes", "heard it from Nest", "was told by his father on
+the deathbed"). Tales grow in the telling: a gossip may blame a man he hates,
+a rival, or the head of a house at feud with the victim's, and the hearer
+believes it; rumours spread on. Kin of a murdered man who learn the truth —
+or believe a lie — swear vengeance. The dying may whisper a secret to a
+grown child. Per dev world: ~3 people know each secret, ~28 false rumours,
+~3 public revelations (was ~1).
+
+**Goals.** A ledger, read each year from the state of the world: to avenge a
+death, to settle a score (a wife's lover, a lost title, a bastard heir), to
+seize a title by a plot, to join one, to extort, to silence a blackmailer, a
+lost love. Each goal has a start, an end and an outcome (achieved, failed,
+exposed, the target died first, the holder died first, a peace, given up),
+and is flagged when it rests on a false belief. Only ~15% of vengeance goals
+are achieved; most end because someone dies first. On a person's Atlas page:
+"What drove him" and "What he knew" — including what he *never* knew ("Never
+knew that his son Thorir was not his child, but Finn's") — with the lines
+true at the timeline's year highlighted.
+
+**Side effect.** Grudges from learned truths and rumours lower vassal
+loyalty (a grudge against the king), so more kingdoms break away (~7 at the
+end instead of ~5) and wars rose to ~25 per dev world. The war target was
+widened to 30 rather than suppressing an emergent effect.
+
+Lesson 23: **a cheap economic hook (village rents) can move politics through
+two indirect links** (wealth → rebel strength → realms → wars). Always read
+the whole Δ table, not only the targets.

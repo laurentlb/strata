@@ -420,6 +420,12 @@ Code: [src/core/systems/intrigue.ts](../src/core/systems/intrigue.ts).
   **challenge**: the next in line may have him set aside.
 - **Deathbed confessions.** Someone who dies in bed knowing a secret may
   confess (more likely for the culprit, and for the pious).
+- **Knowledge.** Each secret records who knows it, since when, and how.
+  Gossip may be twisted: the teller blames someone he hates, a rival, or a
+  man of a house at feud with the victim's, and the hearer believes it
+  (rumours spread on). Kin of a murdered man who learn the truth — or a lie
+  — swear vengeance on the man they believe guilty. The dying may whisper a
+  secret to a grown child.
 - **Conspiracies.** An ambitious, dishonest man may plot against the lord
   he would succeed, a lord he hates, or a titled rival. He recruits up to
   two men a year among the target's enemies and his own friends; a loyal
@@ -427,6 +433,35 @@ Code: [src/core/systems/intrigue.ts](../src/core/systems/intrigue.ts).
   plotters punished), and each member is a risk of a leak. The coup comes
   at an occasion (a feast, a hunt, on the road): it kills the target and
   the leader takes the title, or fails and the plotters are punished.
+
+## 11h. Villages
+
+Code: [src/core/systems/villages.ts](../src/core/systems/villages.ts).
+
+- **Founding.** When a town's background population passes 85% of what its
+  land can feed, settlers (30-70) may leave to clear land 3-7 cells away.
+  Seven times in ten a named man leads them (a younger son, a yeoman, a
+  knight; never a lord), and the village often takes his name, by the
+  naming customs of the town's people.
+- **Life.** Villages grow toward what their land can feed and pay a quarter
+  rent to the town's lord. Plague and famine in the town hit them too
+  (harder on poor land); a battle at the town may burn them; thin soil has
+  bad harvests; when land is freed in the town, people drift back; a greedy
+  lord with wool to sell may clear a small village for sheep.
+- **Desertion.** A village under 12 people, or an established one that falls
+  below a tenth of its capacity after a blow, is deserted; the survivors
+  return to the town. Ruins may be resettled after 20 years.
+
+## 11i. Goals
+
+Code: [src/core/systems/goals.ts](../src/core/systems/goals.ts). Each year
+the simulation reads what people want from the state of the world —
+grudges (to avenge a death, to settle a score), plots (to seize a title, to
+join), blackmail (to extort, to silence), a lost love — and keeps a ledger:
+when each goal began, when it ended, how (achieved, failed, exposed, the
+target died first, the holder died first, a peace, given up), and whether
+it rested on a false belief. Goals do not drive decisions themselves; they
+record the motives the other systems act on, for the reader.
 
 ## Epithets
 

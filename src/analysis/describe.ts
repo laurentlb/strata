@@ -148,7 +148,11 @@ export function describeEvent(h: History, e: WorldEvent): string {
       return `A tale is first told in ${place}: "${l.versions[0].text}"`;
     }
     case "discovery":
-      return `${fig("knower")} learns the ${e.data?.kind} secret of ${fig("culprit")} (${e.data?.how})`;
+      return e.data?.false
+        ? `${fig("knower")} wrongly comes to believe ${fig("blamed")} guilty of a ${e.data?.kind} (from ${fig("teller")})`
+        : `${fig("knower")} learns the ${e.data?.kind} secret of ${fig("culprit")} (${e.data?.how})`;
+    case "village":
+      return `Village of ${e.data?.name}: ${e.data?.action}${e.data?.cause ? ` (${e.data.cause})` : ""}`;
     case "blackmail":
       return `${fig("blackmailer")} blackmails ${fig("victim")} over a ${e.data?.kind}`;
     case "revelation":

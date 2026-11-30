@@ -50,6 +50,11 @@ export class Narrator {
     return this.links ? `{{h:${id}|${text}}}` : text;
   }
 
+  village(id: Id): string {
+    const text = this.h.villages[id].name;
+    return this.links ? `{{v:${id}|${text}}}` : text;
+  }
+
   place(id: Id | null): string {
     if (id === null) return "an unknown place";
     const text = this.h.settlements[id].name;
@@ -175,6 +180,7 @@ export function biography(n: Narrator, id: Id): string {
   const L = (text: string) => life.push({ t: curTick, s: text });
   const children = f.childIds.length;
   let childrenSaid = false;
+  const whispered = new Set<Id>();
   for (const e of n.byFigure[id]) {
     const role = e.participants.find((p) => p.kind === "figure" && p.id === id)!.role;
     const y = n.year(e.tick);
@@ -398,10 +404,28 @@ export function biography(n: Narrator, id: Id): string {
         if (role === "king") L(`In ${y} ${he} crushed the rebellion.`);
         break;
       case "discovery": {
+        if (e.data?.false) {
+          const k = String(e.data?.kind);
+          const crime = k === "murder" ? `the murder of ${R("victim")}` : k === "affair" ? `an affair with the wife of ${R("victim")}` : k === "theft" ? `a theft from ${R("victim")}` : "a bastard";
+          if (role === "knower") L(`[Hidden truth] In ${y}, from ${R("teller")}'s tale, ${he} came to believe that ${R("blamed")} was guilty of ${crime}. It was not true.`);
+          if (role === "blamed" && !whispered.has(e.causes[0])) {
+            whispered.add(e.causes[0]);
+            const tellers = [...new Set(n.byFigure[id].filter((x) => x.type === "discovery" && x.data?.false && x.causes[0] === e.causes[0]).map((x) => x.participants.find((p) => p.role === "teller")!.id))];
+            L(`[Hidden truth] From ${y} it was whispered${tellers.length > 1 ? `, by ${tellers.length} people,` : ` by ${R("teller")}`} that ${he} was guilty of ${crime}. ${He} was innocent.`);
+          }
+          break;
+        }
         if (role !== "knower") break;
         const k = String(e.data?.kind);
         const what = k === "murder" ? `that ${R("culprit")} had murdered ${R("victim")}` : k === "parentage" ? `that ${R("victim")} was the child of ${R("culprit")}` : k === "affair" ? `that ${R("culprit")} was the lover of the wife of ${R("victim")}` : `that ${R("culprit")} was a thief`;
         L(`[Hidden truth] In ${y} ${he} learned ${what}, and kept it to ${f.sex === "M" ? "himself" : "herself"}.`);
+        break;
+      }
+      case "village": {
+        const vname = n.village(Number(e.data?.villageId));
+        if (role === "founder" && e.data?.action === "founded") L(`In ${y} ${he} led settlers out of ${n.place(e.place)} and founded ${vname}${n.h.villages[Number(e.data?.villageId)].namedFor === id ? `, which bears ${his} name` : ""}.`);
+        if (role === "founder" && e.data?.action === "resettled") L(`In ${y} ${he} brought settlers back to the deserted village of ${vname}.`);
+        if (role === "lord") L(`In ${y} ${he} turned the people of ${vname} off the land to graze sheep.`);
         break;
       }
       case "blackmail":

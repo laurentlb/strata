@@ -10,6 +10,7 @@
 //
 // Text markup: {{f:ID|Name}} figure link, {{s:ID|Name}} place, {{h:ID|Name}} house, [[...]] hidden truth.
 
+import { goalLines, knowledgeLines } from "../narrate/mind";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { sift } from "../analysis/sift";
@@ -33,6 +34,7 @@ const NOTABLE = new Set([
   "rivalry", "duel", "plot", "murder", "accusation", "vengeance", "feud", "reconciliation", "execution", "usurpation",
   "war", "battle", "conquest", "peace", "betrayal", "foundation", "ruin", "legend", "famine", "plague", "rise", "extinction", "title", "migration",
   "love", "elopement", "heartbreak", "regency", "vows", "alliance", "rebellion", "deposition", "independence", "submission",
+  "village", "conspiracy", "coup", "revelation", "confession", "challenge",
 ]);
 
 function b64(bytes: number[]): string {
@@ -155,6 +157,32 @@ export function buildAtlas(h: History, outDir: string, webDir: string): { files:
       return { id: x.id, name: x.name, origin: x.origin, occ: x.occupation, founder: x.founderId, parent: x.parentHouseId, founded: year(x.foundedTick), heads: x.heads.map((hd) => [hd.figureId, year(hd.fromTick)]), ext: ext ? year(ext.tick) : null, ...(x.heads.length ? { wealth: x.wealthByDecade } : {}) };
     }),
     sites: h.sites.map((s) => ({ id: s.id, kind: s.kind, name: s.name, s: s.settlementId, founded: year(s.foundedTick), founder: s.founderId, house: s.houseId, ruined: s.ruinedTick === null ? null : year(s.ruinedTick), burials: s.burials.map((b) => [b.figureId, year(b.tick)]) })),
+    villages: (h.villages ?? []).map((v) => {
+      const evs = h.events.filter((e) => e.type === "village" && Number(e.data?.villageId) === v.id);
+      // Inhabited periods: [from, to|null].
+      const periods: [number, number | null, string | null][] = [];
+      for (const e of evs) {
+        if (e.data?.action === "founded" || e.data?.action === "resettled") periods.push([year(e.tick), null, null]);
+        if (e.data?.action === "abandoned" && periods.length) {
+          periods[periods.length - 1][1] = year(e.tick);
+          periods[periods.length - 1][2] = String(e.data?.cause);
+        }
+      }
+      return {
+        id: v.id,
+        name: v.name,
+        t: v.parentId,
+        x: v.x,
+        y: v.y,
+        q: v.quality,
+        founder: v.founderId,
+        named: v.namedFor !== null,
+        periods,
+        cause: v.abandonedCause,
+        pop: v.populationByDecade,
+        ev: evs.map((e) => e.id),
+      };
+    }),
     density,
   });
 
@@ -233,6 +261,10 @@ export function buildAtlas(h: History, outDir: string, webDir: string): { files:
   write("cases.json", buildCases(h, n, eventText));
 
   // ---- figure chunks ----
+  const lifeEnd = (f: History["figures"][number]) => {
+    const t = f.deathTick ?? f.fadeTick;
+    return t === null ? null : year(t);
+  };
   for (let k = 0; k * FIG_CHUNK < h.figures.length; k++) {
     const chunk = h.figures.slice(k * FIG_CHUNK, (k + 1) * FIG_CHUNK).map((f) => {
       const bio = secretize(biography(n, f.id).split("\n").slice(2).join("\n").trim());
@@ -255,6 +287,8 @@ export function buildAtlas(h: History, outDir: string, webDir: string): { files:
         events: byFigure[f.id],
         owned: ownedBy[f.id] ?? [],
         bio,
+        goals: goalLines(n, f.id).map((g) => [g.from, g.to, g.secret ? `[[${g.text}]]` : g.text]),
+        knows: knowledgeLines(n, f.id).map((g) => [g.from, lifeEnd(f), g.secret ? `[[${g.text}]]` : g.text]),
       };
     });
     write(`fig/${k}.json`, chunk);

@@ -2,13 +2,15 @@
 
 **Phase:** research prototype. Simulation: geography, demography, houses,
 titles, drama, war, social life, love, women's power, politics, economy,
-artifacts, cultures, intrigue, sites, legends, epithets. Narration with
+artifacts, cultures, intrigue, villages, knowledge and goals, sites,
+legends, epithets. Narration with
 hooks, motives, oaths, consequences and sources. Atlas with open cases,
 culture map mode, mobile layout, zoomable map. Live at
 https://laurentlb.github.io/strata/ (rebuilt on every push). Atlas v1.1 (family trees, eras, tours, related links).
 
 ## Latest eval (8 seeds x 200y, 30 settlements)
-54/54 targets, ~2.6 s per world. Intrigue: ~250 discoveries, ~9
+56/56 targets, ~2.7 s per world. Villages: ~86 founded, ~29% deserted.
+Goals: ~1100 per world, ~15% of vengeance goals achieved; ~28 rumours. Intrigue: ~250 discoveries, ~9
 blackmails, ~28 confessions, ~6.5 conspiracies, ~4 coups per world. Economy: Gini 0.79, 47% poor / 16% rich
 households, hubs produce 30% of income. ~470 artifacts per world. ~13 rebellions, ~5 royal alliances,
 ~30 elopements, ~42 regencies, ~8 women holding titles per world; 62% of
@@ -68,3 +70,6 @@ little (history format documented ✓, --setting ✓), keep showcase size.
   confessions, challenges, conspiracies, coups); narration craft (hooks,
   prologues, motives, oaths, spoken lines, consequences, foreshadowing,
   epilogues, sources, names and pronouns). 54/54 targets.
+- **2026-11-30** — E15: villages (founding, burning, desertion, resettling,
+  dig layers, map), knowledge (who knew, rumours, deathbed whispers) and
+  goals in the Atlas ("What drove him", "What he knew"). 56/56 targets.

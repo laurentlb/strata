@@ -43,13 +43,20 @@ function lifespan(id) {
 const figLink = (id) => `<a href="#/figure/${id}">${esc(figName(id))}</a>`;
 const houseLink = (id) => `<a href="#/house/${id}">House ${esc(S.world.houses[id].name)}</a>`;
 const placeLink = (id) => `<a href="#/place/${id}">${esc(S.world.settlements[id].name)}</a>`;
+const villageLink = (id) => `<a href="#/village/${id}">${esc(S.world.villages[id].name)}</a>`;
+/** Is a village inhabited in a year? "settled" | "ruin" | null (not yet founded). */
+function villageAt(v, year) {
+  if (!v.periods.length || year < v.periods[0][0]) return null;
+  for (const [a, b] of v.periods) if (year >= a && (b === null || year < b)) return "settled";
+  return "ruin";
+}
 const siteLink = (id) => `<a href="#/site/${id}">${esc(S.world.sites[id].name)}</a>`;
 
 /** Text markup → HTML: {{f:ID|Name}}, {{s:ID|Name}}, {{h:ID|Name}}, [[secret]]. */
 function markup(text) {
   let html = esc(text);
-  html = html.replace(/\{\{([fsha]):(\d+)\|([^}]*)\}\}/g, (_m, k, id, name) => {
-    const route = { f: "figure", s: "place", h: "house", a: "artifact" }[k];
+  html = html.replace(/\{\{([fshav]):(\d+)\|([^}]*)\}\}/g, (_m, k, id, name) => {
+    const route = { f: "figure", s: "place", h: "house", a: "artifact", v: "village" }[k];
     return `<a href="#/${route}/${id}">${name}</a>`;
   });
   html = html.replace(/\[\[(.+?)\]\](?!\])/g, (_m, inner) => `<span class="secret${S.dig ? " revealed" : ""}">${inner}</span>`);
@@ -91,6 +98,7 @@ const uniq = (xs) => [...new Set(xs)];
 const small = () => window.matchMedia("(max-width: 900px)").matches;
 function setView(opts) {
   S.highlight = opts.highlight ?? [];
+  S.highlightVillage = opts.village ?? null;
   S.path = opts.path ?? [];
   focusOn(S.highlight);
   if (opts.year !== undefined) setYear(opts.year);
@@ -209,6 +217,53 @@ function drawMap() {
     ctx.beginPath();
     S.path.forEach((sid, i) => (i ? ctx.lineTo(...P(ss[sid].x, ss[sid].y)) : ctx.moveTo(...P(ss[sid].x, ss[sid].y))));
     ctx.stroke();
+  }
+  // Villages: small dots while inhabited, a cross once deserted.
+  if (S.world.villages && (!small || Z.k >= 1.6)) {
+    const vk = Math.max(0.8, Math.min(1.8, Math.sqrt(Z.k)));
+    for (const v of S.world.villages) {
+      const st = villageAt(v, year);
+      if (!st) continue;
+      const [x, y] = P(v.x, v.y);
+      if (x < -10 || y < -10 || x > W + 10 || y > H + 10) continue;
+      const ink = S.mode === "cultures" ? cultureColor(cultureAt(ss[v.t], year)) : realmColor(realmAt(v.t, year));
+      const hl = S.highlightVillage === v.id;
+      if (st === "settled") {
+        ctx.beginPath();
+        ctx.arc(x, y, (hl ? 3.2 : 1.9) * dpr * vk, 0, Math.PI * 2);
+        ctx.fillStyle = ink;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(43,33,24,0.55)";
+        ctx.lineWidth = 0.8 * dpr;
+        ctx.stroke();
+      } else {
+        const d = (hl ? 3.5 : 2.2) * dpr * vk;
+        ctx.strokeStyle = hl ? "#8c2f1c" : "rgba(70,50,35,0.6)";
+        ctx.lineWidth = (hl ? 2 : 1.2) * dpr;
+        ctx.beginPath();
+        ctx.moveTo(x - d, y - d);
+        ctx.lineTo(x + d, y + d);
+        ctx.moveTo(x + d, y - d);
+        ctx.lineTo(x - d, y + d);
+        ctx.stroke();
+      }
+      if (hl) {
+        ctx.beginPath();
+        ctx.arc(x, y, 8 * dpr, 0, Math.PI * 2);
+        ctx.strokeStyle = "#8c2f1c";
+        ctx.lineWidth = 2 * dpr;
+        ctx.stroke();
+      }
+      if (Z.k >= 3.5 || hl) {
+        ctx.font = `italic ${fontPx * 0.9}px Georgia, serif`;
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 3 * dpr;
+        ctx.strokeStyle = "rgba(243,234,211,0.9)";
+        ctx.strokeText(v.name, x, y - 5 * dpr);
+        ctx.fillStyle = st === "ruin" ? "rgba(70,50,35,0.75)" : "#4a3a2c";
+        ctx.fillText(v.name, x, y - 5 * dpr);
+      }
+    }
   }
   // Dot sizes follow the zoom (gently), so a zoomed map is not a cluster of blobs.
   const dotK = Math.max(0.6, Math.min(1.6, ((Math.min(W, H) / dpr) / 520) * Math.sqrt(Z.k)));
@@ -420,6 +475,7 @@ function setYear(y) {
   yearInput.value = S.year;
   $("#yearlabel").textContent = `Anno ${S.year}`;
   document.querySelectorAll(".chart").forEach((c) => c._placeNow && c._placeNow());
+  document.querySelectorAll(".mind li").forEach((li) => li.classList.toggle("now", S.year >= +li.dataset.a && S.year <= +li.dataset.b));
   const key = S.mode === "cultures"
     ? S.world.cultures
         .map((c) => {
@@ -599,6 +655,8 @@ async function pageFigure(id) {
     <div class="traits">${traits}</div>
     <h2>Life</h2>
     ${prose(f.bio)}
+    ${mindSection(f.goals, `What drove ${r[4] ? "her" : "him"}`)}
+    ${mindSection(f.knows, `What ${r[4] ? "she" : "he"} knew`)}
     <div id="related"></div>
     <div id="owned"></div>
     <h2>Family tree</h2>
@@ -617,6 +675,18 @@ async function pageFigure(id) {
     t.classList.remove("loading");
     t.innerHTML = html;
   });
+}
+
+/** Goals or knowledge, oldest first; the ones true at the timeline's year are marked. */
+function mindSection(lines, title) {
+  if (!lines || !lines.length) return "";
+  const end = S.world.meta.endYear;
+  return `<h2>${title}</h2><ul class="timeline mind">${lines
+    .map(([a, b, text]) => {
+      const now = S.year >= a && S.year <= (b ?? end);
+      return `<li class="${now ? "now" : ""}" data-a="${a}" data-b="${b ?? end}"><span class="y">${a}${b !== null && b !== a ? "–" + b : ""}</span>${markup(text)}</li>`;
+    })
+    .join("")}</ul>`;
 }
 
 /** Stories and legends a figure appears in. */
@@ -746,9 +816,74 @@ async function pagePlace(id) {
     <ul class="timeline">${l.lieges.map(([r, y]) => `<li><span class="y">${y}</span>${esc(S.world.realms.find((x) => x.id === r).name)}</li>`).join("")}</ul>
     <h2>Lords</h2>
     <ul class="timeline">${l.holders.map(([f, y, how]) => `<li class="${how === "inheritance" ? "" : "notable"}"><span class="y">${y}</span>${figLink(f)} <span class="muted">${how.replace("_", " ")}</span></li>`).join("")}</ul>
+    ${villagesOf(id)}
     ${sites.length ? `<h2>Places of note</h2>${sites.map((x) => `<div>${siteLink(x.id)} <span class="muted">${x.kind}, ${x.founded}${x.ruined ? `, ruined ${x.ruined}` : ""}</span></div>`).join("")}` : ""}
     <h2>Chronicle of ${esc(s.name)}</h2>
     <p class="muted">${pf.events.length} notable events${pf.events.length > 120 ? " (the last 120 shown)" : ""}.</p>
+    <ul class="timeline">${evs.map((e) => `<li class="notable"><span class="y">${e.y}</span><a href="#/event/${e.id}" class="muted">§</a> ${markup(e.text)}</li>`).join("")}</ul>`;
+}
+
+function villagesOf(town) {
+  const vs = (S.world.villages ?? []).filter((v) => v.t === town);
+  if (!vs.length) return "";
+  return `<h2>Villages</h2>${vs
+    .map((v) => {
+      const st = villageAt(v, S.year);
+      const last = v.periods.at(-1);
+      const life = v.periods.map(([a, b]) => `${a}–${b ?? ""}`).join(", ");
+      return `<div>${villageLink(v.id)} <span class="muted">${life}${last[1] !== null ? ` · deserted (${esc(v.cause ?? "")})` : ""}${st === null ? " · not yet founded in " + S.year : ""}</span></div>`;
+    })
+    .join("")}`;
+}
+
+const CAUSE_TEXT = {
+  plague: "emptied by the plague",
+  famine: "abandoned after a famine",
+  war: "never rebuilt after it was burned",
+  drift: "its people drifted back to better land in town",
+  "poor soil": "its thin soil could not feed it",
+  enclosure: "its people were turned off the land for sheep",
+};
+
+/** A village: founding, life, desertion — and what a dig would find. */
+async function pageVillage(id) {
+  const v = S.world.villages[id];
+  if (!v) return notFound();
+  setView({ highlight: [v.t], year: v.periods[0][0], village: id });
+  const evs = await events(v.ev);
+  const last = v.periods.at(-1);
+  const deserted = last[1] !== null;
+  const burned = evs.filter((e) => e.type === "village" && /burned/.test(e.text));
+  const land = v.q >= 70 ? "good land" : v.q >= 45 ? "middling land" : "poor, thin land";
+  // The archaeology, bottom layer first.
+  const layers = [];
+  layers.push(`A first layer of post-holes and hearths: the clearing of ${v.periods[0][0]}.`);
+  for (const e of burned) layers.push(`A band of ash and charred timber: the burning of ${e.y}.`);
+  v.periods.forEach(([a, b, c], i) => {
+    if (i > 0) layers.push(`New floors laid over the ruins: the resettlement of ${a}.`);
+    if (b !== null) {
+      layers.push(
+        c === "plague"
+          ? `Hasty graves at the edge of the fields, then nothing: deserted in ${b}.`
+          : c === "enclosure"
+            ? `House platforms under sheep pasture, the ridge-and-furrow grassed over: cleared in ${b}.`
+            : c === "war"
+              ? `The ash is never built over: abandoned in ${b}.`
+              : c === "famine"
+                ? `Empty storage pits, small graves: given up in the hunger of ${b}.`
+              : `The floors thin out, the last pottery is dated to about ${b}.`,
+      );
+    }
+  });
+  content.innerHTML = `
+    <h1>${esc(v.name)}</h1>
+    <div class="meta">A village of ${placeLink(v.t)} · ${land} · ${deserted ? `deserted since ${last[1]}` : "inhabited at the end of the record"}</div>
+    <p>${v.founder !== null ? `Founded in ${v.periods[0][0]} by ${figLink(v.founder)}${v.named ? ", whose name it bears" : ""}.` : `Founded in ${v.periods[0][0]} by settlers from ${placeLink(v.t)}.`}
+    ${v.periods.filter((p) => p[1] !== null).map(([, b, c], i) => `${i ? "Again in" : "In"} ${b} it was ${CAUSE_TEXT[c] ?? "deserted"}.`).join(" ")}</p>
+    <p>Population by decade ${sparkline(v.pop.map((x) => x ?? 0))} <span class="muted">at most ${Math.max(...v.pop.map((x) => x ?? 0))}</span></p>
+    <h2>What a dig would find</h2>
+    <ol class="layers">${layers.map((l) => `<li>${esc(l)}</li>`).join("")}</ol>
+    <h2>In the record</h2>
     <ul class="timeline">${evs.map((e) => `<li class="notable"><span class="y">${e.y}</span><a href="#/event/${e.id}" class="muted">§</a> ${markup(e.text)}</li>`).join("")}</ul>`;
 }
 
@@ -1270,6 +1405,7 @@ async function route() {
     else if (page === "house") await pageHouse(Number(arg));
     else if (page === "place") await pagePlace(Number(arg));
     else if (page === "site") pageSite(Number(arg));
+    else if (page === "village") await pageVillage(Number(arg));
     else if (page === "legend") await pageLegend(Number(arg));
     else if (page === "legends") await pageLegends();
     else if (page === "event") await pageEvent(Number(arg));

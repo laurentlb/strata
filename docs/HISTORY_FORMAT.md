@@ -32,7 +32,7 @@ npm run sim -- --seed 42 --years 300 --settlements 60 --households 180 --out my-
 
 | Key | Content |
 |---|---|
-| `schemaVersion` | format version (9) |
+| `schemaVersion` | format version (10) |
 | `meta` | generator name and version, the `config` used (seed, years, start year, settlements, households, overrides), `ticksPerYear` (12), `endTick` |
 | `terrain` | `width`, `height` (cells), `cellSize` (map units per cell), `elevation[]` (0–1000), `biome[]` (0 water, 1 plains, 2 forest, 3 hills, 4 mountains), `river[]` (0/1), row-major |
 | `cultures[]` | `id`, `name`, `adjective`, `law` (`agnatic`, `male_preference`, `elective`) |
@@ -96,6 +96,21 @@ owners and a resting place.
 `subjectId`, `place`, `originEventIds[]`, `versions[]` (`tick`, `text`,
 `truth`: `true`, `exaggerated`, `distorted`, `invented`), `scapegoatId`.
 
+## Villages, secrets and goals
+
+- `villages[]`: `id`, `name`, `parentId` (town), `x`, `y`, `cell`,
+  `quality` (0-100 land), `capacity`, `foundedTick`, `founderId`,
+  `namedFor`, `abandonedTick` (null while inhabited), `abandonedCause`
+  (plague, famine, war, drift, poor soil, enclosure), `resettledTicks`,
+  `populationByDecade` (null before founding, 0 while deserted).
+- `secrets[]`: `kind` (murder, affair, parentage, theft), `culprit`,
+  `victim`, `accomplice`, `eventId` (the hidden act), `known` (who, when,
+  how), `rumours` (who believed someone else did it: `holder`, `blamed`,
+  `from`), `revealedTick`, `revealedBy`, `blackmail`.
+- `goals[]`: `holder`, `kind` (avenge, score, seize, conspire, extort,
+  silence, longing), `target`, `victim`, `titleId`, `since`, `until`,
+  `outcome`, `causeEventId`, `mistaken` (rests on a false belief), `secret`.
+
 ## Events
 
 Every event: `id`, `tick`, `type`, `place` (settlement or null),
@@ -158,6 +173,10 @@ Every event: `id`, `tick`, `type`, `place` (settlement or null),
 | `challenge` | claimant, challenged | `title`, `outcome` (set aside, failed) |
 | `conspiracy` | leader, target, conspirator…, informer | `stage` (formed is secret; exposed) |
 | `coup` | leader, target, conspirator… | `occasion`, `outcome` (killed, failed), `conspirators` |
+| `village` | town (settlement), founder or lord | `action` (founded, burned, abandoned, resettled), `villageId`, `name`, `cause`, `settlers`, `namedFor` |
+
+A `discovery` with `false: 1` is a rumour: the `knower` came to believe that
+`blamed` did it, from the `teller`.
 
 ## Customizing a world
 
@@ -176,4 +195,5 @@ command line: `--set "drama.warPpmPerYear=10000,economy.dowryPct=20"`.
 meaning; adding fields or event types also bumps it during the prototype
 phase. Readers should ignore unknown fields and event types. History:
 v5 legends, v6 love/women/politics/epithets, v7 economy/artifacts,
-v8 cultures, v9 intrigue (secrets, blackmail, confessions, conspiracies).
+v8 cultures, v9 intrigue (secrets, blackmail, confessions, conspiracies),
+v10 villages, secrets with knowledge, goals.

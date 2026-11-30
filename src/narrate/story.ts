@@ -115,7 +115,14 @@ export function eventSentence(n: Narrator, e: WorldEvent): string | null {
       }
     }
     case "discovery":
+      if (e.data?.false) {
+        const k = String(e.data?.kind);
+        const wrong = k === "murder" ? `had murdered ${N("victim")}` : k === "affair" ? `had lain with the wife of ${N("victim")}` : k === "theft" ? `had robbed ${N("victim")}` : `had fathered ${N("victim")}`;
+        return `[From ${N("teller")}'s tale, ${N("knower")} came to believe that ${N("blamed")} ${wrong}. It was not true.]`;
+      }
       return `[${N("knower")} learned the secret of ${N("culprit")}.]`;
+    case "village":
+      return villageSentence(n, e);
     case "blackmail":
       return `[${N("blackmailer")} began to make ${N("victim")} pay for silence.]`;
     case "revelation": {
@@ -199,6 +206,40 @@ export function eventSentence(n: Narrator, e: WorldEvent): string | null {
     }
     default:
       return null;
+  }
+}
+
+const VILLAGE_END: Record<string, string> = {
+  plague: "was emptied by the plague",
+  famine: "was abandoned after a famine",
+  war: "was never rebuilt after the war",
+  drift: "slowly emptied as its people went back to better land",
+  "poor soil": "was given up: its thin soil could not feed it",
+};
+
+/** Sentences for the life and death of villages. */
+export function villageSentence(n: Narrator, e: WorldEvent): string {
+  const v = n.h.villages[Number(e.data?.villageId)];
+  const name = n.village(v.id);
+  const town = n.place(v.parentId);
+  const who = (role: string) => e.participants.find((p) => p.role === role && p.kind === "figure")?.id ?? null;
+  const founder = who("founder");
+  switch (e.data?.action) {
+    case "founded":
+      return founder !== null
+        ? `${n.name(founder)} led ${e.data?.settlers ?? "a few"} settlers out of ${town} to clear new ground, and founded ${name}${v.namedFor === founder ? `, which still bears ${n.h.figures[founder].sex === "M" ? "his" : "her"} name` : ""}.`
+        : `Settlers from ${town}, short of land, founded the village of ${name}.`;
+    case "burned":
+      return `The village of ${name} was burned in the fighting.`;
+    case "resettled":
+      return founder !== null ? `${n.name(founder)} brought settlers back to the deserted village of ${name}.` : `Settlers from ${town} came back to the deserted village of ${name}.`;
+    case "abandoned": {
+      const lord = who("lord");
+      if (e.data?.cause === "enclosure" && lord !== null) return `${n.name(lord)} turned the people of ${name} off the land to graze sheep, and the village was deserted.`;
+      return `The village of ${name} ${VILLAGE_END[String(e.data?.cause)] ?? "was deserted"}.`;
+    }
+    default:
+      return "";
   }
 }
 
