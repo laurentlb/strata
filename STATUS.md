@@ -1,36 +1,35 @@
 # Status
 
-**Phase:** research prototype. M1 done, M2 drama v1 done, M3 (sifting +
-narration) v1 done. No web Atlas yet (M4).
+**Phase:** research prototype. M1, M2 (drama v1), M3 (sifting + narration
+v1), M5 (legends v1) done. No web Atlas yet (M4).
 
-## Decided so far
-See README "Key choices" and docs/DECISIONS.md.
-
-## Latest eval (8 seeds × 200y, 30 settlements)
-26/27 targets. Notables plateau ~1,600–2,000; ~17% of founding houses
-survive 200 years; ~12% of adult men die violently; causal chains up to
-depth 13, spanning 50–70 years. Below target: only ~18% of adults take part
-in a story beat (breadth).
+## Latest eval (8 seeds x 200y, 30 settlements)
+34/34 targets. ~2.3 s per world. Notables plateau ~1,900; 60% of adults
+have a story beat (21% in conflict); ~15% of adult men die violently;
+causal chains up to depth ~15 spanning up to ~110 years; ~44 legends per
+world. Scale: 500y x 80 settlements in 15 s, 63 MB JSON.
 
 ## Known issues
-- Story breadth: ordinary lives have only family events.
-- Narration: repeated names across generations ("Tancred Ufford" son of
-  "Tancred Ufford") are ambiguous; stepkin relations are named but not
-  explained in stories.
-- War: realms never fragment or rebel; no claims via marriage.
-- Women have few active roles (by design of v1 rules; per-culture rules
-  planned).
-- HTML report not visually verified (sandbox could not serve it).
+- War frequency scales with realm pairs (too many wars at scale).
+- Narration: same names across generations are ambiguous; stories don't
+  explain step-relations; no "the elder/younger".
+- Realms never fragment, rebel, or merge by marriage; no claims.
+- Women have few active roles (v1 rules); per-culture rules not yet.
+- Legends are rendered text in the history (fine for the Atlas; game devs
+  may want the structured facts too).
+- HTML eval report not visually verified (sandbox could not serve it).
 
 ## Next steps (research agenda)
-1. Breadth: positive bonds (friendship, loyalty, love matches) and the
-   betrayal stories they enable; service/office; piety (pilgrimage,
-   founding chapels).
-2. Material traces: sites (castles, churches, tombs, battlefields, ruins)
-   and artifacts with histories — the archaeologist's entry points.
-3. Legends from beliefs (M5).
-4. Atlas MVP (M4): static web viewer for one world.
-5. Scale runs (500 years, ~200 settlements) and performance.
+1. **Atlas MVP (M4):** static web viewer: stories landing page, map with
+   time slider, figure/house/site/legend pages, "why?" links, hidden truths
+   revealed on demand, chunked data. This is now the main gap for judging
+   "fun to explore".
+2. Normalize war odds per realm; rebellions and realm fragmentation.
+3. Narration polish (generational epithets, step-relations, variety).
+4. Offices & service (stewards, marshals) and economy-lite (wealth) for
+   more non-violent breadth.
+5. Per-culture rules (succession, inheritance, women's roles), several
+   cultures in the showcase world.
 
 ## Session log
 - **2026-11-30** — Repo created. Vision, design draft, decisions, questions.
@@ -46,3 +45,6 @@ in a story beat (breadth).
   usurpation, rivalries, duels, plots, secret murders, false accusations,
   grudges, feuds, reconciliation, war); narration (biographies, kinship);
   story sifting. FINDINGS E2–E4, README rewritten.
+- **2026-11-30** — E5 (friendship, affairs, hidden parentage, sites,
+  burials), E6 (legends with structured drift), scale test, perf guard.
+  34/34 targets.

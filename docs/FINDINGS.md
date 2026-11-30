@@ -43,6 +43,24 @@ Metrics come from `npm run eval` (8 seeds × 200 years) or `npm run sweep`
    reading biographies revealed same-month remarriages, repetitive battle
    lists and dull "tried and failed" sequences. Each fix was small. The
    reading loop (`inspect --bio`, `stories`) is as important as `eval`.
+11. **Positive bonds multiply drama.** Friendship looked like "breadth"
+   content, but it mostly *extended* conflict: friends avenge friends
+   (generational chains x2) and betrayal by a friend is one of the most
+   readable story shapes.
+12. **Truth layers are the archaeologist's game.** Three hidden layers now
+   exist: secret murders (public cause vs. real), hidden parentage (recorded
+   vs. biological father: some lords are not of their house's blood), and
+   legends (tale vs. record). Each adds stories *without* adding events to
+   the visible record.
+13. **Legends must be structured, not string-edited.** A first version
+   drifted by editing text and degenerated ("...or so the old folk say; or
+   so the old folk say"). Modelling a tale as facts (subject, culprit, kill
+   count, monster, miracles) that drift one at a time, re-rendered each
+   generation, gives credible folklore: 2 kills, then 10, then 40, then
+   "a knight of Dalbury ... slew a giant".
+14. **Performance and analysis must be guarded too.** A naive friend lookup
+   made a run 60x slower (126 s); `Math.max(...array)` crashed stats at
+   scale. Added a perf target; analysis code avoids spreads.
 10. **Good narration compresses.** Merging repeated failures ("after three
    failed attempts…"), keeping only the first acquisition of a title in
    dynastic stories, numbering battles: the same events read far better.
@@ -165,3 +183,54 @@ generation, repetitive failed attempts.
 - **Material traces for the archaeologist:** sites (castles, churches,
   tombs, battlefields, ruins) and artifacts with their own histories.
 - **Legends** built from beliefs (M5).
+
+## E5 - Breadth: friendship, affairs, sites (2026-11-30)
+
+Added friendships (same settlement, max 2, warmth from honesty/generosity;
+friends may avenge), secret affairs (impiety x dishonesty; 35% with the
+husband's friend; 50% of children conceived during an affair are the
+lover's, giving hidden parentage), discovery leading to betrayal (grudge or
+rivalry), sites (family chapels by pious house heads, abbeys by very pious
+lords, castles at lordship seats, battlefields), burials (family chapel,
+abbey for the great, battlefield for the fallen), castles slighted after
+conquest.
+
+| metric (8 seeds) | before | after |
+|---|---|---|
+| adults with a story beat | 19% | 60% (21% in conflict) |
+| generational chains | 42 | 90 |
+| violent adult male deaths | 15% | 15.5% |
+| hidden parentage (heads/lords) | - | 41 (4.4) |
+| lords with a known tomb | - | 25% |
+
+New archetypes: hidden parentage, betrayal by a friend. Example:
+
+> In 1175, Lambert Peverel and Guy Hussey became friends. Two years later,
+> [in secret, Richenda Esturmy, wife of Guy Hussey, took Lambert Peverel,
+> her husband's friend, as her lover.] That same year, Guy Hussey discovered
+> it. Nine years later, Guy Hussey took vengeance, killing Lambert Peverel.
+> It became a blood feud ... Alard Lacy took vengeance for his cousin Lambert
+> Peverel, killing Guy Hussey.
+
+## E6 - Legends (2026-11-30)
+
+Heroes (fighters with fame), ghosts (murdered people, above all in secret;
+the ghost names a culprit: the true killer, or the man wrongly accused),
+saints (very pious founders; martyrs if killed; later chapels dedicated to
+them), haunted battlefields, plague curses (blamed on the least pious house
+head where the plague began; later early deaths in that house become
+"proof"). Tales are first told 5-30 years after the event and drift every
+~25 years. ~44 legends per world; 92% no longer match the truth by the end.
+
+> c. 1082 "Gerard Thatcher of Dalbury slew 2 men..." [exaggerated];
+> c. 1136 "...slew 40 men..."; c. 1161 "a knight of Dalbury slew 40 men..."
+> [distorted]; c. 1190 "...and in the end slew a giant that plagued
+> Dalbury." [invented]. Record: 1 man killed in a duel, 1 battle.
+
+## Scale test (2026-11-30)
+
+500 years x 80 settlements (240 founding households), seed 1: **15 s**,
+65k figures, 183k events, 204 legends, **history.json 63 MB**. Invariants OK.
+Observations: the full showcase (200 settlements) will be ~40-60 s and
+>150 MB, so the Atlas needs chunked data. War count (131 in 500 years)
+scales with the number of realm pairs: normalize declaration odds per realm.

@@ -9,7 +9,7 @@ out what really happened behind what the chronicles say.
 Main inspiration: *Diol / Diel / Dial* (James Ryan, 2015), an interactive
 encyclopedia of a generated world; Dwarf Fortress' legends mode.
 
-**Status:** research prototype (milestones M1–M3 partly done). Simulation,
+**Status:** research prototype (M1–M3 and a first M5 legends layer done). Simulation,
 evaluation tooling, biographies and story sifting work in the terminal. No
 web Atlas yet. See [STATUS.md](STATUS.md) and [docs/FINDINGS.md](docs/FINDINGS.md).
 
@@ -22,7 +22,7 @@ npm install
 npm run sim -- --seed 1                    # → runs/seed-1/{history.json, stats.json, report.md, stories.md}
 npm run stories -- runs/seed-1 --top 5     # the best stories, told as prose
 npm run inspect -- runs/seed-1 --bio 1693  # a biography
-npm run eval                               # 8 worlds: invariants, determinism, 27 plausibility targets, Δ vs baseline
+npm run eval                               # 8 worlds: invariants, determinism, 34 plausibility & story targets, Δ vs baseline
 ```
 
 Example story (seed 1, abridged):
@@ -47,13 +47,18 @@ Example story (seed 1, abridged):
 | Character | Six inherited personality traits (ambition, vengefulness, greed, boldness, piety, honesty) drive decisions |
 | Drama | Rivalries, duels, murder plots (often **secret**, disguised as illness/accident), **false accusations**, grudges inherited across generations (mothers raise sons to avenge), vengeance, **blood feuds**, peace marriages, executions and exile |
 | War | Realms declare war (ambition, grudges between kings, lost lands); numbered battles at border lordships; conquest and dispossession; peace |
-| Truth vs. record | Each secret murder has a public version ("died of a fever") and a truth; accusations may name the wrong man. Biographies mark *[Hidden truth]* |
+| Social life | Friendships (friends avenge friends), secret affairs, betrayal by friends, **hidden parentage** (some heirs are not of their house's blood) |
+| Places | Family chapels, abbeys, castles, battlefields; burials (tombs to excavate); castles slighted after conquest |
+| Legends | Heroes, ghosts, saints, haunted battlefields, plague curses; tales **drift** each generation (exaggeration, forgotten names, shifted blame, monsters, miracles); local saints get chapels dedicated to them |
+| Truth vs. record | Secret murders (public cause vs. real), false accusations, hidden parentage, legends vs. what happened: all recoverable by the archaeologist. Biographies mark *[Hidden truth]* |
 
-### Output (history JSON, schema v3)
+### Output (history JSON, schema v5)
 
 `terrain` (elevation, biome, rivers), `settlements` (with population by
 decade), `routes`, `houses` (with successive heads), `titles` (holders and
-realm over time), `figures` (traits, family links, death or fade), and
+realm over time), `sites` (with burials), `legends` (versions, each marked
+true / exaggerated / distorted / invented), `figures` (traits, family links,
+hidden biological father, burial, death or fade), and
 `events` — every event has a time, place, participants with roles, and
 **causes** (ids of earlier events), so any outcome can be traced back.
 
@@ -98,11 +103,11 @@ Full decision log: [docs/DECISIONS.md](docs/DECISIONS.md).
 ```
 src/core/         simulation (pure: config + content → history)
   rng.ts terrain.ts world.ts sim.ts types.ts (schema)
-  systems/        geography, disasters, demography, houses, titles, drama, war
+  systems/        geography, disasters, demography, houses, titles, drama, war, social, sites, legends
 src/analysis/     stats, invariant checks, story sifting, plain descriptions
 src/narrate/      kinship labels, biographies, story prose
 src/cli/          run, eval (+HTML report), sweep, compare, inspect, stories
-content/medieval/ names, demography, houses, drama tunables
+content/medieval/ names, demography, houses, drama, social, legends tunables
 eval/             plausibility targets, baseline metrics
 docs/             vision, design, MVP plan, workflow, findings, decisions, questions
 ```
