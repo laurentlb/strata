@@ -5,8 +5,9 @@ import { Content, DEFAULT_CONFIG, History, SimConfig } from "../core/types";
 
 export const ROOT = join(dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..", "..");
 
-export function loadContent(setting = "medieval"): Content {
-  const dir = join(ROOT, "content", setting);
+/** Content of a setting: a folder name under content/, or a path to a folder with the same files. */
+export function loadContent(setting = (process.env.STRATA_SETTING ?? "medieval")): Content {
+  const dir = /[\/]/.test(setting) ? setting : join(ROOT, "content", setting);
   return {
     names: JSON.parse(readFileSync(join(dir, "names.json"), "utf8")),
     demography: JSON.parse(readFileSync(join(dir, "demography.json"), "utf8")),

@@ -23,10 +23,13 @@ const USAGE = `strata <command> [options]
   atlas    [--from RUN_DIR | --seed N --years Y ...] [--out DIR]   Build the static web Atlas
   sweep    --param KEY --values a,b,c | --variants "A:k=v,k=v;B:k=v"
            [--seeds N] [--metrics m1,m2]   Compare design variants
-  (run/eval/sweep accept --set "section.key=value,..." to override tunables)
+  (run/eval/sweep accept --set "section.key=value,..." to override tunables;
+   every command accepts --setting NAME|PATH to use another content folder)
 `;
 
 const args = parseArgs(process.argv.slice(2));
+// --setting NAME|PATH: use another content folder (names, cultures, rates) for every command.
+if (typeof args.setting === "string") process.env.STRATA_SETTING = args.setting;
 const cmd = args._.shift();
 const commands: Record<string, (a: typeof args) => number> = {
   run: cmdRun,

@@ -113,14 +113,14 @@ compressed), then a few small files per page. See [docs/DEPLOY.md](docs/DEPLOY.m
 ## The history file
 
 The simulation is a pure function: `(seed, config, content) → history`. The
-history is a JSON document (schema v7): terrain, settlements, routes, houses
+history is a JSON document (schema v8): terrain, settlements, routes, houses
 (with successive heads), titles (holders and realm over time), sites (with
 burials), legends (versions with truth labels), artifacts (owners and fate), figures (traits, family,
 hidden biological father, burial, death or fading) and events. Every event has
 a time, a place, participants with roles, and the ids of the events that
 caused it.
 
-That file is the product: the Atlas, the biographies and the stories are all
+Full reference: [docs/HISTORY_FORMAT.md](docs/HISTORY_FORMAT.md). That file is the product: the Atlas, the biographies and the stories are all
 derived from it, and a game developer could ship it as the lore of a game —
 its `artifacts` list, for example, is a ready-made loot table where every
 item has a maker, a value, a chain of owners and a resting place.
@@ -171,6 +171,7 @@ docs/              documentation (below)
 ## Documentation
 
 - [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) — how a world is generated, rule by rule
+- [docs/HISTORY_FORMAT.md](docs/HISTORY_FORMAT.md) — the history file, field by field, and how to customize a world
 - [docs/FINDINGS.md](docs/FINDINGS.md) — research notebook: experiments, numbers, lessons
 - [docs/WORKFLOW.md](docs/WORKFLOW.md) — running, evaluating and comparing worlds
 - [docs/DEPLOY.md](docs/DEPLOY.md) — building and uploading the Atlas
