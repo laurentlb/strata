@@ -82,9 +82,12 @@ async function event(id) {
   return c[id % S.world.meta.evChunk];
 }
 const events = (ids) => Promise.all(ids.map(event));
+const uniq = (xs) => [...new Set(xs)];
+const small = () => window.matchMedia("(max-width: 900px)").matches;
 function setView(opts) {
   S.highlight = opts.highlight ?? [];
   S.path = opts.path ?? [];
+  focusOn(S.highlight);
   if (opts.year !== undefined) setYear(opts.year);
   else drawMap();
 }
@@ -132,33 +135,61 @@ function buildTerrain() {
   terrainImg = off;
 }
 
+const Z = { k: 1, cx: null, cy: null }; // zoom factor and center (map units)
+const mapwrap = $("#mapwrap");
+
 function resizeMap() {
-  const r = canvas.getBoundingClientRect();
+  // The canvas is absolutely positioned: its pixel size never feeds back into the layout.
+  const r = mapwrap.getBoundingClientRect();
   const dpr = window.devicePixelRatio || 1;
-  canvas.width = Math.max(1, r.width * dpr);
-  canvas.height = Math.max(1, r.height * dpr);
+  canvas.width = Math.max(1, Math.round(r.width * dpr));
+  canvas.height = Math.max(1, Math.round(r.height * dpr));
   drawMap();
+}
+
+function mapSize() {
+  const t = S.world.terrain;
+  return t.w * t.cell;
+}
+
+function clampView() {
+  const size = mapSize();
+  Z.k = Math.max(1, Math.min(8, Z.k));
+  if (Z.cx === null) [Z.cx, Z.cy] = [size / 2, size / 2];
+  const half = size / 2 / Z.k;
+  Z.cx = Math.max(half, Math.min(size - half, Z.cx));
+  Z.cy = Math.max(half, Math.min(size - half, Z.cy));
+}
+
+/** Center the map on some settlements (only when zoomed in; at full view everything is visible). */
+function focusOn(sids) {
+  if (Z.k <= 1.01 || !sids.length) return;
+  const ss = S.world.settlements;
+  Z.cx = sids.reduce((a, s) => a + ss[s].x, 0) / sids.length;
+  Z.cy = sids.reduce((a, s) => a + ss[s].y, 0) / sids.length;
 }
 
 function drawMap() {
   if (!S.world || !terrainImg) return;
-  const t = S.world.terrain;
-  const size = t.w * t.cell;
+  clampView();
+  const size = mapSize();
   const W = canvas.width, H = canvas.height;
-  const scale = Math.min(W, H) / size;
-  view = { scale, ox: (W - size * scale) / 2, oy: (H - size * scale) / 2 };
-  const P = (x, y) => [view.ox + x * scale, view.oy + y * scale];
-  ctx.fillStyle = "#e9dfc4";
-  ctx.fillRect(0, 0, W, H);
-  ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(terrainImg, view.ox, view.oy, size * scale, size * scale);
   const dpr = window.devicePixelRatio || 1;
+  const scale = (Math.min(W, H) / size) * Z.k;
+  view = { scale, ox: W / 2 - Z.cx * scale, oy: H / 2 - Z.cy * scale };
+  const P = (x, y) => [view.ox + x * scale, view.oy + y * scale];
+  ctx.fillStyle = "#b0c4be";
+  ctx.fillRect(0, 0, W, H);
+  ctx.imageSmoothingEnabled = Z.k < 3;
+  ctx.drawImage(terrainImg, view.ox, view.oy, size * scale, size * scale);
   const year = S.year;
   const ss = S.world.settlements;
+  const small = W / dpr < 600; // phones: bigger type, fewer labels
+  const fontPx = (small ? 12 : 11) * dpr;
   // Routes.
   ctx.lineWidth = 1.2 * dpr;
   for (const [a, b, sea] of S.world.routes) {
-    ctx.strokeStyle = sea ? "rgba(60,90,110,0.45)" : "rgba(110,80,50,0.45)";
+    ctx.strokeStyle = sea ? "rgba(60,90,110,0.45)" : "rgba(110,80,50,0.5)";
     ctx.setLineDash(sea ? [2 * dpr, 4 * dpr] : [5 * dpr, 3 * dpr]);
     ctx.beginPath();
     ctx.moveTo(...P(ss[a].x, ss[a].y));
@@ -168,43 +199,50 @@ function drawMap() {
   ctx.setLineDash([]);
   // Life path / story path.
   if (S.path.length > 1) {
-    ctx.strokeStyle = "rgba(140,47,28,0.8)";
+    ctx.strokeStyle = "rgba(140,47,28,0.85)";
     ctx.lineWidth = 2.5 * dpr;
     ctx.beginPath();
     S.path.forEach((sid, i) => (i ? ctx.lineTo(...P(ss[sid].x, ss[sid].y)) : ctx.moveTo(...P(ss[sid].x, ss[sid].y))));
     ctx.stroke();
   }
-  // Sites standing this year.
-  ctx.font = `${11 * dpr}px Georgia, serif`;
+  // Dot sizes follow the zoom (gently), so a zoomed map is not a cluster of blobs.
+  const dotK = Math.max(0.6, Math.min(1.6, ((Math.min(W, H) / dpr) / 520) * Math.sqrt(Z.k)));
+  const radius = (s) => (2.2 + Math.sqrt(popAt(s, year)) / 16) * dpr * dotK;
+  // Sites standing this year (only when there is room).
   ctx.textAlign = "center";
-  const siteCount = new Map();
-  for (const s of S.world.sites) {
-    if (s.founded > year) continue;
-    const ruined = s.ruined !== null && s.ruined <= year;
-    const glyph = s.kind === "castle" ? (ruined ? "⌂" : "♜") : s.kind === "abbey" ? "✠" : s.kind === "convent" ? "✝" : s.kind === "battlefield" ? "⚔" : null;
-    if (!glyph) continue;
-    const k = siteCount.get(s.s) ?? 0;
-    siteCount.set(s.s, k + 1);
-    const [x, y] = P(ss[s.s].x, ss[s.s].y);
-    ctx.fillStyle = ruined ? "rgba(90,70,50,0.5)" : "rgba(60,40,25,0.85)";
-    ctx.fillText(glyph, x + (k - 0.5) * 12 * dpr, y - 12 * dpr);
+  ctx.textBaseline = "alphabetic";
+  if (!small || Z.k >= 2) {
+    ctx.font = `${fontPx}px Georgia, serif`;
+    const siteCount = new Map();
+    for (const s of S.world.sites) {
+      if (s.founded > year) continue;
+      const ruined = s.ruined !== null && s.ruined <= year;
+      const glyph = s.kind === "castle" ? (ruined ? "⌂" : "♜") : s.kind === "abbey" ? "✠" : s.kind === "convent" ? "✝" : s.kind === "battlefield" ? "⚔" : null;
+      if (!glyph) continue;
+      const k = siteCount.get(s.s) ?? 0;
+      siteCount.set(s.s, k + 1);
+      const [x, y] = P(ss[s.s].x, ss[s.s].y);
+      ctx.fillStyle = ruined ? "rgba(90,70,50,0.5)" : "rgba(60,40,25,0.85)";
+      ctx.fillText(glyph, x + (k - 0.5) * 12 * dpr, y - radius(ss[s.s]) - 4 * dpr);
+    }
   }
-  // Settlements (labels skip if they would overlap an earlier one).
+  // Settlements, biggest first; labels skip if they would overlap (more fit as you zoom in).
   const labelBoxes = [];
-  const order = ss.slice().sort((a, b) => popAt(b, year) - popAt(a, year));
+  const order = ss.slice().sort((a, b) => (S.highlight.includes(b.id) ? 1 : 0) - (S.highlight.includes(a.id) ? 1 : 0) || popAt(b, year) - popAt(a, year));
+  const dots = [];
   for (const s of order) {
     const [x, y] = P(s.x, s.y);
-    const pop = popAt(s, year);
-    const sizeK = Math.max(0.45, Math.min(1.3, (size * scale) / dpr / 560)); // smaller dots on small maps
-    const r = (2.5 + Math.sqrt(pop) / 14) * dpr * sizeK;
+    if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue;
+    const r = radius(s);
     const ri = realmIndex(realmAt(s.id, year));
+    const ink = REALM_INKS[((ri % REALM_INKS.length) + REALM_INKS.length) % REALM_INKS.length];
     ctx.beginPath();
     ctx.arc(x, y, r + 2.5 * dpr, 0, Math.PI * 2);
-    ctx.fillStyle = REALM_INKS[ri % REALM_INKS.length] + "55";
+    ctx.fillStyle = ink + "55";
     ctx.fill();
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = REALM_INKS[ri % REALM_INKS.length];
+    ctx.fillStyle = ink;
     ctx.fill();
     const isSeat = S.world.realms.some((rl) => rl.seat === s.id);
     if (isSeat) {
@@ -219,23 +257,35 @@ function drawMap() {
       ctx.lineWidth = 2.5 * dpr;
       ctx.stroke();
     }
-    ctx.fillStyle = "#2b2118";
-    ctx.font = `${(isSeat ? 13 : 11) * dpr}px Georgia, serif`;
+    dots.push([s, x, y, r, isSeat]);
+  }
+  for (const [s, x, y, r, isSeat] of dots) {
+    ctx.font = `${isSeat ? "bold " : ""}${fontPx * (isSeat ? 1.1 : 1)}px Georgia, serif`;
     const tw = ctx.measureText(s.name).width;
-    const box = [x - tw / 2 - 2, y + r + 2 * dpr, x + tw / 2 + 2, y + r + 14 * dpr];
+    const box = [x - tw / 2 - 3, y + r + 1 * dpr, x + tw / 2 + 3, y + r + fontPx + 3 * dpr];
     const hit = labelBoxes.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
-    if (!hit || S.highlight.includes(s.id)) {
-      labelBoxes.push(box);
-      ctx.fillText(s.name, x, y + r + 12 * dpr);
-    }
+    if (hit && !S.highlight.includes(s.id)) continue;
+    labelBoxes.push(box);
+    // A parchment halo keeps names readable over terrain and routes.
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 3 * dpr;
+    ctx.strokeStyle = "rgba(243,234,211,0.92)";
+    ctx.strokeText(s.name, x, y + r + fontPx);
+    ctx.fillStyle = "#2b2118";
+    ctx.fillText(s.name, x, y + r + fontPx);
   }
 }
 
-function nearestSettlement(ev) {
+function canvasPoint(ev) {
   const r = canvas.getBoundingClientRect();
   const dpr = window.devicePixelRatio || 1;
-  const mx = (ev.clientX - r.left) * dpr, my = (ev.clientY - r.top) * dpr;
-  let best = null, bd = 18 * dpr;
+  return [(ev.clientX - r.left) * dpr, (ev.clientY - r.top) * dpr];
+}
+
+function nearestSettlement(ev, touch = false) {
+  const [mx, my] = canvasPoint(ev);
+  const dpr = window.devicePixelRatio || 1;
+  let best = null, bd = (touch ? 28 : 18) * dpr;
   for (const s of S.world.settlements) {
     const x = view.ox + s.x * view.scale, y = view.oy + s.y * view.scale;
     const d = Math.hypot(x - mx, y - my);
@@ -243,23 +293,108 @@ function nearestSettlement(ev) {
   }
   return best;
 }
-canvas.addEventListener("click", (ev) => {
-  const s = nearestSettlement(ev);
-  if (s) location.hash = `#/place/${s.id}`;
-});
-canvas.addEventListener("mousemove", (ev) => {
+
+/** Zoom by a factor around a canvas point (keeps that point under the finger/cursor). */
+function zoomAt(px, py, factor) {
+  const before = [(px - view.ox) / view.scale, (py - view.oy) / view.scale];
+  Z.k = Math.max(1, Math.min(8, Z.k * factor));
+  const size = mapSize();
+  const scale = (Math.min(canvas.width, canvas.height) / size) * Z.k;
+  Z.cx = before[0] - (px - canvas.width / 2) / scale;
+  Z.cy = before[1] - (py - canvas.height / 2) / scale;
+  drawMap();
+}
+
+function showTip(s, ev) {
   const tip = $("#maptip");
-  const s = S.world && nearestSettlement(ev);
   if (!s) return (tip.style.display = "none");
   const lord = holderAt(S.world.lordships[s.id].holders, S.year);
   const realm = S.world.realms.find((r) => r.id === realmAt(s.id, S.year));
   tip.innerHTML = `<b>${esc(s.name)}</b> · ~${popAt(s, S.year)} souls<br>${realm ? esc(realm.name) : ""}${lord !== null ? `<br>Lord: ${esc(figName(lord))}` : ""}`;
   const r = canvas.getBoundingClientRect();
-  tip.style.left = Math.min(r.width - 200, ev.clientX - r.left + 14) + "px";
-  tip.style.top = ev.clientY - r.top + 10 + "px";
+  tip.style.left = Math.max(4, Math.min(r.width - 210, ev.clientX - r.left + 14)) + "px";
+  tip.style.top = Math.min(r.height - 70, ev.clientY - r.top + 10) + "px";
   tip.style.display = "block";
+}
+
+// Pointer gestures: drag to pan, pinch or wheel to zoom, tap to open a place, double-tap to zoom.
+const pointers = new Map();
+let gesture = null;
+let lastTap = 0;
+canvas.addEventListener("pointerdown", (ev) => {
+  canvas.setPointerCapture(ev.pointerId);
+  pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, t0: performance.now() });
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    gesture = { pinch: Math.hypot(a.x - b.x, a.y - b.y), k: Z.k };
+  }
 });
+canvas.addEventListener("pointermove", (ev) => {
+  const p = pointers.get(ev.pointerId);
+  if (!p) {
+    if (ev.pointerType === "mouse") showTip(S.world && nearestSettlement(ev), ev);
+    return;
+  }
+  const dpr = window.devicePixelRatio || 1;
+  const dx = ev.clientX - p.x, dy = ev.clientY - p.y;
+  p.x = ev.clientX;
+  p.y = ev.clientY;
+  if (pointers.size === 2 && gesture) {
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    const r = canvas.getBoundingClientRect();
+    const mid = [((a.x + b.x) / 2 - r.left) * dpr, ((a.y + b.y) / 2 - r.top) * dpr];
+    zoomAt(mid[0], mid[1], (gesture.k * (d / gesture.pinch)) / Z.k);
+  } else if (pointers.size === 1 && Z.k > 1) {
+    Z.cx -= (dx * dpr) / view.scale;
+    Z.cy -= (dy * dpr) / view.scale;
+    drawMap();
+  }
+});
+function endPointer(ev) {
+  const p = pointers.get(ev.pointerId);
+  pointers.delete(ev.pointerId);
+  if (pointers.size < 2) gesture = null;
+  if (!p || pointers.size > 0) return;
+  const moved = Math.hypot(ev.clientX - p.x0, ev.clientY - p.y0);
+  if (moved > 8 || performance.now() - p.t0 > 600) return;
+  const now = performance.now();
+  const touch = ev.pointerType !== "mouse";
+  if (touch && now - lastTap < 300) {
+    // Double tap: zoom in here.
+    lastTap = 0;
+    const [px, py] = canvasPoint(ev);
+    zoomAt(px, py, 2);
+    return;
+  }
+  lastTap = now;
+  const s = nearestSettlement(ev, touch);
+  if (!s) return;
+  if (touch) {
+    // On touch screens, wait a moment so a double tap can zoom instead.
+    setTimeout(() => {
+      if (lastTap === now) location.hash = `#/place/${s.id}`;
+    }, 300);
+  } else location.hash = `#/place/${s.id}`;
+}
+canvas.addEventListener("pointerup", endPointer);
+canvas.addEventListener("pointercancel", (ev) => {
+  pointers.delete(ev.pointerId);
+  gesture = null;
+});
+canvas.addEventListener("wheel", (ev) => {
+  ev.preventDefault();
+  const [px, py] = canvasPoint(ev);
+  zoomAt(px, py, ev.deltaY < 0 ? 1.25 : 0.8);
+}, { passive: false });
 canvas.addEventListener("mouseleave", () => ($("#maptip").style.display = "none"));
+$("#zin").addEventListener("click", () => zoomAt(canvas.width / 2, canvas.height / 2, 1.6));
+$("#zout").addEventListener("click", () => zoomAt(canvas.width / 2, canvas.height / 2, 1 / 1.6));
+$("#zfit").addEventListener("click", () => {
+  Z.k = 1;
+  Z.cx = Z.cy = null;
+  drawMap();
+});
 
 // ---------- timeline ----------
 const yearInput = $("#year");
@@ -272,7 +407,7 @@ function setYear(y) {
       const owned = S.world.lordships.some((l) => realmAt(l.id, S.year) === r.id);
       if (!owned) return "";
       const k = holderAt(r.holders, S.year);
-      return `<span class="sw" style="background:${REALM_INKS[i % REALM_INKS.length]}"></span>${esc(r.name.replace("Kingdom of ", ""))}${k !== null ? ` <span class="muted">(${esc(figName(k))})</span>` : ""}`;
+      return `<span class="sw" style="background:${REALM_INKS[i % REALM_INKS.length]}"></span>${esc(r.name.replace("Kingdom of ", ""))}${k !== null ? ` <span class="muted kname">(${esc(figName(k))})</span>` : ""}`;
     })
     .join("");
   $("#realmkey").innerHTML = key;
@@ -338,10 +473,9 @@ async function pageHome() {
     ${S.world.realms.map((r) => `<div>${esc(r.name)}: <span class="muted">${r.founded > m.startYear ? `proclaimed ${r.founded}, ` : ""}${r.law === "male_preference" ? "daughters may inherit, " : ""}${r.holders.length} rulers</span> — ${r.holders.slice(-3).map(([f, y]) => `${figLink(f)} (${y})`).join(", ")}</div>`).join("")}
   `;
   const renderCards = (a) => {
-    $("#storycards").innerHTML = stories
-      .filter((s) => !a || s.arch === a)
+    $("#storycards").innerHTML = (a ? stories.filter((s) => s.arch === a) : varied(stories))
       .slice(0, 24)
-      .map((s) => `<a class="card" href="#/story/${s.id}"><span class="t">${esc(s.title)}</span><span class="s"><span class="badge">${ARCH[s.arch] ?? s.arch}</span> ${s.from}–${s.to}</span></a>`)
+      .map((s) => `<a class="card" href="#/story/${s.id}"><span class="t">${esc(s.title)}</span><span class="s"><span class="badge">${ARCH[s.arch] ?? s.arch}</span> ${s.from}–${s.to}</span><span class="x">${esc(excerpt(s.text))}</span></a>`)
       .join("");
   };
   renderCards("");
@@ -377,7 +511,7 @@ async function pageStory(id) {
     <div class="tour"><button id="tprev">◀</button> <button id="tplay">Follow on the map</button> <button id="tnext">▶</button> <span id="tpos" class="muted"></span></div>
     ${prose(s.text)}
     <h2>People</h2>
-    <div class="cols">${s.people.map((p) => `<div>${figLink(p)} <span class="muted">${lifespan(p)}</span></div>`).join("")}</div>
+    <div class="cols">${uniq(s.people).map((p) => `<div>${figLink(p)} <span class="muted">${lifespan(p)}</span></div>`).join("")}</div>
     <h2>The record, event by event</h2>
     <ul class="timeline" id="evlist"><li class="loading">…</li></ul>`;
   const evs = await events(s.events);
@@ -633,7 +767,7 @@ async function pageEvent(id) {
     ${e.causes.length ? await why(e.causes, 0) : "<p class='muted'>The record names no cause.</p>"}
     <h2>What followed</h2>
     ${cons.length ? `<ul class="timeline">${cons.map((c) => `<li class="notable"><span class="y">${c.y}</span><a href="#/event/${c.id}" class="muted">§</a> ${markup(c.text)}</li>`).join("")}</ul>` : "<p class='muted'>Nothing the record links to it.</p>"}
-    ${e.people.length ? `<h2>People</h2><div class="cols">${e.people.map((p) => `<div>${figLink(p)} <span class="muted">${lifespan(p)}</span></div>`).join("")}</div>` : ""}`;
+    ${e.people.length ? `<h2>People</h2><div class="cols">${uniq(e.people).map((p) => `<div>${figLink(p)} <span class="muted">${lifespan(p)}</span></div>`).join("")}</div>` : ""}`;
 }
 
 function pageSearch(q) {
@@ -711,6 +845,26 @@ async function pageTreasures() {
     <div class="cols">${arts.filter((a) => ["lost", "buried", "treasury"].includes(a.fate.kind)).map((a) => `<div>${artifactLink(a)} <span class="muted">${a.fate.kind}</span></div>`).join("")}</div>`;
 }
 
+/** Best stories, taking each type in turn so the front page is varied. */
+function varied(stories) {
+  const byArch = new Map();
+  for (const s of stories) {
+    if (!byArch.has(s.arch)) byArch.set(s.arch, []);
+    byArch.get(s.arch).push(s);
+  }
+  const queues = [...byArch.values()];
+  const out = [];
+  while (queues.some((q) => q.length)) for (const q of queues) if (q.length) out.push(q.shift());
+  return out;
+}
+
+/** First sentence of a story, without markup. */
+function excerpt(text) {
+  const plain = text.replace(/\{\{.:\d+\|([^}]*)\}\}/g, "$1").replace(/\[\[.*?\]\]/g, "…");
+  const m = plain.match(/^(.{40,180}?[.!?])\s/);
+  return m ? m[1] : plain.slice(0, 160) + "…";
+}
+
 function notFound() {
   content.innerHTML = `<h1>Lost to time</h1><p>No record survives here. <a href="#/">Return to the chronicle.</a></p>`;
 }
@@ -733,6 +887,7 @@ async function route() {
   const hash = location.hash.replace(/^#\/?/, "");
   const [page, arg] = hash.split("/");
   content.scrollTop = 0;
+  if (small()) window.scrollTo(0, 0);
   try {
     if (!page) await pageHome();
     else if (page === "story") await pageStory(Number(arg));
@@ -758,11 +913,39 @@ $("#search").addEventListener("submit", (e) => {
   e.preventDefault();
   location.hash = `#/search/${encodeURIComponent($("#q").value)}`;
 });
-$("#random").addEventListener("click", () => {
-  // A random life worth reading: someone in a story, a legend, or a lord.
-  const pool = [];
-  S.index.forEach((r, id) => r[5] & 7 && pool.push(id));
-  location.hash = `#/figure/${pool[Math.floor(Math.random() * pool.length)]}`;
+$("#random").addEventListener("click", async () => {
+  // Something worth reading: a story, a legend, a treasure, or a life that matters.
+  const pick = (xs) => xs[Math.floor(Math.random() * xs.length)];
+  const roll = Math.random();
+  if (roll < 0.35) {
+    const stories = await load("stories.json");
+    location.hash = `#/story/${pick(stories.slice(0, 120)).id}`;
+  } else if (roll < 0.5) {
+    const legends = await load("legends.json");
+    location.hash = `#/legend/${pick(legends).id}`;
+  } else if (roll < 0.65) {
+    const arts = await load("artifacts.json");
+    location.hash = `#/artifact/${pick(arts.slice().sort((a, b) => b.score - a.score).slice(0, 60)).id}`;
+  } else {
+    const pool = [];
+    S.index.forEach((r, id) => r[5] & 7 && pool.push(id));
+    location.hash = `#/figure/${pick(pool)}`;
+  }
+});
+// Phones: the map can be hidden to read; the choice is remembered.
+if (localStorage.getItem("strata.nomap") === "1") document.body.classList.add("nomap");
+$("#maptoggle").addEventListener("click", () => {
+  const off = document.body.classList.toggle("nomap");
+  localStorage.setItem("strata.nomap", off ? "1" : "0");
+  if (!off) requestAnimationFrame(() => {
+    resizeMap();
+    drawDensity();
+  });
+});
+$("#yearlabel").addEventListener("click", async () => {
+  const eras = await load("eras.json");
+  const era = eras.filter((e) => e.from <= S.year).pop() ?? eras[0];
+  location.hash = `#/era/${era.from}`;
 });
 
 // ---------- boot ----------
@@ -778,9 +961,13 @@ $("#random").addEventListener("click", () => {
   resizeMap();
   drawDensity();
   setYear(world.meta.startYear);
-  window.addEventListener("resize", () => {
-    resizeMap();
-    drawDensity();
-  });
+  let pending = 0;
+  new ResizeObserver(() => {
+    cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(() => {
+      resizeMap();
+      drawDensity();
+    });
+  }).observe(mapwrap);
   route();
 })();

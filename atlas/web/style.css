@@ -43,8 +43,13 @@ button:hover { background: var(--paper-3); }
 .dig { font-size: 14px; color: var(--ink-2); cursor: pointer; user-select: none; }
 main { flex: 1; display: flex; min-height: 0; }
 #mapcol { width: 46%; display: flex; flex-direction: column; border-right: 1px solid var(--rule); min-height: 0; }
-#mapwrap { flex: 1; position: relative; min-height: 0; }
-#map { width: 100%; height: 100%; display: block; cursor: crosshair; }
+#mapwrap { flex: 1; position: relative; min-height: 0; overflow: hidden; }
+#map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+.zoom { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.zoom button { width: 32px; height: 32px; padding: 0; font-size: 18px; line-height: 1; background: rgba(243, 234, 211, 0.92); }
+.hbtns { display: flex; gap: 8px; align-items: center; }
+.mobile-only { display: none; }
+#yearlabel { color: var(--ink); border: 0; cursor: pointer; }
 #maptip {
   position: absolute; pointer-events: none; display: none; padding: 3px 8px; font-size: 13px;
   background: var(--paper); border: 1px solid var(--rule); border-radius: 3px; box-shadow: 0 2px 6px rgba(60, 40, 20, 0.2);
@@ -71,6 +76,7 @@ h3 { font-size: 17px; margin: 18px 0 6px; }
 .card:hover { background: var(--paper-3); color: var(--ink); }
 .card .t { font-weight: bold; display: block; }
 .card .s { font-size: 13px; color: var(--ink-2); display: block; margin-top: 4px; }
+.card .x { font-size: 13px; color: var(--ink-2); display: block; margin-top: 4px; font-style: italic; }
 .badge {
   display: inline-block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; padding: 0 6px;
   border: 1px solid var(--rule); border-radius: 2px; color: var(--ink-2); background: var(--paper); margin-right: 4px;
@@ -126,8 +132,38 @@ ul.timeline li.current { background: rgba(140, 47, 28, 0.08); }
 ul.timeline li.current::before { background: var(--accent); box-shadow: 0 0 0 3px rgba(140, 47, 28, 0.25); }
 .intro { background: var(--paper-2); border: 1px solid var(--rule); padding: 12px 16px; border-radius: 3px; }
 @media (max-width: 900px) {
-  main { flex-direction: column; }
-  #mapcol { width: 100%; height: 48vh; border-right: 0; border-bottom: 1px solid var(--rule); }
-  #content { padding: 16px; }
-  #search input { width: 160px; }
+  /* Phones and small tablets: one column, the page scrolls (not an inner panel). */
+  html, body { height: auto; }
+  body { display: block; font-size: 17px; }
+  header { position: sticky; top: 0; z-index: 10; padding: 6px 10px; gap: 6px; }
+  .brand { font-size: 19px; }
+  .subtitle { display: none; }
+  #search { order: 3; flex-basis: 100%; }
+  #search input { width: 100%; font-size: 16px; padding: 6px 10px; }
+  .hbtns { margin-left: auto; gap: 6px; }
+  .hbtns button { padding: 5px 9px; }
+  .dig span { display: none; }
+  .dig::after { content: "Secrets"; font-size: 13px; }
+  .mobile-only { display: inline-block; }
+  main { display: block; }
+  #mapcol { width: 100%; border-right: 0; border-bottom: 1px solid var(--rule); }
+  #mapwrap { flex: none; height: min(82vw, 52vh); }
+  body.nomap #mapcol { display: none; }
+  #timeline { padding: 4px 10px 8px; }
+  #realmkey .kname { display: none; }
+  #realmkey { font-size: 11px; }
+  #content { padding: 14px 14px 60px; overflow: visible; max-width: none; }
+  h1 { font-size: 25px; }
+  .cards { grid-template-columns: 1fr; }
+  .cols { columns: 1; }
+  .tree { grid-template-columns: 1fr; }
+  .tree .gen { flex-direction: row; flex-wrap: wrap; }
+  .tree .gen .pbox { flex: 1 1 140px; }
+  dl.facts { grid-template-columns: 1fr; gap: 0; }
+  dl.facts dt { margin-top: 6px; }
+  .traits { grid-template-columns: 80px 1fr 80px; }
+  .prose p { text-align: left; }
+  ul.timeline li { padding: 5px 0 5px 12px; }
+  .tour { top: 92px; }
+  .filters button { padding: 6px 10px; }
 }

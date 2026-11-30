@@ -347,11 +347,12 @@ export function sift(h: History): Story[] {
     const houseId = e.participants[0].id;
     const related = h.events.filter((x) => (x.type === "loan" || x.type === "default" || x.type === "sale") && x.participants.some((p) => p.kind === "house" && p.id === houseId) && x.tick <= e.tick).map((x) => x.id);
     if (related.length < 2) continue;
-    const ids = [...new Set([...related, e.id])].sort((a, b) => a - b);
+    // Only the last steps of the fall make the story (a century of loans is not a tale).
+    const ids = [...new Set([...related.slice(-4), e.id])].sort((a, b) => a - b);
     stories.push({
       archetype: "ruin",
       title: `The ruin of the House of ${h.houses[houseId].name} (${year(e.tick)})`,
-      score: 30 + related.length * 4,
+      score: 30 + Math.min(4, related.length) * 5,
       fromTick: h.events[ids[0]].tick,
       toTick: e.tick,
       eventIds: ids,
@@ -360,5 +361,5 @@ export function sift(h: History): Story[] {
   }
 
   stories.sort((a, b) => b.score - a.score || a.fromTick - b.fromTick);
-  return stories.map((s, i) => ({ ...s, id: i }));
+  return stories.map((s, i) => ({ ...s, id: i, protagonists: [...new Set(s.protagonists)] }));
 }

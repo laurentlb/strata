@@ -11,14 +11,20 @@
   <a href="#/" class="brand"><span class="mark">❦</span> Strata Atlas</a>
   <span class="subtitle" id="subtitle"></span>
   <form id="search" autocomplete="off"><input id="q" type="search" placeholder="Search people, houses, places…"></form>
-  <button id="random" title="Open a random life">Random life</button>
-  <label class="dig" title="Reveal every hidden truth at once"><input type="checkbox" id="digall"> Reveal all secrets</label>
+  <div class="hbtns">
+    <button id="random" title="Open something worth reading, at random">Surprise me</button>
+    <button id="maptoggle" class="mobile-only" title="Show or hide the map">Map</button>
+    <label class="dig" title="Reveal every hidden truth at once"><input type="checkbox" id="digall"> <span>Reveal secrets</span></label>
+  </div>
 </header>
 <main>
   <section id="mapcol">
-    <div id="mapwrap"><canvas id="map"></canvas><div id="maptip"></div></div>
+    <div id="mapwrap">
+      <canvas id="map"></canvas><div id="maptip"></div>
+      <div class="zoom"><button id="zin" title="Zoom in">+</button><button id="zout" title="Zoom out">−</button><button id="zfit" title="Whole map">⤢</button></div>
+    </div>
     <div id="timeline">
-      <div class="tl-row"><span id="yearlabel"></span><span id="realmkey"></span></div>
+      <div class="tl-row"><a id="yearlabel" title="See this age"></a><span id="realmkey"></span></div>
       <canvas id="density"></canvas>
       <input type="range" id="year" min="0" max="1" step="1">
     </div>
