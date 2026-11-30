@@ -1,0 +1,100 @@
+// Invariant checks over a History. Any violation is a bug in the simulation.
+
+import { History, TICKS_PER_YEAR } from "../core/types";
+
+export function checkHistory(h: History, maxReported = 20): string[] {
+  const out: string[] = [];
+  const fail = (msg: string) => {
+    if (out.length < maxReported) out.push(msg);
+    else if (out.length === maxReported) out.push("... (more violations truncated)");
+  };
+  const figs = h.figures;
+  const end = h.meta.endTick;
+
+  // Tables: ids equal indices.
+  figs.forEach((f, i) => f.id !== i && fail(`figure index ${i} has id ${f.id}`));
+  h.events.forEach((e, i) => e.id !== i && fail(`event index ${i} has id ${e.id}`));
+  h.houses.forEach((x, i) => x.id !== i && fail(`house index ${i} has id ${x.id}`));
+  h.settlements.forEach((x, i) => x.id !== i && fail(`settlement index ${i} has id ${x.id}`));
+
+  // Events: chronological, causes point backwards, references valid.
+  const table = { figure: figs.length, settlement: h.settlements.length, house: h.houses.length };
+  let prevTick = -Infinity;
+  for (const e of h.events) {
+    if (e.tick < prevTick) fail(`event ${e.id} out of order (tick ${e.tick} < ${prevTick})`);
+    prevTick = e.tick;
+    if (e.tick < 0 || e.tick > end) fail(`event ${e.id} tick ${e.tick} outside [0, ${end}]`);
+    if (e.place !== null && (e.place < 0 || e.place >= h.settlements.length)) fail(`event ${e.id} bad place ${e.place}`);
+    for (const c of e.causes) {
+      if (c < 0 || c >= e.id) fail(`event ${e.id} cause ${c} is not an earlier event`);
+      else if (h.events[c].tick > e.tick) fail(`event ${e.id} caused by later event ${c}`);
+    }
+    for (const p of e.participants) {
+      if (p.id < 0 || p.id >= table[p.kind]) fail(`event ${e.id} bad ${p.kind} participant ${p.id}`);
+    }
+  }
+
+  // Figures.
+  const birthEvents = new Set<number>();
+  const deathEvents = new Map<number, number>();
+  for (const e of h.events) {
+    if (e.type === "birth") birthEvents.add(e.participants.find((p) => p.role === "child")!.id);
+    if (e.type === "death") {
+      const id = e.participants[0].id;
+      if (deathEvents.has(id)) fail(`figure ${id} has two death events`);
+      deathEvents.set(id, e.tick);
+    }
+  }
+  for (const f of figs) {
+    if (f.houseId < 0 || f.houseId >= h.houses.length) fail(`figure ${f.id} bad house ${f.houseId}`);
+    if (f.deathTick !== null) {
+      if (f.deathTick < f.birthTick) fail(`figure ${f.id} dies before birth`);
+      if (f.deathCause === null) fail(`figure ${f.id} dead without cause`);
+      if (deathEvents.get(f.id) !== f.deathTick) fail(`figure ${f.id} death event missing or mismatched`);
+    } else if (deathEvents.has(f.id)) fail(`figure ${f.id} has a death event but is alive`);
+    if ((end - f.birthTick) / TICKS_PER_YEAR > 110 && f.deathTick === null) fail(`figure ${f.id} older than 110`);
+    if (f.origin === "born" && !birthEvents.has(f.id)) fail(`born figure ${f.id} has no birth event`);
+    if (f.origin !== "born" && birthEvents.has(f.id)) fail(`${f.origin} figure ${f.id} has a birth event`);
+
+    for (const [role, pid] of [["father", f.fatherId], ["mother", f.motherId]] as const) {
+      if (pid === null) continue;
+      if (pid >= f.id) fail(`figure ${f.id} ${role} ${pid} has a higher id`);
+      const p = figs[pid];
+      if (!p) continue;
+      if (!p.childIds.includes(f.id)) fail(`figure ${f.id} missing from ${role}'s children`);
+      const ageAtBirth = (f.birthTick - p.birthTick) / TICKS_PER_YEAR;
+      if (ageAtBirth < 12 || ageAtBirth > (role === "mother" ? 55 : 80))
+        fail(`figure ${f.id}: ${role} aged ${ageAtBirth.toFixed(1)} at birth`);
+      const limit = role === "mother" ? f.birthTick : f.birthTick - 9;
+      if (p.deathTick !== null && p.deathTick < limit) fail(`figure ${f.id}: ${role} dead before birth/conception`);
+      if (p.sex !== (role === "mother" ? "F" : "M")) fail(`figure ${f.id}: ${role} has wrong sex`);
+    }
+    for (const sp of f.spouseIds) {
+      if (!figs[sp]?.spouseIds.includes(f.id)) fail(`figure ${f.id} spouse ${sp} not symmetric`);
+      if (figs[sp]?.sex === f.sex) fail(`figure ${f.id} married same sex (not modeled yet)`);
+    }
+  }
+
+  // Marriages: no bigamy, no marriage of close kin (parents/siblings), both alive.
+  const currentSpouse = new Map<number, number>();
+  const deathTick = (id: number) => figs[id].deathTick ?? Infinity;
+  for (const e of h.events) {
+    if (e.type !== "marriage") continue;
+    const [a, b] = e.participants.map((p) => p.id);
+    for (const x of [a, b]) {
+      if (deathTick(x) < e.tick) fail(`marriage ${e.id}: figure ${x} already dead`);
+      const prev = currentSpouse.get(x);
+      if (prev !== undefined && deathTick(prev) > e.tick && deathTick(x) > e.tick)
+        fail(`marriage ${e.id}: figure ${x} still married to living ${prev}`);
+    }
+    currentSpouse.set(a, b);
+    currentSpouse.set(b, a);
+    const fa = figs[a];
+    const fb = figs[b];
+    const parentsA = [fa.fatherId, fa.motherId].filter((x) => x !== null);
+    const parentsB = [fb.fatherId, fb.motherId].filter((x) => x !== null);
+    if (parentsA.includes(b) || parentsB.includes(a)) fail(`marriage ${e.id}: parent and child`);
+    if (parentsA.some((p) => parentsB.includes(p))) fail(`marriage ${e.id}: siblings`);
+  }
+  return out;
+}

@@ -1,0 +1,78 @@
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { Content, DEFAULT_CONFIG, History, SimConfig } from "../core/types";
+
+export const ROOT = join(dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..", "..");
+
+export function loadContent(setting = "medieval"): Content {
+  const dir = join(ROOT, "content", setting);
+  return {
+    names: JSON.parse(readFileSync(join(dir, "names.json"), "utf8")),
+    demography: JSON.parse(readFileSync(join(dir, "demography.json"), "utf8")),
+  };
+}
+
+/** Minimal --key value / --flag parser. Positional args go to `_`. */
+export function parseArgs(argv: string[]): { _: string[]; [k: string]: string | string[] | boolean } {
+  const out: { _: string[]; [k: string]: string | string[] | boolean } = { _: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith("--")) {
+      const key = a.slice(2);
+      const next = argv[i + 1];
+      if (next !== undefined && !next.startsWith("--")) {
+        out[key] = next;
+        i++;
+      } else out[key] = true;
+    } else out._.push(a);
+  }
+  return out;
+}
+
+export function num(v: unknown, dflt: number): number {
+  return typeof v === "string" ? Number(v) : dflt;
+}
+
+export function configFromArgs(args: Record<string, unknown>): SimConfig {
+  return {
+    ...DEFAULT_CONFIG,
+    seed: num(args.seed, DEFAULT_CONFIG.seed),
+    years: num(args.years, DEFAULT_CONFIG.years),
+    settlementCount: num(args.settlements, DEFAULT_CONFIG.settlementCount),
+    foundingHouseholds: num(args.households, DEFAULT_CONFIG.foundingHouseholds),
+  };
+}
+
+export function writeJson(path: string, data: unknown, pretty = true): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, JSON.stringify(data, null, pretty ? 1 : undefined) + "\n");
+}
+
+export function readJson<T>(path: string): T {
+  return JSON.parse(readFileSync(path, "utf8")) as T;
+}
+
+export function hashHistory(h: History): string {
+  return createHash("sha256").update(JSON.stringify(h)).digest("hex").slice(0, 16);
+}
+
+export function fmt(x: number | undefined): string {
+  if (x === undefined || Number.isNaN(x)) return "—";
+  if (Number.isInteger(x)) return String(x);
+  return Math.abs(x) >= 100 ? x.toFixed(0) : Math.abs(x) >= 10 ? x.toFixed(1) : x.toFixed(2);
+}
+
+const BARS = "▁▂▃▄▅▆▇█";
+export function sparkline(xs: number[]): string {
+  const max = Math.max(...xs);
+  const min = Math.min(0, ...xs);
+  if (max === min) return BARS[0].repeat(xs.length);
+  return xs.map((x) => BARS[Math.round(((x - min) / (max - min)) * (BARS.length - 1))]).join("");
+}
+
+export function table(headers: string[], rows: string[][]): string {
+  const lines = [`| ${headers.join(" | ")} |`, `|${headers.map(() => "---").join("|")}|`];
+  for (const r of rows) lines.push(`| ${r.join(" | ")} |`);
+  return lines.join("\n");
+}

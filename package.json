@@ -1,0 +1,23 @@
+{
+  "name": "strata",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Strata: procedural world-history simulator",
+  "scripts": {
+    "strata": "tsx src/cli/main.ts",
+    "sim": "tsx src/cli/main.ts run",
+    "eval": "tsx src/cli/main.ts eval",
+    "inspect": "tsx src/cli/main.ts inspect",
+    "compare": "tsx src/cli/main.ts compare",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test && npm run eval"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^3.2.7"
+  }
+}

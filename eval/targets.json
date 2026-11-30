@@ -1,0 +1,19 @@
+{
+  "mortality.e0": { "min": 25, "max": 40, "why": "medieval life expectancy at birth ~25-35 (elites a bit more)" },
+  "mortality.e15": { "min": 25, "max": 40, "why": "survivors of childhood lived to ~45-55 on average" },
+  "mortality.infantPct": { "min": 15, "max": 30, "why": "~20-30% died in first year" },
+  "mortality.under5Pct": { "min": 25, "max": 45, "why": "~30-50% died before 5" },
+  "mortality.reached60Pct": { "min": 15, "max": 45, "why": "a minority of adults reached 60" },
+  "fertility.childrenPerMarriedWoman45": { "min": 4, "max": 8, "why": "5-7 births per completed marriage" },
+  "fertility.childlessMarriedPct": { "min": 5, "max": 20, "why": "infertility + early widowhood" },
+  "marriage.firstAgeF": { "min": 15, "max": 24, "why": "elite women married young" },
+  "marriage.firstAgeM": { "min": 19, "max": 30, "why": "men later than women" },
+  "marriage.neverMarriedAt30Pct": { "min": 5, "max": 30, "why": "some never marry (clergy, poverty)" },
+  "deaths.childbirthPct": { "min": 1, "max": 8, "why": "maternal mortality ~1-2% per birth" },
+  "deaths.plaguePct": { "min": 1, "max": 20, "why": "epidemics matter but don't dominate (200y)" },
+  "deaths.faminePct": { "min": 1, "max": 15, "why": "famines kill, mostly the weak" },
+  "pop.growthPctPerYear": { "min": -0.3, "max": 0.6, "why": "pre-modern growth ~0-0.5%/yr; must not explode or die" },
+  "pop.min": { "min": 50, "why": "society must not collapse to nothing" },
+  "lineage.maxGenerations": { "min": 6, "why": "200 years should give 7-9 generations" },
+  "houses.with10plusMembers": { "min": 10, "why": "enough large families to carry stories" }
+}

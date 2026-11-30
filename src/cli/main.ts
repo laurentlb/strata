@@ -1,0 +1,33 @@
+import { parseArgs } from "./common";
+import { cmdCompare } from "./compare";
+import { cmdEval } from "./eval";
+import { cmdInspect } from "./inspect";
+import { cmdRun } from "./run";
+
+const USAGE = `strata <command> [options]
+
+  run      [--seed N] [--years N] [--settlements N] [--households N] [--out DIR]
+           Simulate one world → runs/seed-N/{history.json, stats.json, report.md}
+  eval     [--seeds N] [--seed-start N] [--years N] [--update-baseline] [--strict]
+           Multi-seed evaluation: invariants, determinism, plausibility targets,
+           diff vs eval/baseline.json → runs/eval/latest.md
+  compare  A B [--threshold PCT]
+           Metric diff between two runs or evals
+  inspect  [RUN_DIR] [--figure ID | --event ID | --year Y | --house ID |
+                      --random N [--adults] [--pick SEED] | --busiest N]
+           Read lives and events (no option: overview)
+`;
+
+const args = parseArgs(process.argv.slice(2));
+const cmd = args._.shift();
+const commands: Record<string, (a: typeof args) => number> = {
+  run: cmdRun,
+  eval: cmdEval,
+  compare: cmdCompare,
+  inspect: cmdInspect,
+};
+if (!cmd || !commands[cmd]) {
+  console.log(USAGE);
+  process.exit(cmd ? 2 : 0);
+}
+process.exit(commands[cmd](args));
