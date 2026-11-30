@@ -280,7 +280,7 @@ export function computeStats(h: History): Stats {
   s["politics.realmsAtEnd"] = h.titles.filter((t) => t.kind === "realm" && h.titles.some((l) => l.kind === "lordship" && l.lieges.length && l.lieges[l.lieges.length - 1].realmId === t.id)).length;
   s["politics.epithets"] = figs.filter((f) => f.epithet && !["the Younger", "the Elder"].includes(f.epithet)).length;
   // ---- economy ----
-  const lastW = (x: (typeof h.houses)[number]) => (x.wealthByDecade.length ? x.wealthByDecade[x.wealthByDecade.length - 1] : 0);
+  const lastW = (x: (typeof h.houses)[number]): number => (x.wealthByDecade.length ? (x.wealthByDecade[x.wealthByDecade.length - 1] ?? 0) : 0);
   const liveHouses = headed.filter(lastHeadInRecord);
   const wealths = liveHouses.map(lastW).sort((a, b) => a - b);
   const pos = wealths.map((x) => Math.max(0, x));
@@ -310,7 +310,7 @@ export function computeStats(h: History): Stats {
   const wealthAt = (f: Figure) => {
     const hs = h.houses[f.houseId].wealthByDecade;
     const d = Math.min(hs.length - 1, Math.floor(((f.deathTick ?? end) as number) / DECADE));
-    return d >= 0 ? hs[d] : 0;
+    return d >= 0 ? (hs[d] ?? 0) : 0;
   };
   const adultDeaths = dead.filter((f) => lifespan(f) >= 20 && f.origin === "born");
   const richD = adultDeaths.filter((f) => wealthAt(f) >= 250).map(lifespan);

@@ -669,7 +669,7 @@ async function pageHouse(id) {
     <h1>House ${esc(h.name)}</h1>
     <div class="meta">${{ founder: "An old house", upstart: "A family risen from the common folk", commoner: "A family of common origin", cadet: "A cadet branch" }[h.origin] ?? h.origin} · founded ${h.founded} by ${figLink(h.founder)}${h.ext ? ` · died out ${h.ext}` : ""}</div>
     ${h.parent !== null ? `<p>A branch of ${houseLink(h.parent)}.</p>` : ""}
-    ${h.wealth ? `<p>${OCC[h.occ] ?? h.occ} · fortune by decade ${sparkline(h.wealth.map((x) => Math.max(0, x)))} <span class="muted">now ${h.wealth.at(-1)} marks (${tierWord(h.wealth.at(-1))})</span></p>` : ""}
+    ${h.wealth ? `<p>${OCC[h.occ] ?? h.occ} · fortune by decade ${sparkline(h.wealth.filter((x) => x !== null).map((x) => Math.max(0, x)))} <span class="muted">${h.ext ? "at the end" : "now"} ${h.wealth.at(-1) ?? 0} marks (${tierWord(h.wealth.at(-1) ?? 0)})</span></p>` : ""}
     ${branches.length ? `<p>Branches: ${branches.map((b) => houseLink(b.id)).join(", ")}</p>` : ""}
     <h2>Heads of the house</h2>
     <ul class="timeline">${h.heads.map(([f, y]) => `<li class="notable"><span class="y">${y}</span>${figLink(f)} <span class="muted">${lifespan(f)}</span></li>`).join("") || "<li class='muted'>No recorded heads.</li>"}</ul>

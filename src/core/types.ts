@@ -103,8 +103,8 @@ export interface House {
   heads: { figureId: Id; fromTick: Tick }[];
   /** How the house lives. Changes when a merchant house buys land, or a lord's house is ruined. */
   occupation: Occupation;
-  /** Wealth in silver marks at each decade boundary (negative = in debt). */
-  wealthByDecade: number[];
+  /** Wealth in silver marks at each decade boundary from the start of the history (null before the house existed; negative = in debt). */
+  wealthByDecade: (number | null)[];
 }
 
 export type ArtifactKind = "crown" | "seal" | "sword" | "ring" | "brooch" | "chalice" | "reliquary" | "tapestry" | "book" | "helm";

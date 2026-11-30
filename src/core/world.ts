@@ -215,7 +215,8 @@ export class World {
       parentHouseId,
       heads: [],
       occupation: origin === "founder" || origin === "cadet" ? "knight" : origin === "commoner" ? "peasant" : "yeoman",
-      wealthByDecade: [],
+      // Aligned with the decades of the history: one empty entry per decade already recorded before this house existed.
+      wealthByDecade: new Array(tick > 0 ? Math.ceil(tick / (10 * TICKS_PER_YEAR)) : 0).fill(null),
     };
     this.houses.push(h);
     this.wealth.set(h.id, this.content.economy.startWealth[h.occupation] ?? 0);

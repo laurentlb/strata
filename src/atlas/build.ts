@@ -17,6 +17,7 @@ import { History, Id, TICKS_PER_YEAR, TRAIT_NAMES, WorldEvent } from "../core/ty
 import { Narrator, biography } from "../narrate/biography";
 import { artifactScore, eventSentence, tellStory } from "../narrate/story";
 import { buildCases } from "./cases";
+import { worldStats } from "./worldstats";
 
 export const FIG_CHUNK = 250;
 export const EV_CHUNK = 500;
@@ -212,6 +213,9 @@ export function buildAtlas(h: History, outDir: string, webDir: string): { files:
       cursed: h.legends.find((l) => l.kind === "cursed" && l.subjectId === a.id)?.id ?? null,
     })),
   );
+
+  // ---- world statistics ----
+  write("stats.json", worldStats(h, n));
 
   // ---- open cases ----
   write("cases.json", buildCases(h, n, eventText));

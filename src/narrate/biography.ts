@@ -434,7 +434,7 @@ export function biography(n: Narrator, id: Id): string {
     const house = h.houses[f.houseId];
     const endT = f.deathTick ?? h.meta.endTick;
     const d = Math.min(house.wealthByDecade.length - 1, Math.floor(endT / (10 * TICKS_PER_YEAR)));
-    const wl = d >= 0 ? house.wealthByDecade[d] : 0;
+    const wl = d >= 0 ? (house.wealthByDecade[d] ?? 0) : 0;
     const word = wl < 0 ? "deep in debt" : wl < 15 ? "poor" : wl < 80 ? "of modest means" : wl < 250 ? "comfortable" : wl < 800 ? "rich" : "very rich";
     const occ: Record<string, string> = { landed: "a landed house", knight: "a knightly house", merchant: "a merchant house", craftsman: "a house of craftsmen", steward: "a house of stewards", yeoman: "a yeoman family", peasant: "a peasant family" };
     if (f.origin !== "born" || house.heads.length) endLines.push(`${His} family, ${occ[house.occupation] ?? "a family"}, was ${word}${f.deathTick !== null ? " at " + (f.sex === "M" ? "his" : "her") + " death" : ""}.`);
