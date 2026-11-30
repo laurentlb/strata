@@ -4,6 +4,7 @@
 
 import { FadeReason, Figure, HouseOrigin, Id, Origin, Sex, TICKS_PER_YEAR, Tick } from "../types";
 import { World } from "../world";
+import { onTitleHolderGone, titleAnchors } from "./titles";
 
 const MINOR_AGE = 16;
 
@@ -38,9 +39,10 @@ export function successor(w: World, root: Id, exclude: Id): Id | null {
   return null;
 }
 
-/** Called when a figure dies: handle succession if they headed a house. */
-export function onDeath(w: World, tick: Tick, id: Id, deathEventId: Id): void {
-  handleHeadLoss(w, tick, id, deathEventId);
+/** Called when a figure leaves the record by death or exile: house and title succession. */
+export function leftRecord(w: World, tick: Tick, id: Id, causeEventId: Id): void {
+  handleHeadLoss(w, tick, id, causeEventId);
+  onTitleHolderGone(w, tick, id, causeEventId);
 }
 
 function handleHeadLoss(w: World, tick: Tick, id: Id, causeEventId: Id): void {
@@ -158,6 +160,11 @@ function anchoredSet(w: World, tick: Tick): Set<Id> {
     const mother = w.figures[head].motherId;
     if (mother !== null && w.isActive(mother)) anchored.add(mother);
   }
+  // Title holders, and people caught up in recent drama (story-based anchoring), stay in the record.
+  for (const id of titleAnchors(w)) anchored.add(id);
+  const storyTicks = w.content.drama.storyAnchorYears * TICKS_PER_YEAR;
+  for (const [id, t] of w.lastDramaTick) if (tick - t < storyTicks && w.isActive(id)) anchored.add(id);
+  for (const id of w.grudges.keys()) if (w.isActive(id)) anchored.add(id);
   // Minors follow their parents.
   for (const id of w.active) {
     const f = w.figures[id];
@@ -193,6 +200,7 @@ export function yearlyHouses(w: World, tick: Tick): void {
     }
     let reason: FadeReason;
     if (st.celibate) reason = "church";
+    else if (f.sex === "F" && spouse === null && f.spouseIds.length > 0) reason = rng.int(2) === 0 ? "church" : "obscurity"; // widow
     else if (f.sex === "F" && spouse === null) reason = rng.int(2) === 0 ? "married_away" : "obscurity";
     else reason = (["emigrated", "service", "obscurity"] as const)[rng.int(3)];
     const minors = minorsOf(w, id, tick);

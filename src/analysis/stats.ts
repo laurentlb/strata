@@ -200,6 +200,49 @@ export function computeStats(h: History): Stats {
   s["record.eventsPerAdult"] = mean(adultsInRecord.map((f) => evCount[f.id]));
   s["record.causedEventsPct"] = (100 * h.events.filter((e) => e.causes.length > 0).length) / Math.max(1, h.events.length);
 
+  // ---- drama & story structure ----
+  const count = (t: string) => h.events.filter((e) => e.type === t).length;
+  const murders = h.events.filter((e) => e.type === "murder");
+  s["drama.murders"] = murders.length;
+  s["drama.secretMurderPct"] = (100 * murders.filter((e) => e.data?.secret).length) / Math.max(1, murders.length);
+  const acc = h.events.filter((e) => e.type === "accusation");
+  s["drama.accusations"] = acc.length;
+  s["drama.falseAccusationPct"] = (100 * acc.filter((e) => !e.data?.true).length) / Math.max(1, acc.length);
+  const veng = h.events.filter((e) => e.type === "vengeance");
+  s["drama.vengeanceAttempts"] = veng.length;
+  s["drama.vengeanceKills"] = veng.filter((e) => e.data?.outcome === "killed").length;
+  s["drama.feuds"] = count("feud");
+  s["drama.reconciliations"] = count("reconciliation");
+  s["drama.usurpations"] = count("usurpation");
+  s["drama.executions"] = count("execution");
+  s["drama.duels"] = count("duel");
+  s["drama.rivalries"] = count("rivalry");
+  s["war.wars"] = count("war");
+  s["war.battles"] = count("battle");
+  s["war.conquests"] = count("conquest");
+  s["war.battleDeaths"] = dead.filter((f) => f.deathCause === "battle").length;
+  const adultMaleDeaths = dead.filter((f) => f.sex === "M" && lifespan(f) >= 16);
+  s["drama.violentAdultMaleDeathPct"] =
+    (100 * adultMaleDeaths.filter((f) => ["murdered", "slain", "executed", "battle"].includes(f.deathCause!)).length) /
+    Math.max(1, adultMaleDeaths.length);
+  // Causal depth: longest chain of causes leading to each event, and the time it spans.
+  const depthE = new Array(h.events.length).fill(0);
+  const rootTick = h.events.map((e) => e.tick);
+  for (const e of h.events)
+    for (const c of e.causes) {
+      depthE[e.id] = Math.max(depthE[e.id], depthE[c] + 1);
+      rootTick[e.id] = Math.min(rootTick[e.id], rootTick[c]);
+    }
+  s["story.maxCausalDepth"] = Math.max(0, ...depthE);
+  s["story.eventsDepth4plus"] = depthE.filter((x) => x >= 4).length;
+  const DRAMA = new Set(["rivalry", "duel", "plot", "murder", "accusation", "vengeance", "feud", "reconciliation", "execution", "usurpation", "war", "battle", "conquest"]);
+  const dramaEvents = h.events.filter((e) => DRAMA.has(e.type));
+  s["story.maxChainYears"] = Math.max(0, ...dramaEvents.map((e) => (e.tick - rootTick[e.id]) / TICKS_PER_YEAR));
+  s["story.generationalChains"] = dramaEvents.filter((e) => e.tick - rootTick[e.id] >= 25 * TICKS_PER_YEAR).length;
+  const inDrama = new Set<number>();
+  for (const e of dramaEvents) for (const p of e.participants) if (p.kind === "figure") inDrama.add(p.id);
+  s["story.adultsInDramaPct"] = (100 * adultsInRecord.filter((f) => inDrama.has(f.id)).length) / Math.max(1, adultsInRecord.length);
+
   const fadeReasons: Record<string, number> = {};
   for (const f of figs) if (f.fadeReason) fadeReasons[f.fadeReason] = (fadeReasons[f.fadeReason] ?? 0) + 1;
 

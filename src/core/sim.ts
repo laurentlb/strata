@@ -3,7 +3,10 @@
 import { births, deaths, marriages } from "./systems/demography";
 import { disasters, recordPopulation } from "./systems/disasters";
 import { generateGeography } from "./systems/geography";
+import { drama } from "./systems/drama";
 import { createHousehold, yearlyHouses } from "./systems/houses";
+import { setupTitles } from "./systems/titles";
+import { warSystem } from "./systems/war";
 import { Content, GENERATOR_VERSION, History, SCHEMA_VERSION, SimConfig, TICKS_PER_YEAR } from "./types";
 import { World } from "./world";
 
@@ -38,6 +41,7 @@ export function simulate(config: SimConfig, baseContent: Content): History {
     while (sid < w.settlements.length - 1 && r >= w.settlements[sid].capacity) r -= w.settlements[sid++].capacity;
     createHousehold(w, 0, sid, "founder", []);
   }
+  setupTitles(w, 0);
   const endTick = config.years * TICKS_PER_YEAR;
   recordPopulation(w, 0);
   for (let tick = 1; tick <= endTick; tick++) {
@@ -45,6 +49,8 @@ export function simulate(config: SimConfig, baseContent: Content): History {
     deaths(w, tick);
     marriages(w, tick);
     births(w, tick);
+    drama(w, tick);
+    warSystem(w, tick);
     yearlyHouses(w, tick);
     recordPopulation(w, tick);
     if (tick % TICKS_PER_YEAR === 0) w.active = w.active.filter((id) => w.isActive(id));
@@ -56,6 +62,7 @@ export function simulate(config: SimConfig, baseContent: Content): History {
     settlements: w.settlements,
     routes: w.routes,
     houses: w.houses,
+    titles: w.titles,
     figures: w.figures,
     events: w.events,
   };

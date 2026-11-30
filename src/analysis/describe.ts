@@ -69,6 +69,42 @@ export function describeEvent(h: History, e: WorldEvent): string {
       const from = e.participants.find((p) => p.role === "from");
       return `${fig("leader")} of ${house("house")} leaves ${from ? h.settlements[from.id].name : "?"} for ${place} with ${e.participants.filter((p) => p.role === "follower").length} kin`;
     }
+    case "title":
+      return `${fig("holder")} takes the ${e.data?.title} after ${fig("predecessor")} (${e.data?.how})`;
+    case "usurpation":
+      return `${fig("usurper")} seizes the ${e.data?.title} after the death of ${fig("predecessor")}${e.participants.some((p) => p.role === "rightful_heir") ? `, setting aside ${fig("rightful_heir")}` : ""}`;
+    case "rivalry":
+      return `${fig("instigator")} and ${fig("rival")} fall out over ${e.data?.over}`;
+    case "duel":
+      return `${fig("winner")} ${e.data?.fatal ? "kills" : "defeats"} ${fig("loser")} in a duel`;
+    case "plot":
+      return `${fig("plotter")}'s plot against ${fig("target")} (over ${e.data?.title}) is discovered`;
+    case "murder":
+      return e.data?.secret
+        ? `${fig("murderer")} secretly murders ${fig("victim")} (passed off as ${e.data?.method}) — motive: ${e.data?.motive}`
+        : `${fig("murderer")} murders ${fig("victim")} — motive: ${e.data?.motive}`;
+    case "accusation":
+      return `${fig("accuser")} accuses ${fig("accused")} of the death of ${fig("victim")}${e.data?.true ? "" : " [FALSE]"}`;
+    case "vengeance":
+      return `${fig("avenger")} seeks vengeance on ${fig("target")}${e.participants.some((p) => p.role === "avenged") ? ` for ${fig("avenged")}` : ""}: ${e.data?.outcome}`;
+    case "feud":
+      return `Blood feud between ${e.participants.map((p) => `House ${h.houses[p.id].name}`).join(" and ")}`;
+    case "reconciliation":
+      return `Feud ends: ${fig("groom")} weds ${fig("bride")}`;
+    case "execution":
+      return `${fig("condemned")} is executed by order of ${fig("judge")}`;
+    case "war":
+      return `${fig("aggressor")} (${e.data?.attacker}) declares war on ${e.data?.defender}, driven by ${e.data?.motive}`;
+    case "battle": {
+      const dead = h.events.filter((x) => x.type === "death" && x.causes.includes(e.id)).length;
+      return `${e.data?.name}: ${e.participants.length} notable combatants, ${dead} fall — victory to ${e.data?.victor}`;
+    }
+    case "conquest":
+      return `${e.data?.title} passes from ${e.data?.from} to ${e.data?.to}; ${e.participants.some((p) => p.role === "former_lord") ? fig("former_lord") : "its lord"} ${e.data?.fate}`;
+    case "peace":
+      return `Peace between ${e.data?.attacker} and ${e.data?.defender} after ${e.data?.battles} battles, ${e.data?.conquests} lordships taken`;
+    default:
+      return `${e.type}`;
   }
 }
 

@@ -16,8 +16,25 @@ import {
   TICKS_PER_YEAR,
   Terrain,
   Tick,
+  Title,
+  Traits,
+  TRAIT_NAMES,
   WorldEvent,
 } from "./types";
+
+export interface Grudge {
+  target: Id; // believed culprit
+  causeEventId: Id; // the wrong that caused it (death, accusation, usurpation…)
+  sinceTick: Tick;
+  victim: Id | null; // whose death is being avenged, if any
+}
+
+export interface PendingAccusation {
+  atTick: Tick;
+  murderEventId: Id;
+  victim: Id;
+  killer: Id;
+}
 
 /** Transient per-figure state, not exported. Parallel to figures[] (same index = id). */
 export interface FigureState {
@@ -54,6 +71,16 @@ export class World {
   active: Id[] = [];
   famines: (Outbreak | null)[] = [];
   plague: { eventId: Id; untilTick: Tick; settlements: boolean[] } | null = null;
+  readonly titles: Title[] = [];
+  /** Titles currently held, by figure. */
+  titlesOf = new Map<Id, Id[]>();
+  grudges = new Map<Id, Grudge[]>();
+  /** Rivalry pairs as "a:b" with a < b, value = rivalry event id. */
+  rivalries = new Map<string, Id>();
+  lastDramaTick = new Map<Id, Tick>();
+  pendingAccusations: PendingAccusation[] = [];
+  /** Feuding house pairs "a:b" (a < b) → feud event id. */
+  feuds = new Map<string, { eventId: Id; lastKillTick: Tick; kills: number }>();
 
   private readonly streams = new Map<string, Rng>();
 
@@ -142,12 +169,13 @@ export class World {
   }
 
   addFigure(
-    f: Omit<Figure, "id" | "spouseIds" | "childIds" | "deathTick" | "deathCause" | "fadeTick" | "fadeReason">,
+    f: Omit<Figure, "id" | "spouseIds" | "childIds" | "deathTick" | "deathCause" | "fadeTick" | "fadeReason" | "traits">,
     settlementId: Id,
   ): Figure {
     const fig: Figure = {
       id: this.figures.length,
       ...f,
+      traits: this.inheritTraits(f.fatherId, f.motherId),
       deathTick: null,
       deathCause: null,
       fadeTick: null,
@@ -167,6 +195,37 @@ export class World {
     });
     this.active.push(fig.id);
     return fig;
+  }
+
+  /** Founders: random (triangular). Children: regress to the parents' mean, plus noise → family temperaments. */
+  inheritTraits(fatherId: Id | null, motherId: Id | null): Traits {
+    const rng = this.rng("traits");
+    const t = {} as Traits;
+    for (const k of TRAIT_NAMES) {
+      const noise = Math.trunc((rng.range(-100, 100) + rng.range(-100, 100)) / 2);
+      if (fatherId === null || motherId === null) t[k] = noise;
+      else {
+        const parents = Math.trunc((this.figures[fatherId].traits[k] + this.figures[motherId].traits[k]) / 2);
+        t[k] = Math.max(-100, Math.min(100, Math.trunc(parents / 2) + Math.trunc((noise * 3) / 4)));
+      }
+    }
+    return t;
+  }
+
+  pairKey(a: Id, b: Id): string {
+    return a < b ? `${a}:${b}` : `${b}:${a}`;
+  }
+
+  markDrama(tick: Tick, ...ids: Id[]): void {
+    for (const id of ids) this.lastDramaTick.set(id, tick);
+  }
+
+  addGrudge(holder: Id, g: Grudge): void {
+    if (holder === g.target || !this.isActive(holder)) return;
+    const list = this.grudges.get(holder) ?? [];
+    if (list.some((x) => x.target === g.target && x.victim === g.victim)) return;
+    list.push(g);
+    this.grudges.set(holder, list);
   }
 
   givenName(sex: Sex, avoid: Set<string>): string {
@@ -201,7 +260,7 @@ export class World {
   }
 
   /** Low-level: mark dead and log. Use systems/houses `onDeath` hooks via `die` in sim. */
-  kill(tick: Tick, id: Id, cause: DeathCause, causes: Id[]): WorldEvent | null {
+  kill(tick: Tick, id: Id, cause: DeathCause, causes: Id[], extra?: Record<string, string | number>): WorldEvent | null {
     const f = this.figures[id];
     if (!this.isActive(id)) return null;
     f.deathTick = tick;
@@ -217,7 +276,7 @@ export class World {
       place: st.settlementId,
       participants: [{ kind: "figure", id, role: "deceased" }],
       causes,
-      data: { cause, age: this.ageYears(f, tick) },
+      data: { cause, age: this.ageYears(f, tick), ...extra },
     });
   }
 

@@ -3,7 +3,8 @@
 import { PPM } from "../rng";
 import { DeathCause, Figure, Id, Origin, Sex, TICKS_PER_YEAR, Tick } from "../types";
 import { World } from "../world";
-import { onDeath } from "./houses";
+import { inheritGrudges } from "./drama";
+import { leftRecord } from "./houses";
 
 function annualMortalityPpm(w: World, age: number): number {
   const table = w.content.demography.mortalityPpmPerYear;
@@ -12,9 +13,11 @@ function annualMortalityPpm(w: World, age: number): number {
   return p;
 }
 
-export function die(w: World, tick: Tick, id: Id, cause: DeathCause, causes: Id[]): void {
-  const ev = w.kill(tick, id, cause, causes);
-  if (ev) onDeath(w, tick, id, ev.id);
+export function die(w: World, tick: Tick, id: Id, cause: DeathCause, causes: Id[], extra?: Record<string, string | number>): void {
+  const ev = w.kill(tick, id, cause, causes, extra);
+  if (!ev) return;
+  leftRecord(w, tick, id, ev.id);
+  inheritGrudges(w, tick, id);
 }
 
 export function deaths(w: World, tick: Tick): void {

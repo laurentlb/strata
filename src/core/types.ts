@@ -1,8 +1,8 @@
 // History schema: the contract between the simulation, the Atlas and game
 // developers. Bump SCHEMA_VERSION on any incompatible change.
 
-export const SCHEMA_VERSION = 2;
-export const GENERATOR_VERSION = "0.2.0";
+export const SCHEMA_VERSION = 3;
+export const GENERATOR_VERSION = "0.3.0";
 export const TICKS_PER_YEAR = 12;
 
 /** Months since the start of the simulation. */
@@ -21,9 +21,25 @@ export type DeathCause =
   | "old_age"
   | "childbirth"
   | "famine"
-  | "plague";
+  | "plague"
+  | "murdered" // killed in secret or by an assassin
+  | "slain" // killed openly (duel, brawl, vengeance)
+  | "executed"
+  | "battle";
 
-export type FadeReason = "church" | "emigrated" | "service" | "obscurity" | "married_away" | "household";
+export type FadeReason = "church" | "emigrated" | "service" | "obscurity" | "married_away" | "household" | "exiled";
+
+/** Personality axes, integers in [-100, 100]. */
+export interface Traits {
+  ambition: number;
+  vengefulness: number;
+  greed: number; // negative = generous
+  boldness: number; // negative = cautious
+  piety: number;
+  honesty: number;
+}
+
+export const TRAIT_NAMES = ["ambition", "vengefulness", "greed", "boldness", "piety", "honesty"] as const;
 
 // ---- Terrain ----
 
@@ -91,6 +107,20 @@ export interface Figure {
   spouseIds: Id[]; // in marriage order
   childIds: Id[];
   birthSettlementId: Id;
+  traits: Traits;
+}
+
+export type TitleKind = "lordship" | "realm";
+export type TitleHow = "founding" | "inheritance" | "female_line" | "grant" | "usurpation" | "election" | "conquest";
+
+export interface Title {
+  id: Id;
+  name: string; // e.g. "Lordship of Ashford", "Kingdom of Ashford"
+  kind: TitleKind;
+  seat: Id; // settlement
+  holders: { figureId: Id; fromTick: Tick; how: TitleHow }[];
+  /** For lordships: the realm they belong to, over time. */
+  lieges: { realmId: Id; fromTick: Tick }[];
 }
 
 // ---- Events ----
@@ -106,7 +136,22 @@ export type EventType =
   | "cadet" // a younger son founds a cadet branch
   | "succession" // new head of a house
   | "extinction" // a house dies out
-  | "migration";
+  | "migration"
+  | "title" // a title changes hands (inheritance, grant…)
+  | "usurpation"
+  | "rivalry"
+  | "duel"
+  | "plot" // a failed murder plot, discovered
+  | "murder"
+  | "accusation" // someone is blamed for a death (true or false)
+  | "vengeance" // an attack motivated by a grudge
+  | "feud" // two houses enter a blood feud
+  | "reconciliation"
+  | "execution"
+  | "war"
+  | "battle"
+  | "conquest"
+  | "peace";
 
 export type EntityKind = "figure" | "settlement" | "house";
 
@@ -152,6 +197,7 @@ export interface History {
   settlements: Settlement[];
   routes: Route[];
   houses: House[];
+  titles: Title[];
   figures: Figure[];
   events: WorldEvent[];
 }
@@ -224,10 +270,41 @@ export interface HousesContent {
   famineMigrationPct: number;
 }
 
+export interface DramaContent {
+  /** Years a figure stays anchored in the record after taking part in a drama event. */
+  storyAnchorYears: number;
+  rivalryPpmPerMonth: number;
+  duelPpmPerMonth: number;
+  duelDeathPct: number;
+  plotPpmPerMonth: number;
+  plotSuccessPct: number;
+  plotSecretPct: number;
+  /** Chance a secret murder eventually gets someone accused. */
+  suspicionPct: number;
+  /** Chance an accusation names the true killer. */
+  accusationTruePct: number;
+  vengeancePpmPerMonth: number;
+  vengeanceKillPct: number;
+  vengeanceAttackerDiesPct: number;
+  grudgeYears: number;
+  /** % chance a grudge passes to a son when its holder dies. */
+  grudgeInheritPct: number;
+  usurpationScale: number;
+  reconciliationPctPerYear: number;
+  executionPct: number;
+  realmsPer10Settlements: number;
+  warPpmPerYear: number;
+  battlePpmPerMonth: number;
+  battleDeathPctLoser: number;
+  battleDeathPctWinner: number;
+  conquestPct: number;
+}
+
 export interface Content {
   names: NamesContent;
   demography: DemographyContent;
   houses: HousesContent;
+  drama: DramaContent;
 }
 
 export const DEFAULT_CONFIG: SimConfig = {
