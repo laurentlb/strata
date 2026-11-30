@@ -420,3 +420,29 @@ Examples (seed 1):
 > Umfrey borrowed 46 marks from Henry Warenne. Nine years later he could not
 > repay. Henry seized the lordship for the unpaid debt, and the House of
 > Warenne, risen in trade, became a landed house.
+
+## E11 - Atlas polish from first real use (2026-11-30)
+
+Feedback from reading the live Atlas on a phone: hard to use on mobile,
+duplicate names in story casts, the map stretching vertically, the map hard
+to read on a small screen.
+
+- **Stretching:** the canvas was sized from its own bounding box inside a
+  flex column, so each resize could grow the layout (a feedback loop,
+  worst with mobile address bars). Fix: the canvas is absolutely positioned
+  in its box and redrawn from a ResizeObserver; verified stable across
+  page changes.
+- **Readable map:** zoom and pan (pinch, drag, wheel, double-tap, buttons),
+  labels at constant size with a parchment halo, label density that grows
+  with zoom, bigger tap radius on touch, recentering on highlighted places.
+- **Mobile layout:** sticky compact header, page scrolling instead of an
+  inner panel, collapsible map (remembered), single-column cards, trees and
+  facts.
+- **Duplicates:** "rise and fall" stories listed a holder once per title;
+  casts are now de-duplicated in the sifter and the client.
+- **Variety:** the front page interleaves story types; a "ruin" story could
+  list a century of loans and topped the list — capped to the last steps.
+  "Surprise me" picks a story, legend, treasure or life.
+
+Lesson: **real use finds what metrics and desktop testing don't** (layout
+feedback loops, phone-only readability, monotonous rankings).
