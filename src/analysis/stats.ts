@@ -15,6 +15,18 @@ export interface Stats {
 
 const DECADE = 10 * TICKS_PER_YEAR;
 
+/** Safe max/min for large arrays (spread into Math.max overflows the stack). */
+export function maxOf(xs: Iterable<number>, dflt = 0): number {
+  let m = -Infinity;
+  for (const x of xs) if (x > m) m = x;
+  return m === -Infinity ? dflt : m;
+}
+export function minOf(xs: Iterable<number>, dflt = 0): number {
+  let m = Infinity;
+  for (const x of xs) if (x < m) m = x;
+  return m === Infinity ? dflt : m;
+}
+
 export function mean(xs: number[]): number {
   return xs.length === 0 ? NaN : xs.reduce((a, b) => a + b, 0) / xs.length;
 }
@@ -77,8 +89,8 @@ export function computeStats(h: History): Stats {
   const nEnd = figs.filter((f) => inRecordAt(f, end)).length;
   s["notables.start"] = n0;
   s["notables.end"] = nEnd;
-  s["notables.peak"] = Math.max(...notables);
-  s["notables.min"] = Math.min(...notables);
+  s["notables.peak"] = maxOf(notables);
+  s["notables.min"] = minOf(notables);
   s["notables.growthPctPerYear"] = n0 > 0 && nEnd > 0 ? (Math.pow(nEnd / n0, 1 / years) - 1) * 100 : -100;
   const mid = notables[Math.floor(notables.length / 2)];
   s["notables.growthSecondHalfPctPerYear"] =
@@ -89,7 +101,7 @@ export function computeStats(h: History): Stats {
   s["notables.cvSecondHalfPct"] = (100 * Math.sqrt(mean(half.map((x) => (x - hm) ** 2)))) / Math.max(1, hm);
 
   // ---- background population ----
-  const nDecPts = Math.min(...h.settlements.map((x) => x.populationByDecade.length));
+  const nDecPts = minOf(h.settlements.map((x) => x.populationByDecade.length));
   const bg: number[] = [];
   for (let d = 0; d < nDecPts; d++) bg.push(h.settlements.reduce((a, x) => a + x.populationByDecade[d], 0));
   const cap = h.settlements.reduce((a, x) => a + x.capacity, 0);
@@ -113,7 +125,7 @@ export function computeStats(h: History): Stats {
   s["mortality.reached60Pct"] = l[15] > 0 ? (100 * l[60]) / l[15] : NaN;
   const dead = figs.filter((f) => f.deathTick !== null);
   const lifespan = (f: Figure) => ((f.deathTick ?? end) - f.birthTick) / TICKS_PER_YEAR;
-  s["mortality.maxAge"] = Math.max(0, ...dead.map(lifespan));
+  s["mortality.maxAge"] = maxOf(dead.map(lifespan));
   const causes: Record<string, number> = {};
   for (const f of dead) causes[f.deathCause!] = (causes[f.deathCause!] ?? 0) + 1;
   const causePct: Record<string, number> = {};
@@ -177,15 +189,15 @@ export function computeStats(h: History): Stats {
   const houseSize = new Map<number, number>();
   for (const f of figs) houseSize.set(f.houseId, (houseSize.get(f.houseId) ?? 0) + 1);
   s["houses.with10plusMembers"] = [...houseSize.values()].filter((n) => n >= 10).length;
-  s["houses.largest"] = Math.max(0, ...houseSize.values());
-  s["houses.maxHeads"] = Math.max(0, ...h.houses.map((x) => x.heads.length));
+  s["houses.largest"] = maxOf(houseSize.values());
+  s["houses.maxHeads"] = maxOf(h.houses.map((x) => x.heads.length));
   s["houses.meanHeadsOfFounderHouses"] = mean(founders.map((x) => x.heads.length));
   const depth: number[] = new Array(figs.length).fill(0);
   for (const f of figs) {
     const pd = Math.max(f.fatherId !== null ? depth[f.fatherId] : -1, f.motherId !== null ? depth[f.motherId] : -1);
     depth[f.id] = pd + 1; // parents always have lower ids
   }
-  s["lineage.maxGenerations"] = Math.max(0, ...depth);
+  s["lineage.maxGenerations"] = maxOf(depth);
   const succ = h.events.filter((e) => e.type === "succession");
   const rel: Record<string, number> = {};
   for (const e of succ) rel[String(e.data?.relation)] = (rel[String(e.data?.relation)] ?? 0) + 1;
@@ -257,11 +269,11 @@ export function computeStats(h: History): Stats {
       depthE[e.id] = Math.max(depthE[e.id], depthE[c] + 1);
       rootTick[e.id] = Math.min(rootTick[e.id], rootTick[c]);
     }
-  s["story.maxCausalDepth"] = Math.max(0, ...depthE);
+  s["story.maxCausalDepth"] = maxOf(depthE);
   s["story.eventsDepth4plus"] = depthE.filter((x) => x >= 4).length;
   const DRAMA = new Set(["rivalry", "duel", "plot", "murder", "accusation", "vengeance", "feud", "reconciliation", "execution", "usurpation", "war", "battle", "conquest", "friendship", "affair", "betrayal", "foundation"]);
   const dramaEvents = h.events.filter((e) => DRAMA.has(e.type));
-  s["story.maxChainYears"] = Math.max(0, ...dramaEvents.map((e) => (e.tick - rootTick[e.id]) / TICKS_PER_YEAR));
+  s["story.maxChainYears"] = maxOf(dramaEvents.map((e) => (e.tick - rootTick[e.id]) / TICKS_PER_YEAR));
   s["story.generationalChains"] = dramaEvents.filter((e) => e.tick - rootTick[e.id] >= 25 * TICKS_PER_YEAR).length;
   const inDrama = new Set<number>();
   for (const e of dramaEvents) for (const p of e.participants) if (p.kind === "figure") inDrama.add(p.id);
