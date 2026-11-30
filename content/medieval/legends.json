@@ -1,0 +1,16 @@
+{
+  "delayYearsMin": 5,
+  "delayYearsMax": 30,
+  "ghostPctSecret": 60,
+  "ghostPctOpen": 20,
+  "saintMinPiety": 60,
+  "saintPct": 25,
+  "heroMinFame": 12,
+  "heroPct": 40,
+  "battleMinDead": 3,
+  "battlePct": 35,
+  "cursePct": 60,
+  "retellYears": 25,
+  "driftPct": 60,
+  "localSaintDedicationPct": 50
+}

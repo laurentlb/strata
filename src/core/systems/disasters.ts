@@ -3,6 +3,7 @@
 
 import { TICKS_PER_YEAR, Participant, Tick } from "../types";
 import { World } from "../world";
+import { legendOnPlague } from "./legends";
 
 export function recordPopulation(w: World, tick: Tick): void {
   if (tick % (10 * TICKS_PER_YEAR) !== 0) return;
@@ -70,5 +71,6 @@ export function disasters(w: World, tick: Tick): void {
     });
     const ev = w.addEvent({ tick, type: "plague", place: origin, participants, causes: [] });
     w.plague = { eventId: ev.id, untilTick: tick + d.plague.durationMonths, settlements: hit };
+    legendOnPlague(w, tick, ev.id, origin);
   }
 }

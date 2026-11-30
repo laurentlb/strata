@@ -113,6 +113,10 @@ export function describeEvent(h: History, e: WorldEvent): string {
       return `${e.participants.length ? fig("founder") + " founds" : "Founded:"} ${e.data?.name}`;
     case "ruin":
       return `${e.data?.name} is ruined (${e.data?.how})`;
+    case "legend": {
+      const l = h.legends[Number(e.data?.legendId)];
+      return `A tale is first told in ${place}: "${l.versions[0].text}"`;
+    }
     default:
       return `${e.type}`;
   }

@@ -1,8 +1,8 @@
 // History schema: the contract between the simulation, the Atlas and game
 // developers. Bump SCHEMA_VERSION on any incompatible change.
 
-export const SCHEMA_VERSION = 4;
-export const GENERATOR_VERSION = "0.4.0";
+export const SCHEMA_VERSION = 5;
+export const GENERATOR_VERSION = "0.5.0";
 export const TICKS_PER_YEAR = 12;
 
 /** Months since the start of the simulation. */
@@ -114,6 +114,20 @@ export interface Figure {
   burialSiteId: Id | null;
 }
 
+export type LegendKind = "hero" | "ghost" | "saint" | "haunted_field" | "curse";
+
+/** A tale told about the past. Each version is marked against the truth. */
+export interface Legend {
+  id: Id;
+  kind: LegendKind;
+  subjectKind: "figure" | "event";
+  subjectId: Id;
+  place: Id;
+  originEventIds: Id[];
+  versions: { tick: Tick; text: string; truth: "true" | "exaggerated" | "distorted" | "invented" }[];
+  scapegoatId: Id | null; // for curses: who was blamed
+}
+
 export type SiteKind = "chapel" | "abbey" | "castle" | "battlefield";
 
 export interface Site {
@@ -174,7 +188,8 @@ export type EventType =
   | "affair" // begins in secret; data.discovered when found out
   | "betrayal" // a friend's betrayal comes to light
   | "foundation" // a site is founded or built
-  | "ruin"; // a site is destroyed or abandoned
+  | "ruin" // a site is destroyed or abandoned
+  | "legend"; // a tale is first told
 
 export type EntityKind = "figure" | "settlement" | "house";
 
@@ -222,6 +237,7 @@ export interface History {
   houses: House[];
   titles: Title[];
   sites: Site[];
+  legends: Legend[];
   figures: Figure[];
   events: WorldEvent[];
 }
@@ -346,7 +362,26 @@ export interface SocialContent {
   slightCastleOnConquestPct: number;
 }
 
+export interface LegendsContent {
+  delayYearsMin: number;
+  delayYearsMax: number;
+  ghostPctSecret: number;
+  ghostPctOpen: number;
+  saintMinPiety: number;
+  saintPct: number;
+  heroMinFame: number;
+  heroPct: number;
+  battleMinDead: number;
+  battlePct: number;
+  cursePct: number;
+  retellYears: number;
+  driftPct: number;
+  /** % of new chapels dedicated to a local saint when one exists. */
+  localSaintDedicationPct: number;
+}
+
 export interface Content {
+  legends: LegendsContent;
   social: SocialContent;
   names: NamesContent;
   demography: DemographyContent;

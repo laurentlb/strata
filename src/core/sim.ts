@@ -5,6 +5,7 @@ import { disasters, recordPopulation } from "./systems/disasters";
 import { generateGeography } from "./systems/geography";
 import { drama } from "./systems/drama";
 import { createHousehold, yearlyHouses } from "./systems/houses";
+import { yearlyLegends } from "./systems/legends";
 import { yearlySites } from "./systems/sites";
 import { social } from "./systems/social";
 import { setupTitles } from "./systems/titles";
@@ -56,6 +57,7 @@ export function simulate(config: SimConfig, baseContent: Content): History {
     warSystem(w, tick);
     yearlyHouses(w, tick);
     yearlySites(w, tick);
+    yearlyLegends(w, tick);
     recordPopulation(w, tick);
     if (tick % TICKS_PER_YEAR === 0) w.active = w.active.filter((id) => w.isActive(id));
   }
@@ -68,6 +70,7 @@ export function simulate(config: SimConfig, baseContent: Content): History {
     houses: w.houses,
     titles: w.titles,
     sites: w.sites,
+    legends: w.legends,
     figures: w.figures,
     events: w.events,
   };

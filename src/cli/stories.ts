@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { sift } from "../analysis/sift";
 import { History } from "../core/types";
 import { Narrator } from "../narrate/biography";
-import { tellStory } from "../narrate/story";
+import { tellLegend, tellStory } from "../narrate/story";
 import { ROOT, num, readJson } from "./common";
 
 export function storiesMarkdown(h: History, top: number, type?: string): string {
@@ -16,6 +16,11 @@ export function storiesMarkdown(h: History, top: number, type?: string): string 
   const chosen = all.filter((s) => !type || s.archetype === type).slice(0, top);
   const out = [`# Stories of world seed ${h.meta.config.seed}`, "", `Found: ${Object.entries(counts).map(([k, v]) => `${v} ${k.replace(/_/g, " ")}`).join(" · ")}`, ""];
   for (const s of chosen) out.push(tellStory(n, s), "");
+  if (!type || type === "legend") {
+    const legends = [...h.legends].sort((a, b) => b.versions.length - a.versions.length || a.id - b.id).slice(0, Math.max(3, Math.floor(top / 2)));
+    if (legends.length) out.push("## Legends", "");
+    for (const l of legends) out.push(tellLegend(n, l.id), "");
+  }
   return out.join("\n");
 }
 

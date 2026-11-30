@@ -34,7 +34,8 @@ export function yearlySites(w: World, tick: Tick): void {
     const lord = (w.titlesOf.get(head) ?? []).length > 0;
     const hasChapel = w.sites.some((s) => s.kind === "chapel" && s.houseId === h.id && s.ruinedTick === null);
     if (!hasChapel && rng.chance(Math.trunc((sc.chapelPpmPerYear * f.traits.piety) / 50))) {
-      const saint = rng.pick(w.content.names.saints);
+      const local = w.localSaints.filter((x) => x.place === sid || w.nearby[sid].includes(x.place));
+      const saint = local.length && rng.int(100) < w.content.legends.localSaintDedicationPct ? rng.pick(local).name : rng.pick(w.content.names.saints);
       addSite(w, tick, "chapel", `Chapel of St. ${saint}, ${w.settlements[sid].name}`, sid, head, h.id, []);
       w.markDrama(tick, head);
     }

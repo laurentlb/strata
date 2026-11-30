@@ -144,5 +144,19 @@
   "perf.simMs": {
     "max": 5000,
     "why": "guard against performance regressions (dev scale)"
+  },
+  "legends.total": {
+    "min": 10,
+    "max": 80,
+    "why": "enough tales to explore; not every death becomes legend"
+  },
+  "legends.falseNowPct": {
+    "min": 50,
+    "max": 97,
+    "why": "most tales drift from the truth, but a few true memories survive"
+  },
+  "legends.saint": {
+    "max": 12,
+    "why": "local saints are special (dev scale: 30 settlements, 200 years)"
   }
 }

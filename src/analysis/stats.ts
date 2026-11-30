@@ -243,6 +243,12 @@ export function computeStats(h: History): Stats {
   const lords = new Set(h.titles.flatMap((t) => t.holders.map((x) => x.figureId)));
   const deadLords = [...lords].filter((id) => figs[id].deathTick !== null);
   s["sites.lordsWithKnownTombPct"] = (100 * deadLords.filter((id) => figs[id].burialSiteId !== null).length) / Math.max(1, deadLords.length);
+  const legends = h.legends ?? [];
+  s["legends.total"] = legends.length;
+  for (const k of ["hero", "ghost", "saint", "haunted_field", "curse"]) s[`legends.${k}`] = legends.filter((l) => l.kind === k).length;
+  s["legends.meanVersions"] = mean(legends.map((l) => l.versions.length));
+  s["legends.drifted Pct".replace(" ", "")] = (100 * legends.filter((l) => l.versions.length > 1).length) / Math.max(1, legends.length);
+  s["legends.falseNowPct"] = (100 * legends.filter((l) => l.versions[l.versions.length - 1].truth !== "true").length) / Math.max(1, legends.length);
   // Causal depth: longest chain of causes leading to each event, and the time it spans.
   const depthE = new Array(h.events.length).fill(0);
   const rootTick = h.events.map((e) => e.tick);

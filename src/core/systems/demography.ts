@@ -5,6 +5,7 @@ import { DeathCause, Figure, Id, Origin, Sex, TICKS_PER_YEAR, Tick } from "../ty
 import { World } from "../world";
 import { inheritGrudges } from "./drama";
 import { leftRecord } from "./houses";
+import { legendOnDeath } from "./legends";
 import { bury } from "./sites";
 import { biologicalFather } from "./social";
 
@@ -22,6 +23,7 @@ export function die(w: World, tick: Tick, id: Id, cause: DeathCause, causes: Id[
   bury(w, tick, id, typeof battleSite === "number" ? battleSite : null);
   leftRecord(w, tick, id, ev.id);
   inheritGrudges(w, tick, id);
+  legendOnDeath(w, tick, id, ev.id);
 }
 
 export function deaths(w: World, tick: Tick): void {

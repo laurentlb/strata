@@ -78,6 +78,8 @@ export function eventSentence(n: Narrator, e: WorldEvent): string | null {
       return e.participants.length ? `${N("founder")} founded the ${e.data?.name}.` : null;
     case "ruin":
       return `The ${e.data?.name} was ${e.data?.how}.`;
+    case "legend":
+      return `People began to tell a tale: "${h.legends[Number(e.data?.legendId)].versions[0].text}"`;
     case "rise":
       return `${N("founder")}, a ${e.data?.kind} of ${place}, rose to prominence.`;
     case "extinction":
@@ -159,6 +161,37 @@ export function tellStory(n: Narrator, s: Story): string {
   // Keep proper nouns capitalized after the connector (names start uppercase in templates).
   lines.push(sentences.join(" "));
   return lines.join("\n");
+}
+
+/** A legend: its versions through time, and what the record shows. */
+export function tellLegend(n: Narrator, legendId: Id): string {
+  const h = n.h;
+  const l = h.legends[legendId];
+  const MARK: Record<string, string> = { true: "true", exaggerated: "exaggerated", distorted: "distorted", invented: "invented" };
+  const out = [`### The legend of ${l.subjectKind === "figure" ? n.name(l.subjectId) : String(h.events[l.subjectId].data?.name ?? h.events[l.subjectId].type)} (${l.kind.replace("_", " ")}, ${n.place(l.place)})`, ""];
+  for (const v of l.versions) out.push(`- *c. ${n.year(v.tick)}* — "${v.text}" — [${MARK[v.truth]}]`);
+  out.push("", "**What the record shows:**");
+  for (const id of l.originEventIds) {
+    const e = h.events[id];
+    if (!e) continue;
+    const sentence = eventSentence(n, e);
+    if (sentence) out.push(`- ${n.year(e.tick)}: ${sentence}`);
+    else if (e.type === "death") {
+      const f = h.figures[e.participants[0].id];
+      out.push(`- ${n.year(e.tick)}: ${n.name(f.id)} died at ${n.place(e.place)} (${e.data?.cause}${e.data?.apparent ? `, officially "${e.data.apparent}"` : ""}${e.data?.killer !== undefined ? `, killed by ${n.name(Number(e.data.killer))}` : ""}).`);
+    }
+  }
+  if (l.subjectKind === "figure" && l.kind === "hero") {
+    const kills = h.events.filter(
+      (e) =>
+        (e.type === "duel" && e.data?.fatal && e.participants.some((p) => p.role === "winner" && p.id === l.subjectId)) ||
+        (e.type === "vengeance" && e.data?.outcome === "killed" && e.participants.some((p) => p.role === "avenger" && p.id === l.subjectId)),
+    ).length;
+    const battles = h.events.filter((e) => e.type === "battle" && e.participants.some((p) => p.id === l.subjectId)).length;
+    out.push(`- In truth: ${kills} man/men killed in duels or vengeance, ${battles} battle(s) fought.`);
+  }
+  if (l.scapegoatId !== null) out.push(`- The plague was a plague. ${n.name(l.scapegoatId)} was blamed for it.`);
+  return out.join("\n");
 }
 
 export function protagonistsLine(n: Narrator, ids: Id[]): string {

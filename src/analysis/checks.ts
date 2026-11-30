@@ -121,6 +121,11 @@ export function checkHistory(h: History, maxReported = 20): string[] {
     if (site.settlementId < 0 || site.settlementId >= h.settlements.length) fail(`site ${site.id} bad settlement`);
     for (const b of site.burials) if (b.tick < site.foundedTick) fail(`site ${site.id}: burial before foundation`);
   }
+  for (const l of h.legends ?? []) {
+    if (l.subjectKind === "figure" && !figs[l.subjectId]) fail(`legend ${l.id} bad subject`);
+    if (l.subjectKind === "event" && !h.events[l.subjectId]) fail(`legend ${l.id} bad subject event`);
+    for (let i = 1; i < l.versions.length; i++) if (l.versions[i].tick < l.versions[i - 1].tick) fail(`legend ${l.id} versions out of order`);
+  }
   // Houses: heads are male members, in chronological order, alive when they take over.
   for (const house of h.houses) {
     let prev = -Infinity;

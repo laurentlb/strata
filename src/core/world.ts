@@ -13,6 +13,7 @@ import {
   Settlement,
   Sex,
   Site,
+  Legend,
   SimConfig,
   TICKS_PER_YEAR,
   Terrain,
@@ -75,6 +76,10 @@ export class World {
   plague: { eventId: Id; untilTick: Tick; settlements: boolean[] } | null = null;
   readonly titles: Title[] = [];
   readonly sites: Site[] = [];
+  readonly legends: Legend[] = [];
+  localSaints: { name: string; place: Id; legendId: Id }[] = [];
+  /** Event ids by participating figure (for fame, legends). */
+  eventsByFigure = new Map<Id, Id[]>();
   /** Friendship pairs "a:b" → friendship event id. Use addFriendship/endFriendship to keep the index in sync. */
   friendships = new Map<string, Id>();
   private friendIndex = new Map<Id, Id[]>();
@@ -167,6 +172,12 @@ export class World {
   addEvent(e: Omit<WorldEvent, "id">): WorldEvent {
     const ev: WorldEvent = { id: this.events.length, ...e };
     this.events.push(ev);
+    for (const p of ev.participants) {
+      if (p.kind !== "figure") continue;
+      const list = this.eventsByFigure.get(p.id);
+      if (list) list.push(ev.id);
+      else this.eventsByFigure.set(p.id, [ev.id]);
+    }
     return ev;
   }
 
