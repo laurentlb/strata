@@ -83,6 +83,25 @@ Nothing here is final. See QUESTIONS.md for what needs deciding.
 | C++ | Directly embeddable; Emscripten for web | Slowest iteration; heavier tooling |
 | Python | Very fast prototyping | Slow; no browser; port needed |
 
-Current leaning: **TypeScript** for the core + viewer while the design is
-exploratory, written in a port-friendly style (plain data, own PRNG, no
-dynamic tricks, schema-first). Revisit (Rust/C++) once the design stabilizes.
+**Decided: TypeScript** for the prototype (core + viewer). Port-friendly
+style rules:
+- Plain data structures (records, arrays, integer ids), no class hierarchies
+  or closures holding simulation state.
+- Own seeded PRNG; never `Math.random()`. Integer time.
+- No reliance on JS object key ordering or `Map` iteration quirks for
+  anything that affects history.
+- Output schema defined explicitly (JSON Schema or TS types → schema).
+- Core has no DOM / Node-specific dependencies; a thin CLI runs it.
+
+## Prototype setting
+
+Medieval, procedural map, no fantasy (pending QUESTIONS #4). All
+setting-specific content in data files: cultures, name lists/generators,
+titles, professions, building types, event templates.
+
+## Pre-generated worlds ⇒ viewer constraints
+
+Worlds are generated offline and published as static files. A large world
+can be tens of MB, so the history must be split: an index (entity names,
+types, a few key facts) loaded upfront, entity/event details loaded per page
+on demand.

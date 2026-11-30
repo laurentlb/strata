@@ -11,6 +11,10 @@ wars, artifacts — and produce a complete, richly linked history that can be:
    ship the full lore with their game.
 3. **Embedded** in game engines later (possible native port, e.g. C++).
 
+Main inspiration: *Diol / Diel / Dial* (James Ryan, 2015), an interactive
+encyclopedia of a generated world. Prototype setting: medieval, procedural
+map, TypeScript.
+
 The website is the showcase. If people enjoy exploring generated worlds,
 game developers will follow.
 
