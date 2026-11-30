@@ -57,7 +57,9 @@ duel becomes, over five generations of retelling:
 | **Love** | Falling in love, love matches vs. arranged marriages, **forbidden love** (feuding houses, unequal rank), elopements, heartbreak, old loves rekindled, death from grief |
 | **Women** | Kingdoms with male-preference succession (heiresses, **queens in their own right**), **regent mothers** who resist usurpers, scheming mothers who poison the heir, widows who poison or accuse, peacemakers, abbesses |
 | **Politics** | Vassal loyalty (kinship, grudges, distance, a greedy or hoarding king), **rebellions** that depose kings, found new kingdoms or end in confiscation; royal marriage alliances; claims through blood; taking a capital takes the crown |
-| **Places** | Family chapels, abbeys, castles, battlefields; burials — every chapel is a row of tombs to excavate |
+| **Economy** | Resources from the land, trade from roads, ports and rare goods (hubs grow rich); houses live by an occupation (lords, merchants, craftsmen, knights, yeomen); rents, taxes, upkeep; **poverty kills**, dowries, money marrying blood, debts, defaults, ruined lords selling land to merchants who become nobles |
+| **Artifacts** | Crowns and seals, named swords, rings and brooches passed mother to daughter, reliquaries, tapestries — made by named craftsmen, then inherited, looted, lost on battlefields, stolen, sold, buried in tombs or hidden in hoards; each keeps its **full chain of owners** (loot with lore for games) |
+| **Places** | Family chapels, abbeys, convents, castles, battlefields; burials — every chapel is a row of tombs to excavate |
 | **Legends** | Heroes, ghosts, saints, haunted battlefields, plague curses; tales drift each generation (exaggeration, forgotten names, shifted blame, monsters, miracles), each version labelled true / exaggerated / distorted / invented |
 
 People are remembered by **epithets** earned from their public deeds
@@ -88,7 +90,7 @@ and open it in a browser. Other entry points:
 npm run sim -- --seed 1                    # one world → runs/seed-1/ (history.json, stats, report, stories.md)
 npm run stories -- runs/seed-1 --top 10    # the best stories, told as prose
 npm run inspect -- runs/seed-1 --bio 1693  # a biography
-npm run eval                               # evaluate 8 worlds against 40 plausibility and story targets
+npm run eval                               # evaluate 8 worlds against 49 plausibility and story targets
 ```
 
 ## The Atlas
@@ -96,8 +98,8 @@ npm run eval                               # evaluate 8 worlds against 40 plausi
 A static website (no server code) built from one world: a parchment map whose
 kingdoms change as you drag the timeline, the best stories on the front page,
 guided tours that step a story across the map, a page for each quarter-century
-of history, and a page for every person (with family tree), house, place,
-tomb, legend and event. Every
+of history, and a page for every person (with family tree), house (with its
+fortune), place (with its economy), tomb, treasure, legend and event. Every
 event page answers *why did this happen?* by walking back through its causes.
 Hidden truths (secret murders, true fathers, what really happened behind a
 legend) appear as *dig here* marks for the reader to uncover.
@@ -108,15 +110,17 @@ compressed), then a few small files per page. See [docs/DEPLOY.md](docs/DEPLOY.m
 ## The history file
 
 The simulation is a pure function: `(seed, config, content) → history`. The
-history is a JSON document (schema v6): terrain, settlements, routes, houses
+history is a JSON document (schema v7): terrain, settlements, routes, houses
 (with successive heads), titles (holders and realm over time), sites (with
-burials), legends (versions with truth labels), figures (traits, family,
+burials), legends (versions with truth labels), artifacts (owners and fate), figures (traits, family,
 hidden biological father, burial, death or fading) and events. Every event has
 a time, a place, participants with roles, and the ids of the events that
 caused it.
 
 That file is the product: the Atlas, the biographies and the stories are all
-derived from it, and a game developer could ship it as the lore of a game.
+derived from it, and a game developer could ship it as the lore of a game —
+its `artifacts` list, for example, is a ready-made loot table where every
+item has a maker, a value, a chain of owners and a resting place.
 
 ## Design choices
 
@@ -135,7 +139,7 @@ derived from it, and a game developer could ship it as the lore of a game.
 - **Templates, not language models,** for all text: deterministic, free,
   translatable.
 - **Measured and read.** Each change is evaluated on 8 worlds against
-  invariants and 40 targets, and the output is read. What each experiment
+  invariants and 49 targets, and the output is read. What each experiment
   taught is in [docs/FINDINGS.md](docs/FINDINGS.md).
 
 ## Status

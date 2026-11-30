@@ -1,12 +1,13 @@
 # Status
 
 **Phase:** research prototype. Simulation: geography, demography, houses,
-titles, drama, war, social life, love, women's power, politics, sites,
-legends, epithets. Atlas v1.1 (family trees, eras, tours, related links).
+titles, drama, war, social life, love, women's power, politics, economy,
+artifacts, sites, legends, epithets. Atlas v1.1 (family trees, eras, tours, related links).
 Atlas not yet deployed (Laurent uploads; see docs/DEPLOY.md).
 
 ## Latest eval (8 seeds x 200y, 30 settlements)
-40/40 targets, ~2.9 s per world. ~13 rebellions, ~5 royal alliances,
+49/49 targets, ~2.6 s per world. Economy: Gini 0.79, 47% poor / 16% rich
+households, hubs produce 30% of income. ~470 artifacts per world. ~13 rebellions, ~5 royal alliances,
 ~30 elopements, ~42 regencies, ~8 women holding titles per world; 62% of
 adult women and ~60% of all adults have a story beat.
 
@@ -49,3 +50,7 @@ adult women and ~60% of all adults have a story beat.
   normalized per realm. Showcase build: seed 7, 300 years, 60 settlements.
 - **2026-11-30** — E8: love, women's power, politics, epithets; E9: Atlas
   quick wins (family trees, eras, tours, related). 40/40 targets.
+- **2026-11-30** — E10: economy (resources, trade, occupations, wealth,
+  debts, land market, effects on mortality/marriage/loyalty) and artifacts
+  with full provenance; Atlas treasure pages, fortunes, town economies.
+  49/49 targets.

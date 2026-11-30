@@ -21,6 +21,8 @@ the values quoted here are the current defaults.
 - [11b. Love](#11b-love)
 - [11c. Women's power](#11c-womens-power)
 - [11d. Politics](#11d-politics)
+- [11e. Economy](#11e-economy)
+- [11f. Artifacts](#11f-artifacts)
 - [12. Places and burials](#12-places-and-burials)
 - [13. Legends](#13-legends)
 - [14. Truth versus record](#14-truth-versus-record)
@@ -311,6 +313,70 @@ after 2–9 years or when the aggressor dies.
 - **Grants:** a king who holds more than two lordships besides his capital
   grants the extras to younger sons, kinsmen or loyal local lords.
 
+## 11e. Economy
+
+- **Resources** of each settlement come from the land within 5 cells: grain
+  (plains), timber (forest), wool and stone (hills), iron and sometimes
+  silver (mountains), fish and sometimes salt (coast).
+- **Trade value**: roads meeting there (squared), towns within reach, a
+  harbor, a river, and the value of its goods. Each year a settlement yields
+  **rents** (4 marks per 100 inhabitants) and **trade** (proportional to
+  population and to the square of trade value, so hubs concentrate wealth).
+  Famine halves both.
+- **Houses** live by an occupation:
+
+  | Occupation | Income | Notes |
+  |---|---|---|
+  | landed | rents of its lordships (minus 10% royal tax) | keeps a retinue (35% of rents); kings receive the taxes |
+  | merchant | 80% of the town's trade, shared among merchant houses | may be knighted, or buy land |
+  | craftsman | 20% of trade, a wage, payment for commissions | makes the artifacts |
+  | knight, steward | fees | |
+  | yeoman, peasant | the land (halved in famine) | |
+
+  Every house pays upkeep per member (more for nobles) and spends ~8% of
+  its fortune each year (more if the head is generous, less if greedy).
+- **Debt**: only landed houses borrow (from the richest merchant or lord
+  nearby, 10% interest). After 8 years unpaid, a merchant creditor seizes
+  a lordship, or the creditor takes a grudge. Others simply live poor.
+- **Land market**: rich merchant houses buy lordships from ruined lords
+  (not kings); the house becomes landed (an *ennoblement*).
+- **Effects of wealth**: mortality x1.25 for the poor, x0.85 for the rich;
+  a poor family's daughter finds half as many suitors; brides bring a dowry
+  (10% of their family's fortune); families prefer partners of similar
+  fortune, and "money marries blood" (a poor noble and a rich merchant's
+  child); buildings cost money (castle 250, abbey 300, convent 80, chapel
+  40); rich vassals are less loyal; a rebellion's strength counts the
+  rebels' purses.
+
+## 11f. Artifacts
+
+Objects with histories, for the reader and as loot for games.
+
+- **Made**: each realm's crown and seal; wedding gifts in rich houses; a
+  sword to honour a victory; commissions by rich houses (books, chalices
+  and reliquaries for the pious; tapestries, rings, brooches for merchants;
+  swords, helms for lords); a reliquary or chalice for each new abbey or
+  convent. A craftsman house of the area makes it and is paid. Swords get
+  names ("Briarbite", "Ashtongue"); other objects are named for their owner,
+  house, town or saint.
+- **Passed on**: crowns and seals follow the realm (seized by usurpers,
+  rebels and conquerors); rings and brooches go to daughters (so they move
+  between houses); other objects go to the house heir, a child or the
+  spouse.
+- **Taken or lost**: on a battlefield death, an enemy loots the object
+  (40%) or it is lost on the field (30%); rivals steal in secret; ruined
+  houses sell to the rich.
+- **Laid to rest**: personal objects may be buried with their owner (30%);
+  the pious leave them to the local abbey; in famine or plague people hide
+  treasures, and if the owner dies within three years the **hoard** is
+  never found.
+- **Cursed**: an object with four or more owners who died by violence (and
+  most of its owners) becomes a cursed legend.
+- **In the history file**: every artifact has its kind, name, material,
+  maker, value, the full list of owners (with how each got it and the event)
+  and its final fate (held, buried with someone in a site, in a treasury,
+  lost on a battlefield, hidden in a hoard).
+
 ## Epithets
 
 At the end, people with titles, house heads and legend subjects are given
@@ -409,8 +475,8 @@ what it taught is logged in [FINDINGS.md](FINDINGS.md).
 
 ## What is not simulated (yet)
 
-- **Economy:** no wealth, trade, taxes or prices; capacity and population
-  stand in for resources.
+- **Economy:** no prices, markets or goods moving between towns; trade is a
+  value per town, not a flow; no coinage changes, guilds or banks.
 - **Religion as an institution:** saints and curses exist as beliefs, but
   there is no church hierarchy, heresy or conversion.
 - **Cultures:** one culture and one set of rules (agnatic succession,
@@ -425,5 +491,5 @@ what it taught is logged in [FINDINGS.md](FINDINGS.md).
   combatants, outcome from population and luck).
 - **Ordinary individuals:** the background population is a number per
   settlement.
-- **Offices and crafts:** no stewards, knights' careers, artisans or
-  artifacts yet.
+- **Offices and careers:** occupations are per house; there are no offices
+  (steward of a lord, captain), apprenticeships or individual careers.

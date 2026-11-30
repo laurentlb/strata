@@ -83,6 +83,21 @@ Metrics come from `npm run eval` (8 seeds × 200 years) or `npm run sweep`
    heiresses, abbesses, accusers, peacemakers and (rarely) poisoners raised
    the share of adult women with a story beat to ~62%, while women in
    violent conflict stay ~5%.
+19. **An economy needs sinks as well as sources.** First version: unpayable
+   loans worked as a money pump (1,200 loans and 1,100 defaults per world;
+   lords at -44 marks, craftsmen at +949). Second: no pump, but fortunes grew
+   without limit (lords at 7,000). What worked: only landed houses can
+   borrow (against land), and every house spends a share of its fortune
+   each year (more if generous), so wealth settles at a level set by income.
+20. **Concentration comes from superlinear returns.** With trade linear in
+   trade value and rents linear in population, every town looked alike
+   (the richest fifth produced 24% of income, barely above uniform). Making
+   trade grow with the square of trade value (junctions, market reach,
+   ports, rare goods) made hubs rich (30%) and pulled merchants there.
+21. **Artifacts are a lens on everything else.** An object's chain of
+   owners crosses inheritance, marriage, war, theft, ruin and piety; the
+   most readable ones are those with a few violent or secret transfers.
+   Regalia change hands too often to be interesting by themselves.
 10. **Good narration compresses.** Merging repeated failures ("after three
    failed attempts…"), keeping only the first acquisition of a title in
    dynastic stories, numbering battles: the same events read far better.
@@ -349,3 +364,59 @@ true father as a secret), "in the chronicles" lists on people and houses,
 related stories, era pages (rulers and a chronicle for each quarter-century,
 linked from the home page), and guided tours that step a story's events
 across the map and timeline.
+
+## E10 - Economy and artifacts (2026-11-30)
+
+**Economy.** Each settlement draws resources from the land within 5 cells
+(grain, timber, wool, stone, iron, silver, fish, salt) and has a trade value
+(roads meeting, towns within reach, a harbor, a river, rare goods). Every
+year it produces rents (proportional to population; the lord's, minus the
+king's tax) and trade income (proportional to population and to the
+*square* of trade value). Houses live by an occupation (landed, knight,
+merchant, craftsman, steward, yeoman, peasant): lords collect rents and keep
+a retinue, merchants share their town's trade, craftsmen share some trade
+and are paid for commissions, others earn fees and wages; all pay upkeep per
+member and spend a share of their fortune. Only landed houses borrow; a
+default lets a merchant creditor seize land, or leaves a grudge. Ruined lords
+sell land to rich merchants, who become landed; rich merchants may be
+knighted. Wealth matters: the poor die more (x1.25 mortality), the rich less
+(x0.85); poor daughters find fewer suitors; brides bring dowries; families
+prefer partners of similar fortune, and a poor noble may marry a rich
+merchant's child; castles, chapels, abbeys and convents cost money; rich
+vassals are less loyal, and rebels' strength includes their purses.
+
+**Artifacts.** Crown and seal of each realm (passing with the crown, or
+seized); wedding gifts of rich houses; swords made to honour victories;
+commissions by the rich (books, chalices, reliquaries, tapestries, swords,
+helms, rings, brooches) from named craftsmen of the area, who are paid;
+reliquaries and chalices for new abbeys. On a holder's death: looted by an
+enemy or lost on the field (battle deaths), buried as grave goods, left to
+the Church by the pious, or inherited (rings and brooches to daughters, so
+they cross houses; others to the house heir). Rivals steal in secret; ruined
+houses sell; in famine or plague people hide treasures, and if they die
+within three years the hoard is never found. An object whose owners keep
+dying violently becomes a cursed legend.
+
+| metric (8 seeds, 200 y) | value |
+|---|---|
+| Gini of house wealth | 0.79 |
+| households poor / rich | 47% / 16% |
+| mean wealth: landed, merchant, craftsman, knight, yeoman | ~430, ~270, ~260, ~160, ~65 marks |
+| income of the richest fifth of towns | ~30% |
+| adult age at death, rich vs poor | ~47.6 vs ~44.8 |
+| artifacts per world | ~470 (51 through 3+ houses; up to 15 owners) |
+| fates: in tombs / lost in battle / hoards / abbeys | ~27 / ~10 / ~4 / ~9 |
+| cursed objects | ~3.6 |
+| targets | 49/49 |
+
+Examples (seed 1):
+
+> **The Ros Brooch**, gilded bronze, by Gerard Vere, commissioned by Alard
+> Ros (1021); inherited by Cecily Ros (1044), Edith Dyve (1071), Felice
+> Ufford (1077), Guinevere Rivers (1104), …, Beatrix Grey (1197): a
+> mother-to-daughter heirloom through six houses.
+
+> **Henry Warenne seizes the lordship of Saltbrook (1084).** In 1075, Aldric
+> Umfrey borrowed 46 marks from Henry Warenne. Nine years later he could not
+> repay. Henry seized the lordship for the unpaid debt, and the House of
+> Warenne, risen in trade, became a landed house.
