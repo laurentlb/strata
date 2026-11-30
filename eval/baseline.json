@@ -1,6 +1,6 @@
 {
- "commit": "41386aa",
- "date": "2026-11-30T10:07:05.923Z",
+ "commit": "44d547a",
+ "date": "2026-11-30T11:33:34.641Z",
  "config": {
   "years": 200,
   "seeds": [
@@ -18,79 +18,79 @@
  },
  "aggregate": {
   "artifacts.crossedHouses": {
-   "mean": 50.875,
-   "min": 44,
-   "max": 58
+   "mean": 48.25,
+   "min": 35,
+   "max": 63
   },
   "artifacts.donated": {
-   "mean": 1.375,
-   "min": 0,
-   "max": 4
+   "mean": 1.875,
+   "min": 1,
+   "max": 5
   },
   "artifacts.fate.buried": {
-   "mean": 26.75,
+   "mean": 23.125,
    "min": 16,
-   "max": 39
+   "max": 31
   },
   "artifacts.fate.held": {
-   "mean": 332.75,
-   "min": 259,
-   "max": 447
+   "mean": 334.125,
+   "min": 238,
+   "max": 455
   },
   "artifacts.fate.hoard": {
-   "mean": 4.25,
-   "min": 0,
-   "max": 7
+   "mean": 3,
+   "min": 1,
+   "max": 5
   },
   "artifacts.fate.lost": {
-   "mean": 9.5,
+   "mean": 8.25,
    "min": 2,
-   "max": 19
+   "max": 22
   },
   "artifacts.fate.treasury": {
-   "mean": 8.875,
-   "min": 5,
-   "max": 14
-  },
-  "artifacts.fate.unknown": {
-   "mean": 86.25,
-   "min": 62,
-   "max": 107
-  },
-  "artifacts.looted": {
-   "mean": 12.5,
-   "min": 1,
-   "max": 23
-  },
-  "artifacts.lost": {
-   "mean": 9.5,
-   "min": 2,
-   "max": 19
-  },
-  "artifacts.maxOwners": {
-   "mean": 14.75,
-   "min": 10,
-   "max": 16
-  },
-  "artifacts.meanOwners": {
-   "mean": 2.5864992724995033,
-   "min": 2.5106382978723403,
-   "max": 2.6701680672268906
-  },
-  "artifacts.sold": {
-   "mean": 0.625,
-   "min": 0,
-   "max": 2
-  },
-  "artifacts.stolen": {
-   "mean": 5.875,
-   "min": 1,
+   "mean": 8,
+   "min": 3,
    "max": 11
   },
+  "artifacts.fate.unknown": {
+   "mean": 87.375,
+   "min": 60,
+   "max": 122
+  },
+  "artifacts.looted": {
+   "mean": 9.375,
+   "min": 2,
+   "max": 21
+  },
+  "artifacts.lost": {
+   "mean": 8.25,
+   "min": 2,
+   "max": 22
+  },
+  "artifacts.maxOwners": {
+   "mean": 13.875,
+   "min": 11,
+   "max": 18
+  },
+  "artifacts.meanOwners": {
+   "mean": 2.5921653410156438,
+   "min": 2.4316239316239314,
+   "max": 2.747191011235955
+  },
+  "artifacts.sold": {
+   "mean": 1.125,
+   "min": 0,
+   "max": 5
+  },
+  "artifacts.stolen": {
+   "mean": 3.875,
+   "min": 1,
+   "max": 9
+  },
   "artifacts.total": {
-   "mean": 468.375,
-   "min": 363,
-   "max": 570
+   "mean": 463.875,
+   "min": 356,
+   "max": 586
   },
   "background.end": {
    "mean": 91425.75,
@@ -113,184 +113,184 @@
    "max": 73632
   },
   "deaths.accidentPct": {
-   "mean": 5.061094436327175,
-   "min": 4.449267498643516,
-   "max": 5.429259160203263
+   "mean": 4.994964840867926,
+   "min": 4.638619201725998,
+   "max": 5.333511562625318
   },
   "deaths.childbirthPct": {
-   "mean": 1.586524349505288,
-   "min": 1.3700545225779392,
-   "max": 1.737949762389681
+   "mean": 1.541498942866159,
+   "min": 1.348222797221844,
+   "max": 1.6937669376693767
   },
   "deaths.faminePct": {
-   "mean": 4.069615614109688,
-   "min": 3.4623217922606924,
-   "max": 4.654372098858362
+   "mean": 4.088786706107928,
+   "min": 3.6178861788617884,
+   "max": 4.760645331922772
   },
   "deaths.plaguePct": {
-   "mean": 3.210974856498415,
+   "mean": 3.2044936612193857,
    "min": 0,
-   "max": 6.321215409658166
+   "max": 6.796116504854369
   },
   "drama.accusations": {
-   "mean": 8,
-   "min": 2,
-   "max": 13
+   "mean": 5.875,
+   "min": 3,
+   "max": 12
   },
   "drama.duels": {
-   "mean": 179.375,
-   "min": 138,
-   "max": 197
+   "mean": 172.75,
+   "min": 156,
+   "max": 196
   },
   "drama.executions": {
-   "mean": 13.5,
-   "min": 6,
-   "max": 19
+   "mean": 14.375,
+   "min": 10,
+   "max": 21
   },
   "drama.falseAccusationPct": {
-   "mean": 64.1292735042735,
-   "min": 33.333333333333336,
-   "max": 83.33333333333333
+   "mean": 58.75,
+   "min": 0,
+   "max": 100
   },
   "drama.feuds": {
-   "mean": 100.375,
+   "mean": 92.375,
    "min": 83,
-   "max": 127
+   "max": 108
   },
   "drama.murders": {
-   "mean": 18.75,
-   "min": 14,
-   "max": 26
+   "mean": 17.875,
+   "min": 10,
+   "max": 28
   },
   "drama.reconciliations": {
-   "mean": 15.25,
+   "mean": 15,
    "min": 10,
-   "max": 24
+   "max": 22
   },
   "drama.rivalries": {
-   "mean": 700,
-   "min": 631,
-   "max": 749
+   "mean": 681.375,
+   "min": 610,
+   "max": 739
   },
   "drama.secretMurderPct": {
-   "mean": 59.18672529740641,
-   "min": 40,
-   "max": 82.3529411764706
+   "mean": 55.4264658952159,
+   "min": 42.857142857142854,
+   "max": 69.23076923076923
   },
   "drama.usurpations": {
-   "mean": 11.5,
-   "min": 3,
-   "max": 18
+   "mean": 10.25,
+   "min": 6,
+   "max": 14
   },
   "drama.vengeanceAttempts": {
-   "mean": 221.5,
-   "min": 173,
-   "max": 261
+   "mean": 198.125,
+   "min": 167,
+   "max": 229
   },
   "drama.vengeanceKills": {
-   "mean": 96.75,
-   "min": 75,
-   "max": 113
+   "mean": 87.75,
+   "min": 78,
+   "max": 103
   },
   "drama.violentAdultMaleDeathPct": {
-   "mean": 19.173913414680868,
-   "min": 15.560640732265446,
-   "max": 21.61422708618331
+   "mean": 18.310018237435266,
+   "min": 15.255052935514918,
+   "max": 23.34106728538283
   },
   "economy.ageAtDeathPoor": {
-   "mean": 44.78006554708664,
-   "min": 43.276200873362484,
-   "max": 45.741071428571416
+   "mean": 44.78224408276655,
+   "min": 43.886463844797134,
+   "max": 46.257852789498365
   },
   "economy.ageAtDeathRich": {
-   "mean": 47.64467581710951,
-   "min": 45.546934865900376,
-   "max": 49.08194444444445
+   "mean": 47.90816409293181,
+   "min": 45.79901021711369,
+   "max": 49.35821643286571
   },
   "economy.defaults": {
-   "mean": 59.125,
-   "min": 23,
-   "max": 94
+   "mean": 49.25,
+   "min": 26,
+   "max": 81
   },
   "economy.ennoblements": {
-   "mean": 24.375,
-   "min": 13,
-   "max": 48
+   "mean": 22.375,
+   "min": 7,
+   "max": 39
   },
   "economy.gini": {
-   "mean": 0.7877451144054518,
-   "min": 0.7569981097254596,
-   "max": 0.8027443776365809
+   "mean": 0.7811017162139362,
+   "min": 0.7568317510236418,
+   "max": 0.8083207193929375
   },
   "economy.indebtedPct": {
-   "mean": 0.6379728555937911,
+   "mean": 0.6060053099777926,
    "min": 0,
-   "max": 1.056338028169014
+   "max": 1.36986301369863
   },
   "economy.landSales": {
-   "mean": 1.375,
+   "mean": 1,
    "min": 0,
-   "max": 3
+   "max": 2
   },
   "economy.loans": {
-   "mean": 67.375,
-   "min": 28,
-   "max": 106
+   "mean": 57.375,
+   "min": 29,
+   "max": 92
   },
   "economy.meanWealth.craftsman": {
-   "mean": 259.062316252588,
-   "min": 167,
-   "max": 366.8125
+   "mean": 351.5778647844244,
+   "min": 226.1578947368421,
+   "max": 521.9090909090909
   },
   "economy.meanWealth.knight": {
-   "mean": 161.38927227352423,
-   "min": 55.275,
-   "max": 234.6
+   "mean": 166.77958110510335,
+   "min": 92.53846153846153,
+   "max": 310.0377358490566
   },
   "economy.meanWealth.landed": {
-   "mean": 431.91785714285714,
-   "min": 26.8,
-   "max": 842.3333333333334
+   "mean": 673.445238095238,
+   "min": 206.14285714285714,
+   "max": 1259.6
   },
   "economy.meanWealth.merchant": {
-   "mean": 266.68977514335154,
-   "min": 182.21153846153845,
-   "max": 353.94117647058823
+   "mean": 264.714347942642,
+   "min": 176.61904761904762,
+   "max": 353.8888888888889
   },
   "economy.meanWealth.peasant": {
-   "mean": 64.82326709472585,
-   "min": 32.02877697841727,
-   "max": 128.88297872340425
+   "mean": 56.16770970139407,
+   "min": 40.28767123287671,
+   "max": 74.3157894736842
   },
   "economy.meanWealth.yeoman": {
-   "mean": 63.42920347196662,
-   "min": 12.454545454545455,
-   "max": 141.125
+   "mean": 99.07964951714952,
+   "min": 16.416666666666668,
+   "max": 210.27272727272728
   },
   "economy.moneyMarriages": {
-   "mean": 1.875,
+   "mean": 3.25,
    "min": 0,
-   "max": 6
+   "max": 12
   },
   "economy.poorPct": {
-   "mean": 46.564562387772256,
-   "min": 41.96078431372549,
-   "max": 51.82724252491694
+   "mean": 46.12862870557625,
+   "min": 42.009132420091326,
+   "max": 50.33783783783784
   },
   "economy.richPct": {
-   "mean": 16.100330478033605,
-   "min": 12.624584717607974,
-   "max": 21.40077821011673
+   "mean": 16.713310697953347,
+   "min": 13.242009132420092,
+   "max": 23.943661971830984
   },
   "economy.ruins": {
-   "mean": 4.5,
+   "mean": 6.875,
    "min": 0,
-   "max": 11
+   "max": 16
   },
   "economy.top10PctShare": {
-   "mean": 62.95925862313231,
-   "min": 57.1902756157861,
-   "max": 67.1759905802459
+   "mean": 61.523677371408255,
+   "min": 54.47074719132318,
+   "max": 65.04053058216654
   },
   "economy.top20PctPlacesShare": {
    "mean": 29.305725099638103,
@@ -298,94 +298,94 @@
    "max": 32.15603584607275
   },
   "events.accusation": {
-   "mean": 8,
-   "min": 2,
-   "max": 13
+   "mean": 5.875,
+   "min": 3,
+   "max": 12
   },
   "events.affair": {
-   "mean": 257,
-   "min": 230,
-   "max": 277
+   "mean": 248.5,
+   "min": 209,
+   "max": 269
   },
   "events.alliance": {
-   "mean": 7.125,
-   "min": 3,
+   "mean": 7,
+   "min": 2,
    "max": 17
   },
   "events.artifact": {
-   "mean": 498.25,
-   "min": 380,
-   "max": 620
+   "mean": 488.375,
+   "min": 367,
+   "max": 609
   },
   "events.battle": {
-   "mean": 61,
-   "min": 42,
-   "max": 88
+   "mean": 60.75,
+   "min": 39,
+   "max": 92
   },
   "events.betrayal": {
-   "mean": 84.625,
-   "min": 71,
-   "max": 98
+   "mean": 83.625,
+   "min": 75,
+   "max": 90
   },
   "events.birth": {
-   "mean": 9765.625,
-   "min": 9215,
-   "max": 10512
+   "mean": 9599.5,
+   "min": 9261,
+   "max": 10040
   },
   "events.cadet": {
-   "mean": 20.625,
-   "min": 10,
-   "max": 31
+   "mean": 18.5,
+   "min": 13,
+   "max": 27
   },
   "events.conquest": {
-   "mean": 4.875,
-   "min": 3,
-   "max": 9
+   "mean": 3.5,
+   "min": 1,
+   "max": 6
   },
   "events.death": {
-   "mean": 7474.5,
-   "min": 7153,
-   "max": 7971
+   "mean": 7395.125,
+   "min": 7195,
+   "max": 7562
   },
   "events.default": {
-   "mean": 59.125,
-   "min": 23,
-   "max": 94
+   "mean": 49.25,
+   "min": 26,
+   "max": 81
   },
   "events.deposition": {
-   "mean": 4.5,
-   "min": 2,
-   "max": 9
+   "mean": 4.625,
+   "min": 1,
+   "max": 8
   },
   "events.duel": {
-   "mean": 179.375,
-   "min": 138,
-   "max": 197
+   "mean": 172.75,
+   "min": 156,
+   "max": 196
   },
   "events.elopement": {
-   "mean": 17.5,
-   "min": 11,
-   "max": 23
+   "mean": 19.125,
+   "min": 14,
+   "max": 26
   },
   "events.ennoblement": {
-   "mean": 24.375,
-   "min": 13,
-   "max": 48
+   "mean": 22.375,
+   "min": 7,
+   "max": 39
   },
   "events.execution": {
-   "mean": 13.5,
-   "min": 6,
-   "max": 19
+   "mean": 14.375,
+   "min": 10,
+   "max": 21
   },
   "events.extinction": {
-   "mean": 410.125,
-   "min": 380,
-   "max": 433
+   "mean": 424.125,
+   "min": 402,
+   "max": 457
   },
   "events.fade": {
-   "mean": 2851.125,
-   "min": 2627,
-   "max": 3096
+   "mean": 2833.375,
+   "min": 2585,
+   "max": 3072
   },
   "events.famine": {
    "mean": 212.875,
@@ -393,64 +393,64 @@
    "max": 235
   },
   "events.feud": {
-   "mean": 100.375,
+   "mean": 92.375,
    "min": 83,
-   "max": 127
+   "max": 108
   },
   "events.foundation": {
-   "mean": 98.25,
-   "min": 90,
-   "max": 111
+   "mean": 93.5,
+   "min": 86,
+   "max": 102
   },
   "events.friendship": {
-   "mean": 3397.625,
-   "min": 3235,
-   "max": 3696
+   "mean": 3359.25,
+   "min": 3210,
+   "max": 3613
   },
   "events.heartbreak": {
-   "mean": 199.875,
-   "min": 176,
-   "max": 216
+   "mean": 199.125,
+   "min": 162,
+   "max": 236
   },
   "events.independence": {
-   "mean": 2,
-   "min": 1,
-   "max": 4
+   "mean": 2.125,
+   "min": 0,
+   "max": 7
   },
   "events.legend": {
-   "mean": 36.75,
-   "min": 24,
-   "max": 49
+   "mean": 32.5,
+   "min": 17,
+   "max": 53
   },
   "events.loan": {
-   "mean": 67.375,
-   "min": 28,
-   "max": 106
+   "mean": 57.375,
+   "min": 29,
+   "max": 92
   },
   "events.love": {
-   "mean": 593.25,
-   "min": 563,
+   "mean": 582.375,
+   "min": 519,
    "max": 626
   },
   "events.marriage": {
-   "mean": 3350.25,
-   "min": 3136,
-   "max": 3474
+   "mean": 3304.375,
+   "min": 3158,
+   "max": 3453
   },
   "events.migration": {
-   "mean": 257.875,
-   "min": 226,
-   "max": 301
+   "mean": 252.625,
+   "min": 217,
+   "max": 286
   },
   "events.murder": {
-   "mean": 18.75,
-   "min": 14,
-   "max": 26
+   "mean": 17.875,
+   "min": 10,
+   "max": 28
   },
   "events.peace": {
-   "mean": 19,
-   "min": 12,
-   "max": 31
+   "mean": 19.125,
+   "min": 13,
+   "max": 34
   },
   "events.plague": {
    "mean": 2,
@@ -458,124 +458,124 @@
    "max": 4
   },
   "events.plot": {
-   "mean": 15.375,
-   "min": 7,
+   "mean": 16.25,
+   "min": 9,
    "max": 22
   },
   "events.rebellion": {
-   "mean": 19.375,
-   "min": 14,
-   "max": 26
+   "mean": 16.625,
+   "min": 11,
+   "max": 22
   },
   "events.reconciliation": {
-   "mean": 15.25,
+   "mean": 15,
    "min": 10,
-   "max": 24
+   "max": 22
   },
   "events.regency": {
-   "mean": 51.875,
-   "min": 39,
-   "max": 70
+   "mean": 49,
+   "min": 44,
+   "max": 55
   },
   "events.rise": {
-   "mean": 311.375,
-   "min": 272,
+   "mean": 317.75,
+   "min": 289,
    "max": 343
   },
   "events.rivalry": {
-   "mean": 700,
-   "min": 631,
-   "max": 749
+   "mean": 681.375,
+   "min": 610,
+   "max": 739
   },
   "events.ruin": {
-   "mean": 5.875,
-   "min": 1,
-   "max": 15
+   "mean": 7.625,
+   "min": 0,
+   "max": 17
   },
   "events.sale": {
-   "mean": 1.375,
+   "mean": 1,
    "min": 0,
-   "max": 3
+   "max": 2
   },
   "events.submission": {
-   "mean": 13,
+   "mean": 10.125,
    "min": 8,
-   "max": 21
+   "max": 14
   },
   "events.succession": {
-   "mean": 1246,
-   "min": 1196,
-   "max": 1351
+   "mean": 1224.25,
+   "min": 1168,
+   "max": 1272
   },
   "events.title": {
-   "mean": 299.75,
-   "min": 252,
-   "max": 357
+   "mean": 281.5,
+   "min": 261,
+   "max": 314
   },
   "events.total": {
-   "mean": 33038.875,
-   "min": 31238,
-   "max": 34955
+   "mean": 32535.375,
+   "min": 31522,
+   "max": 33962
   },
   "events.usurpation": {
-   "mean": 11.5,
-   "min": 3,
-   "max": 18
+   "mean": 10.25,
+   "min": 6,
+   "max": 14
   },
   "events.vengeance": {
-   "mean": 221.5,
-   "min": 173,
-   "max": 261
+   "mean": 198.125,
+   "min": 167,
+   "max": 229
   },
   "events.vows": {
-   "mean": 9.375,
-   "min": 6,
-   "max": 15
+   "mean": 8.5,
+   "min": 2,
+   "max": 13
   },
   "events.war": {
    "mean": 19.75,
-   "min": 13,
-   "max": 31
+   "min": 14,
+   "max": 35
   },
   "fertility.childlessMarriedPct": {
-   "mean": 8.407458903739046,
-   "min": 7.285974499089253,
-   "max": 9.03954802259887
+   "mean": 9.405873889465877,
+   "min": 8.221476510067115,
+   "max": 10.975609756097562
   },
   "fertility.childrenPerMarriedWoman45": {
-   "mean": 5.446112005187592,
-   "min": 5.412234042553192,
-   "max": 5.516545601291364
+   "mean": 5.340303260067209,
+   "min": 5.2160714285714285,
+   "max": 5.516778523489933
   },
   "fertility.completedWomen": {
-   "mean": 1163.625,
-   "min": 1100,
-   "max": 1242
+   "mean": 1168.5,
+   "min": 1120,
+   "max": 1236
   },
   "figures.born": {
-   "mean": 9765.625,
-   "min": 9215,
-   "max": 10512
+   "mean": 9599.5,
+   "min": 9261,
+   "max": 10040
   },
   "figures.commoners": {
-   "mean": 369.375,
-   "min": 324,
-   "max": 441
+   "mean": 375.125,
+   "min": 307,
+   "max": 423
   },
   "figures.faded": {
-   "mean": 2851.125,
-   "min": 2627,
-   "max": 3096
+   "mean": 2833.375,
+   "min": 2585,
+   "max": 3072
   },
   "figures.fadedPct": {
-   "mean": 24.28300614775869,
-   "min": 23.653880785161174,
-   "max": 25.48148148148148
+   "mean": 24.409752161723024,
+   "min": 22.977777777777778,
+   "max": 26.43017512348451
   },
   "figures.total": {
-   "mean": 11737.625,
-   "min": 11106,
-   "max": 12462
+   "mean": 11604.25,
+   "min": 11135,
+   "max": 12150
   },
   "geo.landPct": {
    "mean": 61.855316162109375,
@@ -603,484 +603,484 @@
    "max": 30
   },
   "houses.foundersSurvivingPct": {
-   "mean": 15.871366480357398,
-   "min": 9.67741935483871,
-   "max": 19.565217391304348
+   "mean": 16.110058158666707,
+   "min": 13.043478260869565,
+   "max": 22.105263157894736
   },
   "houses.headed": {
-   "mean": 699.5,
-   "min": 638,
-   "max": 737
+   "mean": 703.25,
+   "min": 636,
+   "max": 728
   },
   "houses.largest": {
-   "mean": 77.625,
-   "min": 69,
-   "max": 84
+   "mean": 78,
+   "min": 68,
+   "max": 91
   },
   "houses.livingHeadedAtEnd": {
-   "mean": 287.5,
-   "min": 255,
-   "max": 310
+   "mean": 276.625,
+   "min": 219,
+   "max": 296
   },
   "houses.maxHeads": {
-   "mean": 11,
-   "min": 10,
-   "max": 15
+   "mean": 10.75,
+   "min": 9,
+   "max": 13
   },
   "houses.meanHeadsOfFounderHouses": {
-   "mean": 3.8531903518325787,
-   "min": 3.588888888888889,
-   "max": 4.230769230769231
+   "mean": 3.7101946521056846,
+   "min": 3.442105263157895,
+   "max": 4.4
   },
   "houses.with10plusMembers": {
-   "mean": 378.125,
-   "min": 354,
-   "max": 404
+   "mean": 378.375,
+   "min": 357,
+   "max": 395
   },
   "legends.curse": {
-   "mean": 1.25,
+   "mean": 1.375,
    "min": 0,
    "max": 3
   },
   "legends.cursed": {
-   "mean": 3.625,
-   "min": 2,
-   "max": 6
+   "mean": 4,
+   "min": 0,
+   "max": 10
   },
   "legends.driftedPct": {
-   "mean": 73.04431973051607,
-   "min": 61.29032258064516,
-   "max": 84.0909090909091
+   "mean": 72.72948843158412,
+   "min": 60.37735849056604,
+   "max": 88.23529411764706
   },
   "legends.falseNowPct": {
-   "mean": 94.5932769362311,
-   "min": 86.84210526315789,
+   "mean": 92.53370996492438,
+   "min": 86.66666666666667,
    "max": 100
   },
   "legends.ghost": {
-   "mean": 7.75,
-   "min": 4,
-   "max": 12
+   "mean": 7.375,
+   "min": 2,
+   "max": 15
   },
   "legends.haunted_field": {
-   "mean": 6.625,
-   "min": 2,
+   "mean": 4.75,
+   "min": 1,
    "max": 10
   },
   "legends.hero": {
-   "mean": 13.125,
-   "min": 4,
-   "max": 20
+   "mean": 11.375,
+   "min": 3,
+   "max": 29
   },
   "legends.meanVersions": {
-   "mean": 3.0685925807659076,
-   "min": 2.3666666666666667,
-   "max": 3.5681818181818183
+   "mean": 3.085186410057577,
+   "min": 2.339622641509434,
+   "max": 4
   },
   "legends.saint": {
-   "mean": 4.375,
+   "mean": 3.625,
    "min": 1,
    "max": 7
   },
   "legends.total": {
-   "mean": 36.75,
-   "min": 24,
-   "max": 49
+   "mean": 32.5,
+   "min": 17,
+   "max": 53
   },
   "lineage.maxGenerations": {
-   "mean": 10.875,
-   "min": 10,
+   "mean": 11,
+   "min": 11,
    "max": 11
   },
   "love.arrangedPct": {
-   "mean": 0.9934727107377881,
-   "min": 0.6614552014431749,
-   "max": 1.371173469387755
+   "mean": 0.8913708881279678,
+   "min": 0.5516840882694541,
+   "max": 1.1416229558778155
   },
   "love.elopements": {
-   "mean": 17.5,
-   "min": 11,
-   "max": 23
+   "mean": 19.125,
+   "min": 14,
+   "max": 26
   },
   "love.forbiddenPct": {
-   "mean": 16.598453824272074,
-   "min": 15.476190476190476,
-   "max": 17.983193277310924
+   "mean": 17.79651622276727,
+   "min": 15.66068515497553,
+   "max": 19.272727272727273
   },
   "love.griefDeaths": {
-   "mean": 9.375,
+   "mean": 7.75,
    "min": 4,
-   "max": 17
+   "max": 12
   },
   "love.heartbreaks": {
-   "mean": 199.875,
-   "min": 176,
-   "max": 216
+   "mean": 199.125,
+   "min": 162,
+   "max": 236
   },
   "love.loveMatchPct": {
-   "mean": 7.756988220221241,
-   "min": 7.027992852888624,
-   "max": 8.482142857142858
+   "mean": 7.658482918511016,
+   "min": 7.312557852514656,
+   "max": 8.217189314750291
   },
   "love.loves": {
-   "mean": 593.25,
-   "min": 563,
+   "mean": 582.375,
+   "min": 519,
    "max": 626
   },
   "love.rekindledAffairs": {
-   "mean": 7,
-   "min": 4,
-   "max": 10
+   "mean": 6.5,
+   "min": 2,
+   "max": 11
   },
   "marriage.firstAgeF": {
-   "mean": 17.19758398247401,
-   "min": 17.099855151185952,
-   "max": 17.280521091811384
+   "mean": 17.239519712508702,
+   "min": 17.05639634494572,
+   "max": 17.336928818496244
   },
   "marriage.firstAgeM": {
-   "mean": 21.32616403748978,
-   "min": 21.193670742753618,
-   "max": 21.445769940064512
+   "mean": 21.289468134906784,
+   "min": 21.13437884378839,
+   "max": 21.414361223571706
   },
   "marriage.neverMarriedAt30Pct": {
-   "mean": 5.738796349539584,
-   "min": 4.815133276010318,
-   "max": 6.443514644351464
+   "mean": 5.526373078418759,
+   "min": 5.093833780160858,
+   "max": 6.085814360770578
   },
   "marriage.remarriages": {
-   "mean": 1653.5,
-   "min": 1513,
-   "max": 1725
-  },
-  "marriage.withCommonerPct": {
-   "mean": 11.012824165486236,
-   "min": 10.037174721189592,
-   "max": 12.694300518134716
-  },
-  "mortality.e0": {
-   "mean": 31.492696448701004,
-   "min": 30.85684880968311,
-   "max": 32.60172204914667
-  },
-  "mortality.e15": {
-   "mean": 34.755579827808866,
-   "min": 33.82354659015281,
-   "max": 36.23061442830283
-  },
-  "mortality.infantPct": {
-   "mean": 20.42258587792242,
-   "min": 19.52578782044787,
-   "max": 21.680412371134018
-  },
-  "mortality.maxAge": {
-   "mean": 97.97916666666667,
-   "min": 96.5,
-   "max": 100.58333333333333
-  },
-  "mortality.reached60Pct": {
-   "mean": 35.47862558452419,
-   "min": 33.41236193685531,
-   "max": 38.300370996015204
-  },
-  "mortality.under5Pct": {
-   "mean": 32.41911385591126,
-   "min": 31.443120511459675,
-   "max": 32.922305909093886
-  },
-  "notables.cvSecondHalfPct": {
-   "mean": 4.660904333998783,
-   "min": 2.5451677584012753,
-   "max": 9.050505378193238
-  },
-  "notables.end": {
-   "mean": 1412,
-   "min": 1073,
-   "max": 1576
-  },
-  "notables.growthPctPerYear": {
-   "mean": 0.4218235100635487,
-   "min": 0.2794992801874674,
-   "max": 0.4913906855399164
-  },
-  "notables.growthSecondHalfPctPerYear": {
-   "mean": -0.05846403831832048,
-   "min": -0.29996440476077746,
-   "max": 0.049988190697414225
-  },
-  "notables.min": {
-   "mean": 605.375,
-   "min": 550,
-   "max": 640
-  },
-  "notables.peak": {
-   "mean": 1629.875,
-   "min": 1515,
+   "mean": 1613.625,
+   "min": 1550,
    "max": 1713
   },
+  "marriage.withCommonerPct": {
+   "mean": 11.358824007626488,
+   "min": 9.721342621912603,
+   "max": 13.260188087774294
+  },
+  "mortality.e0": {
+   "mean": 31.46541306416045,
+   "min": 30.85204947398098,
+   "max": 32.57114451891775
+  },
+  "mortality.e15": {
+   "mean": 34.62968106927727,
+   "min": 33.53803230817529,
+   "max": 35.65208293265275
+  },
+  "mortality.infantPct": {
+   "mean": 20.44842357428682,
+   "min": 19.824090166956342,
+   "max": 21.1295134245448
+  },
+  "mortality.maxAge": {
+   "mean": 98.72916666666667,
+   "min": 95.33333333333333,
+   "max": 102.41666666666667
+  },
+  "mortality.reached60Pct": {
+   "mean": 35.48130849104025,
+   "min": 33.248315374275826,
+   "max": 37.61853961160427
+  },
+  "mortality.under5Pct": {
+   "mean": 32.40038340507706,
+   "min": 31.811275602695734,
+   "max": 33.01780830920702
+  },
+  "notables.cvSecondHalfPct": {
+   "mean": 5.8929986577634335,
+   "min": 3.404084620458277,
+   "max": 11.620928471357848
+  },
+  "notables.end": {
+   "mean": 1375.75,
+   "min": 948,
+   "max": 1563
+  },
+  "notables.growthPctPerYear": {
+   "mean": 0.4083348794262892,
+   "min": 0.2256443467041791,
+   "max": 0.46084064800413493
+  },
+  "notables.growthSecondHalfPctPerYear": {
+   "mean": -0.09123011770677814,
+   "min": -0.4968482036383226,
+   "max": 0.11862524258237084
+  },
+  "notables.min": {
+   "mean": 603.5,
+   "min": 557,
+   "max": 636
+  },
+  "notables.peak": {
+   "mean": 1617.875,
+   "min": 1525,
+   "max": 1692
+  },
   "notables.start": {
-   "mean": 605.375,
-   "min": 550,
-   "max": 640
+   "mean": 603.5,
+   "min": 557,
+   "max": 636
   },
   "perf.simMs": {
-   "mean": 2566.4128,
-   "min": 2393.5682000000015,
-   "max": 2715.2462000000005
+   "mean": 2472.88845,
+   "min": 2259.800799999999,
+   "max": 2577.345299999999
   },
   "politics.alliances": {
-   "mean": 7.125,
-   "min": 3,
+   "mean": 7,
+   "min": 2,
    "max": 17
   },
   "politics.crushed": {
-   "mean": 13,
+   "mean": 10.125,
    "min": 8,
-   "max": 21
+   "max": 14
   },
   "politics.depositions": {
-   "mean": 4.5,
-   "min": 2,
-   "max": 9
+   "mean": 4.625,
+   "min": 1,
+   "max": 8
   },
   "politics.epithets": {
-   "mean": 603.375,
-   "min": 548,
-   "max": 663
+   "mean": 604.625,
+   "min": 551,
+   "max": 651
   },
   "politics.independence": {
-   "mean": 2,
-   "min": 1,
-   "max": 4
+   "mean": 2.125,
+   "min": 0,
+   "max": 7
   },
   "politics.realmsAtEnd": {
    "mean": 4.625,
    "min": 3,
-   "max": 6
+   "max": 7
   },
   "politics.rebellions": {
-   "mean": 19.375,
-   "min": 14,
-   "max": 26
+   "mean": 16.625,
+   "min": 11,
+   "max": 22
   },
   "record.causedEventsPct": {
-   "mean": 17.286372641110514,
-   "min": 16.254811506479005,
-   "max": 18.346556354768005
+   "mean": 17.103100806579565,
+   "min": 16.20991081448231,
+   "max": 18.198711595639246
   },
   "record.eventsPerAdult": {
-   "mean": 8.263581696847282,
-   "min": 8.22645914396887,
-   "max": 8.348389085864035
+   "mean": 8.19935855161378,
+   "min": 8.093515659461843,
+   "max": 8.28139534883721
   },
   "sites.abbey": {
-   "mean": 3.125,
-   "min": 3,
-   "max": 4
-  },
-  "sites.battlefield": {
-   "mean": 14.75,
-   "min": 10,
-   "max": 20
-  },
-  "sites.burials": {
-   "mean": 642.25,
-   "min": 549,
-   "max": 768
-  },
-  "sites.castle": {
-   "mean": 26,
-   "min": 18,
-   "max": 29
-  },
-  "sites.chapel": {
-   "mean": 50,
-   "min": 43,
-   "max": 59
-  },
-  "sites.lordsWithKnownTombPct": {
-   "mean": 28.963581997493193,
-   "min": 22.88135593220339,
-   "max": 33.333333333333336
-  },
-  "sites.ruined": {
-   "mean": 1.375,
+   "mean": 1.875,
    "min": 0,
    "max": 4
   },
-  "social.affairs": {
-   "mean": 257,
-   "min": 230,
-   "max": 277
-  },
-  "social.affairsDiscoveredPct": {
-   "mean": 32.98002136527368,
-   "min": 29.657794676806084,
-   "max": 38.26086956521739
-  },
-  "social.friendships": {
-   "mean": 3397.625,
-   "min": 3235,
-   "max": 3696
-  },
-  "social.hiddenParentage": {
-   "mean": 36.625,
-   "min": 27,
-   "max": 41
-  },
-  "social.hiddenParentageHeadsOrLords": {
-   "mean": 5.125,
-   "min": 3,
-   "max": 7
-  },
-  "story.adultsInConflictPct": {
-   "mean": 24.689210994238746,
-   "min": 22.32726261643264,
-   "max": 26.291814946619215
-  },
-  "story.adultsInDramaPct": {
-   "mean": 65.73284607233299,
-   "min": 65.27626459143968,
-   "max": 66.1067615658363
-  },
-  "story.eventsDepth4plus": {
-   "mean": 568.875,
-   "min": 452,
-   "max": 716
-  },
-  "story.generationalChains": {
-   "mean": 88.125,
-   "min": 63,
-   "max": 117
-  },
-  "story.maxCausalDepth": {
-   "mean": 14,
-   "min": 11,
+  "sites.battlefield": {
+   "mean": 14.25,
+   "min": 7,
    "max": 19
   },
+  "sites.burials": {
+   "mean": 586.75,
+   "min": 483,
+   "max": 708
+  },
+  "sites.castle": {
+   "mean": 27.375,
+   "min": 25,
+   "max": 30
+  },
+  "sites.chapel": {
+   "mean": 45.75,
+   "min": 36,
+   "max": 53
+  },
+  "sites.lordsWithKnownTombPct": {
+   "mean": 22.67614316110912,
+   "min": 20,
+   "max": 28.07017543859649
+  },
+  "sites.ruined": {
+   "mean": 0.75,
+   "min": 0,
+   "max": 2
+  },
+  "social.affairs": {
+   "mean": 248.5,
+   "min": 209,
+   "max": 269
+  },
+  "social.affairsDiscoveredPct": {
+   "mean": 33.719405279908194,
+   "min": 32.70676691729323,
+   "max": 35.88516746411483
+  },
+  "social.friendships": {
+   "mean": 3359.25,
+   "min": 3210,
+   "max": 3613
+  },
+  "social.hiddenParentage": {
+   "mean": 35.5,
+   "min": 33,
+   "max": 40
+  },
+  "social.hiddenParentageHeadsOrLords": {
+   "mean": 3.5,
+   "min": 1,
+   "max": 6
+  },
+  "story.adultsInConflictPct": {
+   "mean": 24.294518192393024,
+   "min": 21.92324658138509,
+   "max": 25.767148014440433
+  },
+  "story.adultsInDramaPct": {
+   "mean": 65.64811128947635,
+   "min": 64.3140714600794,
+   "max": 66.38680217999705
+  },
+  "story.eventsDepth4plus": {
+   "mean": 496.75,
+   "min": 432,
+   "max": 585
+  },
+  "story.generationalChains": {
+   "mean": 82.625,
+   "min": 69,
+   "max": 125
+  },
+  "story.maxCausalDepth": {
+   "mean": 14.125,
+   "min": 12,
+   "max": 18
+  },
   "story.maxChainYears": {
-   "mean": 65.20833333333333,
-   "min": 60.083333333333336,
-   "max": 71.5
+   "mean": 69.76041666666667,
+   "min": 57,
+   "max": 89.66666666666667
   },
   "succession.brotherPct": {
-   "mean": 8.521785032366878,
-   "min": 8.006158583525789,
-   "max": 10.195758564437194
+   "mean": 8.465123305065251,
+   "min": 7.191780821917808,
+   "max": 9.62904498816101
   },
   "succession.grandsonPct": {
-   "mean": 6.5041718445394165,
-   "min": 5.329385640266469,
-   "max": 8.524590163934427
+   "mean": 6.998321164235018,
+   "min": 6.132075471698113,
+   "max": 7.8509119746233145
   },
   "succession.kinsmanPct": {
-   "mean": 0.8253165488375565,
-   "min": 0.24469820554649266,
-   "max": 1.3114754098360655
+   "mean": 0.9883489932156677,
+   "min": 0.728744939271255,
+   "max": 1.2628255722178374
   },
   "succession.minorHeirPct": {
-   "mean": 34.453750791381935,
-   "min": 32.27899432278994,
-   "max": 36.721311475409834
+   "mean": 34.439633603520726,
+   "min": 30.993150684931507,
+   "max": 38.20047355958958
   },
   "succession.nephewPct": {
-   "mean": 1.2171398628481391,
-   "min": 0.7377049180327869,
-   "max": 1.5050167224080269
+   "mean": 1.0119382255743543,
+   "min": 0.5813953488372093,
+   "max": 1.2842465753424657
   },
   "succession.sonPct": {
-   "mean": 81.68424721277438,
-   "min": 79.91803278688525,
-   "max": 83.69829683698296
+   "mean": 81.25071072654833,
+   "min": 80.23255813953489,
+   "max": 82.79109589041096
   },
   "succession.unclePct": {
-   "mean": 1.2473394986336157,
-   "min": 0.32441200324412,
-   "max": 1.6284233900814211
+   "mean": 1.285557585361376,
+   "min": 0.7705479452054794,
+   "max": 1.5780730897009967
   },
   "war.battleDeaths": {
-   "mean": 154.5,
-   "min": 95,
-   "max": 225
+   "mean": 151.875,
+   "min": 92,
+   "max": 259
   },
   "war.battles": {
-   "mean": 61,
-   "min": 42,
-   "max": 88
+   "mean": 60.75,
+   "min": 39,
+   "max": 92
   },
   "war.conquests": {
-   "mean": 4.875,
-   "min": 3,
-   "max": 9
+   "mean": 3.5,
+   "min": 1,
+   "max": 6
   },
   "war.wars": {
    "mean": 19.75,
-   "min": 13,
-   "max": 31
+   "min": 14,
+   "max": 35
   },
   "women.abbesses": {
-   "mean": 5.5,
+   "mean": 5.75,
    "min": 2,
    "max": 10
   },
   "women.inConflictPct": {
-   "mean": 4.78895354634642,
-   "min": 4.147465437788019,
-   "max": 5.566157760814249
+   "mean": 4.801371614798659,
+   "min": 4.307406259683917,
+   "max": 5.594405594405594
   },
   "women.inDramaPct": {
-   "mean": 61.08920279901937,
-   "min": 60.342193706080046,
-   "max": 61.66134185303515
+   "mean": 61.180922859917644,
+   "min": 60.298792116973935,
+   "max": 62.88935034114506
   },
   "women.murderers": {
-   "mean": 2.25,
+   "mean": 1.5,
    "min": 0,
-   "max": 5
+   "max": 4
   },
   "women.peacemakers": {
-   "mean": 8.125,
-   "min": 5,
-   "max": 14
+   "mean": 10,
+   "min": 6,
+   "max": 17
   },
   "women.queens": {
-   "mean": 1.25,
+   "mean": 2.25,
    "min": 0,
-   "max": 6
+   "max": 4
   },
   "women.regencies": {
-   "mean": 51.875,
-   "min": 39,
-   "max": 70
+   "mean": 49,
+   "min": 44,
+   "max": 55
   },
   "women.titleHolders": {
-   "mean": 8.625,
+   "mean": 8.875,
    "min": 0,
-   "max": 27
+   "max": 17
   }
  },
  "series": {
   "notables": [
-   605.375,
-   791.25,
-   930.125,
-   1080.25,
-   1169.25,
-   1234.875,
-   1322.125,
-   1376.125,
-   1376,
+   603.5,
+   790.5,
+   921,
+   1067.25,
+   1167.875,
+   1233,
+   1313.375,
+   1367.5,
+   1395.375,
    1447.75,
-   1489.875,
-   1514.75,
-   1511.75,
-   1539.875,
-   1540.75,
-   1562.5,
-   1595.25,
-   1595.625,
-   1547.375,
-   1493.25,
-   1412
+   1495.25,
+   1498.5,
+   1492.5,
+   1521,
+   1537.5,
+   1542.875,
+   1567.5,
+   1565.625,
+   1545.5,
+   1469.875,
+   1375.75
   ],
   "background": [
    70722.625,
@@ -1107,120 +1107,120 @@
   ],
   "housesAlive": [
    92.125,
-   121.375,
-   149.875,
-   174.875,
-   195.125,
-   213.25,
-   225.875,
-   239.125,
-   244.625,
-   253.25,
-   259.625,
-   267.375,
-   272.125,
-   276.5,
-   275.5,
+   120.5,
+   147.75,
+   172.375,
+   191.875,
+   209,
+   224.25,
+   235.875,
+   241.75,
+   250.625,
+   262.5,
+   270.375,
+   270.5,
    276.875,
-   277.125,
-   279.625,
-   287.375,
-   288.75,
-   287.5
+   278.375,
+   277.625,
+   276.375,
+   276.375,
+   280.875,
+   279.75,
+   276.625
   ],
   "births": [
-   238.25,
-   264,
-   342.75,
-   377.5,
-   405.625,
-   449,
-   476.625,
-   490.5,
-   503.375,
-   535.5,
-   544.625,
-   543.625,
-   563.25,
-   550.125,
-   564,
-   580.5,
-   594.875,
-   587.875,
-   589,
-   564.625
+   238.375,
+   253.875,
+   332,
+   378.875,
+   400,
+   439.75,
+   474.875,
+   484.375,
+   491.375,
+   532.75,
+   533.625,
+   532.125,
+   562.5,
+   552,
+   546.125,
+   564.375,
+   567.125,
+   596.75,
+   559.625,
+   559
   ],
   "deaths": [
-   141.75,
-   182.25,
-   225,
-   280.75,
-   319.5,
-   317.75,
-   353.75,
-   400.875,
-   361,
-   400.25,
-   427.625,
-   447,
-   434.625,
-   439.25,
-   429.875,
-   440,
-   447.875,
-   482.625,
-   471.25,
-   471.5
+   143.125,
+   180.375,
+   221.375,
+   273.625,
+   309.25,
+   322.125,
+   357.5,
+   386.25,
+   363.75,
+   402.25,
+   428.125,
+   437,
+   431.375,
+   433.875,
+   429.375,
+   434.125,
+   435.75,
+   456.375,
+   468.875,
+   480.625
   ],
   "fades": [
-   18,
-   43.125,
-   66.25,
-   98.625,
-   108.25,
-   124,
-   147.25,
-   156.75,
-   147.625,
+   17.5,
+   44.25,
+   65.75,
+   101.5,
+   114,
+   124.5,
+   141.375,
+   148.25,
+   150.125,
+   160.625,
+   170.25,
+   165.875,
    163.125,
-   167.5,
-   166.625,
-   162,
-   172.625,
-   177.125,
-   176.25,
-   198.875,
-   188.625,
-   187.625,
-   180.875
+   167,
+   182.25,
+   171.875,
+   180.125,
+   197.125,
+   186.5,
+   181.375
   ]
  },
  "distributions": {
   "deathCausesPct": {
-   "illness": 28.161451523671296,
-   "battle": 2.0736815114377496,
-   "old_age": 12.525472968473236,
-   "accident": 5.061094436327175,
-   "slain": 2.8138665237108835,
-   "childhood_illness": 39.840609360368646,
-   "childbirth": 1.586524349505288,
-   "grief": 0.1259713295993105,
-   "murdered": 0.26911352588893533,
-   "famine": 4.069615614109688,
-   "executed": 0.2616240004093784,
-   "plague": 3.210974856498415
+   "illness": 28.36396271526909,
+   "battle": 2.057272234974896,
+   "old_age": 12.835419862677039,
+   "slain": 2.596303885997015,
+   "famine": 4.088786706107928,
+   "accident": 4.994964840867926,
+   "childbirth": 1.541498942866159,
+   "childhood_illness": 39.691986644023345,
+   "executed": 0.2696122677557786,
+   "murdered": 0.2508160146835642,
+   "grief": 0.1048822235578735,
+   "plague": 3.2044936612193857
   },
   "fadeReasons": {
-   "obscurity": 723.625,
-   "church": 537,
-   "married_away": 135.625,
-   "household": 700.25,
-   "emigrated": 376.5,
-   "service": 363.125,
-   "exiled": 15
+   "obscurity": 724.625,
+   "church": 527.5,
+   "household": 702,
+   "emigrated": 370.625,
+   "exiled": 14.875,
+   "service": 360.375,
+   "married_away": 133.375
   }
  },
  "violations": [],
  "deterministic": true,
- "totalSimMs": 20531.3024
+ "totalSimMs": 19783.1076
 }
