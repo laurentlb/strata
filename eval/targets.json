@@ -95,5 +95,37 @@
     "min": 50,
     "max": 85,
     "why": "most successions go to sons; the rest to grandsons, brothers, nephews"
+  },
+  "drama.violentAdultMaleDeathPct": {
+    "min": 10,
+    "max": 35,
+    "why": "medieval noblemen: a fifth to almost half died violently (war, feud, execution)"
+  },
+  "story.adultsInDramaPct": {
+    "min": 20,
+    "max": 70,
+    "why": "most adult lives should carry at least one story beat"
+  },
+  "story.maxCausalDepth": {
+    "min": 6,
+    "why": "long chains of consequences are what an archaeologist digs for"
+  },
+  "story.generationalChains": {
+    "min": 5,
+    "why": "some stories must span generations (feuds, lost lands)"
+  },
+  "drama.falseAccusationPct": {
+    "min": 20,
+    "max": 80,
+    "why": "rumors are sometimes right, sometimes tragically wrong"
+  },
+  "drama.reconciliations": {
+    "min": 1,
+    "why": "feuds should sometimes end in peace marriages"
+  },
+  "war.wars": {
+    "min": 3,
+    "max": 25,
+    "why": "wars every few decades between a handful of realms"
   }
 }

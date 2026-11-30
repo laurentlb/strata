@@ -512,11 +512,18 @@ function reconciliations(w: World, tick: Tick): void {
           age <= 30
         );
       });
-    let groom: Id | undefined = kids(a, "M")[0];
-    let bride: Id | undefined = kids(b, "F")[0];
-    if (groom === undefined || bride === undefined) {
-      groom = kids(b, "M")[0];
-      bride = kids(a, "F")[0];
+    let groom: Id | undefined;
+    let bride: Id | undefined;
+    for (const [x, y] of [[a, b], [b, a]]) {
+      for (const g of kids(x, "M")) {
+        const br = kids(y, "F").find((c) => !w.related(g, c));
+        if (br !== undefined) {
+          groom = g;
+          bride = br;
+          break;
+        }
+      }
+      if (groom !== undefined) break;
     }
     if (groom === undefined || bride === undefined) continue;
     w.marry(tick, groom, bride, [feud.eventId]);

@@ -1,6 +1,6 @@
 {
   "storyAnchorYears": 15,
-  "rivalryPpmPerMonth": 300,
+  "rivalryPpmPerMonth": 900,
   "duelPpmPerMonth": 3000,
   "duelDeathPct": 35,
   "plotPpmPerMonth": 3000,
@@ -17,9 +17,9 @@
   "reconciliationPctPerYear": 10,
   "executionPct": 60,
   "realmsPer10Settlements": 1,
-  "warPpmPerYear": 30000,
+  "warPpmPerYear": 45000,
   "battlePpmPerMonth": 60000,
-  "battleDeathPctLoser": 18,
+  "battleDeathPctLoser": 22,
   "battleDeathPctWinner": 6,
   "conquestPct": 40
 }
