@@ -90,6 +90,11 @@ export function checkHistory(h: History, maxReported = 20): string[] {
       if (prev !== undefined && deathTick(prev) > e.tick && deathTick(x) > e.tick)
         fail(`marriage ${e.id}: figure ${x} still married to living ${prev}`);
     }
+    for (const x of [a, b]) {
+      const prev = currentSpouse.get(x);
+      if (prev !== undefined && figs[prev].deathTick !== null && e.tick - figs[prev].deathTick! < 12 && e.tick > 0)
+        fail(`marriage ${e.id}: figure ${x} remarried within a year of being widowed`);
+    }
     currentSpouse.set(a, b);
     currentSpouse.set(b, a);
     const fa = figs[a];

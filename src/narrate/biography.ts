@@ -1,0 +1,320 @@
+// Template biographies: a life told from the record, with the hidden truth
+// (secret murders, false accusations) marked as such for the archaeologist.
+
+import { Figure, History, Id, TICKS_PER_YEAR, WorldEvent } from "../core/types";
+import { hash32 } from "../core/rng";
+import { kinship } from "./kinship";
+
+export class Narrator {
+  readonly byFigure: WorldEvent[][];
+  readonly consequences: Id[][];
+  readonly deathEvent: (WorldEvent | null)[];
+
+  constructor(readonly h: History) {
+    this.byFigure = h.figures.map(() => []);
+    this.consequences = h.events.map(() => []);
+    this.deathEvent = h.figures.map(() => null);
+    for (const e of h.events) {
+      for (const p of e.participants) if (p.kind === "figure") this.byFigure[p.id].push(e);
+      for (const c of e.causes) this.consequences[c].push(e.id);
+      if (e.type === "death") this.deathEvent[e.participants[0].id] = e;
+    }
+  }
+
+  year(tick: number): number {
+    return this.h.meta.config.startYear + Math.floor(tick / TICKS_PER_YEAR);
+  }
+
+  season(tick: number): string {
+    const m = ((tick % 12) + 12) % 12;
+    return ["winter", "winter", "spring", "spring", "spring", "summer", "summer", "summer", "autumn", "autumn", "autumn", "winter"][m];
+  }
+
+  name(id: Id): string {
+    const f = this.h.figures[id];
+    return `${f.givenName} ${this.h.houses[f.houseId].name}`;
+  }
+
+  place(id: Id | null): string {
+    return id === null ? "an unknown place" : this.h.settlements[id].name;
+  }
+
+  /** "his brother Odo Vane" / "Odo Vane" */
+  rel(subject: Id, other: Id): string {
+    const k = kinship(this.h, subject, other);
+    const poss = this.h.figures[subject].sex === "M" ? "his" : "her";
+    return k && k !== "self" ? `${poss} ${k} ${this.name(other)}` : this.name(other);
+  }
+
+  pick<T>(seed: number, options: T[]): T {
+    return options[hash32(seed, "narration") % options.length];
+  }
+
+  titlesHeld(id: Id): { name: string; from: number; how: string }[] {
+    const out: { name: string; from: number; how: string }[] = [];
+    for (const t of this.h.titles) for (const hd of t.holders) if (hd.figureId === id) out.push({ name: t.name, from: hd.fromTick, how: hd.how });
+    return out;
+  }
+
+  styleOf(id: Id): string {
+    const ts = this.titlesHeld(id);
+    if (ts.length === 0) return "";
+    const realm = ts.find((t) => t.name.startsWith("Kingdom"));
+    const f = this.h.figures[id];
+    if (realm) return `${f.sex === "M" ? "King" : "Queen"} of ${realm.name.replace("Kingdom of ", "")}`;
+    return ts.map((t) => t.name.replace("Lordship of ", "Lord of ")).join(", ");
+  }
+}
+
+const TRAIT_WORDS: Record<string, [string, string]> = {
+  ambition: ["ambitious", "unambitious"],
+  vengefulness: ["vengeful", "forgiving"],
+  greed: ["greedy", "generous"],
+  boldness: ["bold", "cautious"],
+  piety: ["pious", "worldly"],
+  honesty: ["honest", "deceitful"],
+};
+
+function character(f: Figure): string | null {
+  const strong = Object.entries(f.traits)
+    .filter(([, v]) => Math.abs(v) >= 45)
+    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+    .slice(0, 2)
+    .map(([k, v]) => TRAIT_WORDS[k][v > 0 ? 0 : 1]);
+  if (strong.length === 0) return null;
+  return strong.join(" and ");
+}
+
+const FADE_PHRASES: Record<string, string> = {
+  church: "{He} is thought to have entered the religious life.",
+  emigrated: "It is said {he} left for distant lands.",
+  service: "{He} went into the service of a greater house.",
+  obscurity: "{His} descendants, if any, vanish into the common folk.",
+  married_away: "{He} married beyond the notice of the chroniclers.",
+  household: "{He} went with {his} household.",
+  exiled: "{He} fled into exile.",
+};
+
+const DEATH_PHRASES: Record<string, string> = {
+  childhood_illness: "of a childhood illness",
+  illness: "of illness",
+  accident: "in an accident",
+  old_age: "of old age",
+  childbirth: "in childbirth",
+  famine: "during the famine",
+  plague: "of the plague",
+};
+
+export function biography(n: Narrator, id: Id): string {
+  const h = n.h;
+  const f = h.figures[id];
+  const He = f.sex === "M" ? "He" : "She";
+  const he = He.toLowerCase();
+  const his = f.sex === "M" ? "his" : "her";
+  const His = f.sex === "M" ? "His" : "Her";
+  const sub = (s: string) => s.replace(/\{He\}/g, He).replace(/\{he\}/g, he).replace(/\{His\}/g, His).replace(/\{his\}/g, his);
+  const out: string[] = [];
+  const end = f.deathTick ?? f.fadeTick;
+  const style = n.styleOf(id);
+  out.push(`## ${n.name(id)} (${f.origin === "born" ? n.year(f.birthTick) : "c. " + n.year(f.birthTick)}–${end !== null ? n.year(end) : ""})${style ? ", " + style : ""}`);
+  out.push("");
+
+  // Origins.
+  const para: string[] = [];
+  if (f.origin === "born" && f.fatherId !== null && f.motherId !== null) {
+    const father = h.figures[f.fatherId];
+    const sameSex = father.childIds.filter((c) => h.figures[c].sex === f.sex);
+    const ord = ["eldest", "second", "third", "fourth", "fifth", "sixth", "seventh"][sameSex.indexOf(id)] ?? "youngest";
+    const fStyle = n.styleOf(father.id);
+    para.push(
+      `${He} was born in the ${n.season(f.birthTick)} of ${n.year(f.birthTick)} at ${n.place(f.birthSettlementId)}, the ${ord} ${f.sex === "M" ? "son" : "daughter"} of ${n.name(father.id)}${fStyle ? ", " + fStyle + "," : ""} and ${n.name(f.motherId)}.`,
+    );
+  } else if (f.origin === "commoner") {
+    para.push(`${He} was of common birth, from ${n.place(f.birthSettlementId)}, and enters the record through marriage.`);
+  } else {
+    const rise = h.events.find((e) => e.type === "rise" && e.participants.some((p) => p.role === "founder" && p.id === id));
+    const age = Math.max(0, Math.floor(-f.birthTick / TICKS_PER_YEAR) + (rise ? Math.floor(rise.tick / TICKS_PER_YEAR) : 0));
+    if (rise) para.push(`${He} first appears in ${n.year(rise.tick)} at ${n.place(rise.place)}, a ${rise.data?.kind} of about ${age} whose family rose to prominence.`);
+    else if (f.fatherId === null) para.push(`${He} appears in the earliest records of ${n.place(f.birthSettlementId)}.`);
+    else para.push(`${He} was born at ${n.place(f.birthSettlementId)}, a child of ${n.name(f.fatherId)}.`);
+  }
+  const ch = character(f);
+  if (ch) para.push(n.pick(id, [`${He} was remembered as ${ch}.`, `Those who knew ${f.sex === "M" ? "him" : "her"} called ${f.sex === "M" ? "him" : "her"} ${ch}.`, `By all accounts ${he} was ${ch}.`]));
+  out.push(para.join(" "));
+
+  // Life.
+  const life: { t: number; s: string }[] = [];
+  const pendingSpouseDeaths: { tick: number; text: string }[] = [];
+  let curTick = 0;
+  const L = (text: string) => life.push({ t: curTick, s: text });
+  const children = f.childIds.length;
+  let childrenSaid = false;
+  for (const e of n.byFigure[id]) {
+    const role = e.participants.find((p) => p.kind === "figure" && p.id === id)!.role;
+    const y = n.year(e.tick);
+    curTick = e.tick;
+    const other = (r: string) => {
+      const p = e.participants.find((x) => x.role === r && x.kind === "figure");
+      return p ? p.id : null;
+    };
+    const R = (r: string) => {
+      const o = other(r);
+      return o === null ? "someone" : n.rel(id, o);
+    };
+    switch (e.type) {
+      case "marriage": {
+        const sp = other(role === "husband" ? "wife" : "husband")!;
+        const spf = h.figures[sp];
+        const fam = spf.fatherId !== null ? `, ${spf.sex === "F" ? "daughter" : "son"} of ${n.name(spf.fatherId)}` : spf.origin === "commoner" ? ", of common birth" : "";
+        const recon = n.consequences[e.id].map((c) => h.events[c]).find((x) => x.type === "reconciliation");
+        L(`In ${y} ${he} married ${n.name(sp)}${fam}${recon ? `, a match made to end the feud between their houses` : ""}.`);
+        // Was this spouse lost while still married (before a later marriage, or before the subject's own end)?
+        if (spf.deathTick !== null && (f.deathTick === null || spf.deathTick < f.deathTick)) {
+          const subjectEnd = f.deathTick ?? f.fadeTick ?? Infinity;
+          if (spf.deathTick < subjectEnd) {
+            const c = String(spf.deathCause);
+            const how = DEATH_PHRASES[c] ?? (c === "murdered" ? "murdered" : c === "battle" ? "in battle" : c === "slain" ? "slain" : c === "executed" ? "by the executioner's hand" : "");
+            pendingSpouseDeaths.push({ tick: spf.deathTick, text: `${His} ${spf.sex === "F" ? "wife" : "husband"} ${spf.givenName} died ${how} in ${n.year(spf.deathTick)}.` });
+          }
+        }
+        if (!childrenSaid && children > 0) {
+          childrenSaid = true;
+          const died = f.childIds.filter((c) => {
+            const cf = h.figures[c];
+            return cf.deathTick !== null && cf.deathTick - cf.birthTick < 5 * TICKS_PER_YEAR;
+          }).length;
+          L(
+            children === 1
+              ? `${He} had one child.`
+              : `${He} had ${children} children${died ? `, ${died === children ? "none of whom" : died + " of whom did not"} survive${died === children ? "d" : ""} childhood` : ""}.`.replace("none of whom survived childhood", "none of whom survived childhood"),
+          );
+        }
+        break;
+      }
+      case "title":
+        if (role === "holder") {
+          const how = e.data?.how;
+          const pred = other("predecessor")!;
+          const phrase =
+            how === "inheritance"
+              ? `on the death of ${n.rel(id, pred)}`
+              : how === "female_line"
+                ? `through ${his} mother's blood, on the death of ${n.rel(id, pred)}`
+                : how === "grant"
+                  ? `by royal grant, the line of ${n.name(pred)} having failed`
+                  : how === "election"
+                    ? `chosen by the lords of the realm after ${n.name(pred)} died without heir`
+                    : "";
+          L(`In ${y} ${he} became ${String(e.data?.title).replace("Lordship of", "Lord of").replace("Kingdom of", "ruler of")} ${phrase}.`);
+        }
+        break;
+      case "usurpation":
+        if (role === "usurper") L(`On the death of ${R("predecessor")} in ${y}, ${he} seized the ${e.data?.title}${other("rightful_heir") !== null ? `, setting aside ${R("rightful_heir")}, the rightful heir` : ""}.`);
+        if (role === "rightful_heir") L(`When ${R("predecessor")} died in ${y}, ${R("usurper")} seized the ${e.data?.title} that should have been ${his}.`);
+        break;
+      case "rivalry":
+        L(n.pick(e.id, [`In ${y} ${he} fell out with ${R(role === "instigator" ? "rival" : "instigator")} over ${e.data?.over}.`, `A bitter rivalry with ${R(role === "instigator" ? "rival" : "instigator")}, over ${e.data?.over}, began in ${y}.`]));
+        break;
+      case "duel":
+        if (role === "winner") L(`In ${y} ${he} ${e.data?.fatal ? "killed" : "defeated"} ${R("loser")} in a duel.`);
+        else if (!e.data?.fatal) L(`In ${y} ${he} was bested by ${R("winner")} in a duel, and lived.`);
+        break;
+      case "murder":
+        if (role === "murderer") {
+          L(
+            e.data?.secret
+              ? `[Hidden truth] In ${y} ${he} secretly murdered ${R("victim")}; the death was passed off as ${e.data?.method}. The motive: ${e.data?.motive}.`
+              : `In ${y} ${he} openly murdered ${R("victim")} (motive: ${e.data?.motive}).`,
+          );
+        }
+        break;
+      case "plot":
+        if (role === "plotter") L(`In ${y} ${his} plot against ${R("target")} was discovered.`);
+        if (role === "target") L(`In ${y} ${he} uncovered a plot against ${his} life by ${R("plotter")}.`);
+        break;
+      case "accusation": {
+        const victim = other("victim")!;
+        const murder = h.events[e.causes[0]];
+        const realKiller = murder?.participants.find((p) => p.role === "murderer")?.id;
+        if (role === "accuser")
+          L(`In ${y} ${he} accused ${R("accused")} of the death of ${n.rel(id, victim)}.${!e.data?.true && realKiller !== undefined ? ` [Hidden truth: the real killer was ${n.rel(id, realKiller)}.]` : ""}`);
+        if (role === "accused") L(`In ${y} ${he} was accused by ${R("accuser")} of the death of ${n.name(victim)}${e.data?.true ? "" : " — wrongly"}.`);
+        break;
+      }
+      case "vengeance": {
+        const avenged = other("avenged");
+        const forWhom = avenged !== null ? ` for ${n.rel(id, avenged)}` : "";
+        if (role === "avenger") {
+          if (e.data?.outcome === "killed") L(`In ${y} ${he} took vengeance${forWhom}, killing ${R("target")}.`);
+          else if (e.data?.outcome === "failed") L(`In ${y} ${he} tried to avenge${avenged !== null ? " " + n.rel(id, avenged) : " a wrong"} on ${R("target")}, and failed.`);
+        } else if (role === "target" && e.data?.outcome === "failed") L(`In ${y} ${he} survived an attack by ${R("avenger")}.`);
+        break;
+      }
+      case "execution":
+        if (role === "judge") L(`In ${y} ${he} ordered the execution of ${R("condemned")}.`);
+        break;
+      case "war":
+        if (role === "aggressor") L(`In ${y} ${he} went to war against the ${e.data?.defender}, driven by ${e.data?.motive}.`);
+        if (role === "defender") L(`In ${y} the ${e.data?.attacker} made war on ${his} realm.`);
+        break;
+      case "battle":
+        if (f.deathTick !== e.tick) L(`${He} fought at the ${e.data?.name} in ${y}.`);
+        break;
+      case "conquest":
+        if (role === "conqueror") L(`In ${y} ${he} took the ${e.data?.title} from the ${e.data?.from}.`);
+        if (role === "former_lord") L(`In ${y} ${his} ${e.data?.title} fell to ${R("conqueror")}${e.data?.fate === "dispossessed" ? ", and " + he + " was dispossessed" : "; " + he + " submitted to the conqueror"}.`);
+        break;
+      case "migration":
+        if (role === "leader") {
+          const from = e.participants.find((p) => p.role === "from")!.id;
+          L(`In ${y}, fleeing famine, ${he} led ${his} household from ${n.place(from)} to ${n.place(e.place)}.`);
+        }
+        break;
+      case "cadet":
+        L(`In ${y} ${he} founded a branch of ${his} own, the House of ${h.houses[f.houseId].name}.`);
+        break;
+    }
+  }
+  for (const d of pendingSpouseDeaths) life.push({ t: d.tick - 0.5, s: d.text });
+  life.sort((a, b) => a.t - b.t); // stable: same-tick order preserved
+  if (life.length) out.push("", life.map((x) => x.s).join(" "));
+
+  // End.
+  const endLines: string[] = [];
+  const de = n.deathEvent[id];
+  if (de) {
+    const age = Number(de.data?.age);
+    const where = n.place(de.place);
+    const cause = String(de.data?.cause);
+    const killer = de.data?.killer !== undefined ? Number(de.data.killer) : null;
+    if (cause === "murdered" && de.data?.apparent) {
+      endLines.push(`The chronicles record that ${he} died at ${where} in ${n.year(de.tick)}, aged ${age}, of ${de.data.apparent}.`);
+      if (killer !== null) endLines.push(`[Hidden truth] ${He} was murdered by ${n.rel(id, killer)}.`);
+    } else if (cause === "murdered") endLines.push(`${He} was murdered at ${where} in ${n.year(de.tick)}, aged ${age}${killer !== null ? `, by ${n.rel(id, killer)}` : ""}.`);
+    else if (cause === "slain") {
+      const how = de.data?.by === "duel" ? "in a duel" : de.data?.by === "vengeance" ? "in an act of vengeance" : "";
+      endLines.push(`${He} was slain at ${where} in ${n.year(de.tick)}, aged ${age}${killer !== null ? `, by ${n.rel(id, killer)}` : ""} ${how}.`.replace(" .", "."));
+    } else if (cause === "battle") endLines.push(`${He} fell at the ${de.data?.battle} in ${n.year(de.tick)}, aged ${age}.`);
+    else if (cause === "executed") endLines.push(`${He} was executed at ${where} in ${n.year(de.tick)}, aged ${age}.`);
+    else endLines.push(`${He} died at ${where} in ${n.year(de.tick)}, aged ${age}, ${DEATH_PHRASES[cause] ?? ""}.`);
+  } else if (f.fadeTick !== null) {
+    endLines.push(`After ${n.year(f.fadeTick)} ${he} disappears from the record. ${sub(FADE_PHRASES[f.fadeReason ?? "obscurity"])}`);
+  } else {
+    endLines.push(`${He} was still living in ${n.year(h.meta.endTick)}.`);
+  }
+  // Succession.
+  const succ = n.consequences[de?.id ?? -1]?.map((c) => h.events[c]).filter((e) => e.type === "succession" || e.type === "title" || e.type === "usurpation" || e.type === "extinction");
+  for (const e of succ ?? []) {
+    if (e.type === "succession") endLines.push(`${R2(n, id, e, "heir")} succeeded ${f.sex === "M" ? "him" : "her"} as head of the House of ${h.houses[e.participants[0].id].name}.`);
+    if (e.type === "extinction") endLines.push(`With ${f.sex === "M" ? "him" : "her"} the House of ${h.houses[e.participants[0].id].name} died out.`);
+  }
+  out.push("", endLines.join(" "));
+  return out.join("\n");
+}
+
+function R2(n: Narrator, subject: Id, e: WorldEvent, role: string): string {
+  const p = e.participants.find((x) => x.role === role);
+  if (!p) return "Someone";
+  const s = n.rel(subject, p.id);
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}

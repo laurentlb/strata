@@ -7,6 +7,7 @@ import { date, describeEvent, eventsOf, figureName, figureSummary, year } from "
 import { Rng } from "../core/rng";
 import { Figure, History, TICKS_PER_YEAR } from "../core/types";
 import { ROOT, num, readJson } from "./common";
+import { Narrator, biography } from "../narrate/biography";
 
 function loadHistory(path: string | undefined): History {
   let p = path ?? join(ROOT, "runs", "seed-1");
@@ -75,7 +76,10 @@ function printYear(h: History, y: number): void {
 
 export function cmdInspect(args: { _: string[]; [k: string]: unknown }): number {
   const h = loadHistory(args._[0]);
-  if (typeof args.figure === "string") printLife(h, h.figures[Number(args.figure)]);
+  if (typeof args.bio === "string") {
+    const n = new Narrator(h);
+    for (const id of args.bio.split(",")) console.log(biography(n, Number(id)), "\n");
+  } else if (typeof args.figure === "string") printLife(h, h.figures[Number(args.figure)]);
   else if (typeof args.event === "string") printEvent(h, Number(args.event));
   else if (typeof args.year === "string") printYear(h, Number(args.year));
   else if (typeof args.house === "string") {

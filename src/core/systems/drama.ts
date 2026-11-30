@@ -504,10 +504,8 @@ function reconciliations(w: World, tick: Tick): void {
         const age = w.ageYears(cf, tick);
         return (
           cf.houseId === w.figures[head].houseId &&
-          w.isActive(c) &&
+          w.canMarry(c, tick) &&
           cf.sex === sex &&
-          w.state[c].spouseId === null &&
-          !w.state[c].celibate &&
           age >= 14 &&
           age <= 30
         );

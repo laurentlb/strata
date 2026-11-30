@@ -43,6 +43,7 @@ export interface FigureState {
   lastBirthTick: Tick;
   celibate: boolean;
   sterile: boolean;
+  widowedTick: Tick; // mourning: no remarriage within a year
 }
 
 export interface Outbreak {
@@ -109,6 +110,12 @@ export class World {
     if (h.heads.length === 0) return null;
     const id = h.heads[h.heads.length - 1].figureId;
     return this.isActive(id) ? id : null;
+  }
+
+  /** Basic marriageability shared by every marriage path (alive, single, not celibate, out of mourning). */
+  canMarry(id: Id, tick: Tick): boolean {
+    const st = this.state[id];
+    return this.isActive(id) && st.spouseId === null && !st.celibate && tick - st.widowedTick >= TICKS_PER_YEAR;
   }
 
   /** self + parents + grandparents. Two figures sharing any of these are too closely related to marry. */
@@ -192,6 +199,7 @@ export class World {
       lastBirthTick: -10000,
       celibate: fig.origin === "born" && traits.int(100) < d.marriage.neverMarryPct,
       sterile: traits.int(100) < d.fertility.sterilePct,
+      widowedTick: -10000,
     });
     this.active.push(fig.id);
     return fig;
@@ -268,6 +276,7 @@ export class World {
     const st = this.state[id];
     if (st.spouseId !== null) {
       this.state[st.spouseId].spouseId = null;
+      this.state[st.spouseId].widowedTick = tick;
       st.spouseId = null;
     }
     return this.addEvent({

@@ -58,8 +58,7 @@ export function marriages(w: World, tick: Tick): void {
     return elder === f.id;
   };
   const eligible = (f: Figure) => {
-    const st = w.state[f.id];
-    if (!w.isActive(f.id) || st.spouseId !== null || st.celibate) return false;
+    if (!w.canMarry(f.id, tick)) return false;
     const age = w.ageYears(f, tick);
     if (f.sex === "M" && age < m.youngMenUntilAge && !isEldestSon(f)) return false; // younger sons wait for means
     return age >= minAge(f.sex) && (f.sex === "M" ? age <= 60 : age <= 45);
