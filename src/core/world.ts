@@ -1,0 +1,245 @@
+// Mutable simulation state + helpers shared by all systems.
+
+import { Rng } from "./rng";
+import {
+  Content,
+  DeathCause,
+  FadeReason,
+  Figure,
+  House,
+  HouseOrigin,
+  Id,
+  Route,
+  Settlement,
+  Sex,
+  SimConfig,
+  TICKS_PER_YEAR,
+  Terrain,
+  Tick,
+  WorldEvent,
+} from "./types";
+
+/** Transient per-figure state, not exported. Parallel to figures[] (same index = id). */
+export interface FigureState {
+  settlementId: Id;
+  spouseId: Id | null; // current living spouse
+  lastBirthTick: Tick;
+  celibate: boolean;
+  sterile: boolean;
+}
+
+export interface Outbreak {
+  eventId: Id;
+  untilTick: Tick;
+}
+
+export interface Neighbor {
+  to: Id;
+  cost: number;
+}
+
+export class World {
+  terrain!: Terrain;
+  readonly settlements: Settlement[] = [];
+  readonly routes: Route[] = [];
+  neighbors: Neighbor[][] = []; // by settlement
+  /** Settlements reachable within the marriage search radius (incl. self), by settlement. */
+  nearby: Id[][] = [];
+  bgPop: number[] = [];
+  readonly houses: House[] = [];
+  readonly figures: Figure[] = [];
+  readonly state: FigureState[] = [];
+  readonly events: WorldEvent[] = [];
+  /** Figures alive and still in the record (not faded). Pruned yearly. */
+  active: Id[] = [];
+  famines: (Outbreak | null)[] = [];
+  plague: { eventId: Id; untilTick: Tick; settlements: boolean[] } | null = null;
+
+  private readonly streams = new Map<string, Rng>();
+
+  constructor(readonly config: SimConfig, readonly content: Content) {}
+
+  /** One RNG stream per subsystem (see Rng.stream). */
+  rng(name: string): Rng {
+    let r = this.streams.get(name);
+    if (!r) this.streams.set(name, (r = Rng.stream(this.config.seed, name)));
+    return r;
+  }
+
+  // ---- queries ----
+
+  isActive(id: Id): boolean {
+    const f = this.figures[id];
+    return f.deathTick === null && f.fadeTick === null;
+  }
+
+  ageYears(f: Figure, tick: Tick): number {
+    return Math.floor((tick - f.birthTick) / TICKS_PER_YEAR);
+  }
+
+  currentHead(houseId: Id): Id | null {
+    const h = this.houses[houseId];
+    if (h.heads.length === 0) return null;
+    const id = h.heads[h.heads.length - 1].figureId;
+    return this.isActive(id) ? id : null;
+  }
+
+  /** self + parents + grandparents. Two figures sharing any of these are too closely related to marry. */
+  closeKin(id: Id): Id[] {
+    const out = [id];
+    const f = this.figures[id];
+    for (const p of [f.fatherId, f.motherId]) {
+      if (p === null) continue;
+      out.push(p);
+      const pf = this.figures[p];
+      if (pf.fatherId !== null) out.push(pf.fatherId);
+      if (pf.motherId !== null) out.push(pf.motherId);
+    }
+    return out;
+  }
+
+  related(a: Id, b: Id): boolean {
+    const ka = this.closeKin(a);
+    const kb = this.closeKin(b);
+    for (const x of ka) if (kb.includes(x)) return true;
+    return false;
+  }
+
+  // ---- mutations ----
+
+  addEvent(e: Omit<WorldEvent, "id">): WorldEvent {
+    const ev: WorldEvent = { id: this.events.length, ...e };
+    this.events.push(ev);
+    return ev;
+  }
+
+  addHouse(tick: Tick, founderId: Id, origin: HouseOrigin, name?: string, parentHouseId: Id | null = null): House {
+    const h: House = {
+      id: this.houses.length,
+      name: name ?? this.uniqueSurname(),
+      founderId,
+      foundedTick: tick,
+      origin,
+      parentHouseId,
+      heads: [],
+    };
+    this.houses.push(h);
+    return h;
+  }
+
+  private usedSurnames = new Map<string, number>();
+  /** Surnames are reused only once the pool is exhausted; repeats get a distinguishing epithet later. */
+  uniqueSurname(): string {
+    const pool = this.content.names.surnames;
+    const rng = this.rng("names");
+    let best = rng.pick(pool);
+    for (let i = 0; i < 8 && (this.usedSurnames.get(best) ?? 0) > 0; i++) {
+      const c = rng.pick(pool);
+      if ((this.usedSurnames.get(c) ?? 0) < (this.usedSurnames.get(best) ?? 0)) best = c;
+    }
+    this.usedSurnames.set(best, (this.usedSurnames.get(best) ?? 0) + 1);
+    return best;
+  }
+
+  addFigure(
+    f: Omit<Figure, "id" | "spouseIds" | "childIds" | "deathTick" | "deathCause" | "fadeTick" | "fadeReason">,
+    settlementId: Id,
+  ): Figure {
+    const fig: Figure = {
+      id: this.figures.length,
+      ...f,
+      deathTick: null,
+      deathCause: null,
+      fadeTick: null,
+      fadeReason: null,
+      spouseIds: [],
+      childIds: [],
+    };
+    this.figures.push(fig);
+    const d = this.content.demography;
+    const traits = this.rng("traits");
+    this.state.push({
+      settlementId,
+      spouseId: null,
+      lastBirthTick: -10000,
+      celibate: fig.origin === "born" && traits.int(100) < d.marriage.neverMarryPct,
+      sterile: traits.int(100) < d.fertility.sterilePct,
+    });
+    this.active.push(fig.id);
+    return fig;
+  }
+
+  givenName(sex: Sex, avoid: Set<string>): string {
+    const list = sex === "M" ? this.content.names.male : this.content.names.female;
+    const rng = this.rng("names");
+    let name = rng.pick(list);
+    for (let i = 0; i < 4 && avoid.has(name); i++) name = rng.pick(list);
+    return name;
+  }
+
+  marry(tick: Tick, a: Id, b: Id, causes: Id[]): void {
+    const fa = this.figures[a];
+    const fb = this.figures[b];
+    const husband = fa.sex === "M" ? fa : fb;
+    const wife = fa.sex === "M" ? fb : fa;
+    // Patrilocal residence for now (will become a per-culture rule).
+    this.state[wife.id].settlementId = this.state[husband.id].settlementId;
+    this.state[a].spouseId = b;
+    this.state[b].spouseId = a;
+    fa.spouseIds.push(b);
+    fb.spouseIds.push(a);
+    this.addEvent({
+      tick,
+      type: "marriage",
+      place: this.state[husband.id].settlementId,
+      participants: [
+        { kind: "figure", id: husband.id, role: "husband" },
+        { kind: "figure", id: wife.id, role: "wife" },
+      ],
+      causes,
+    });
+  }
+
+  /** Low-level: mark dead and log. Use systems/houses `onDeath` hooks via `die` in sim. */
+  kill(tick: Tick, id: Id, cause: DeathCause, causes: Id[]): WorldEvent | null {
+    const f = this.figures[id];
+    if (!this.isActive(id)) return null;
+    f.deathTick = tick;
+    f.deathCause = cause;
+    const st = this.state[id];
+    if (st.spouseId !== null) {
+      this.state[st.spouseId].spouseId = null;
+      st.spouseId = null;
+    }
+    return this.addEvent({
+      tick,
+      type: "death",
+      place: st.settlementId,
+      participants: [{ kind: "figure", id, role: "deceased" }],
+      causes,
+      data: { cause, age: this.ageYears(f, tick) },
+    });
+  }
+
+  /** The figure leaves the record (lives on in the background population). */
+  fade(tick: Tick, id: Id, reason: FadeReason, causes: Id[]): WorldEvent | null {
+    const f = this.figures[id];
+    if (!this.isActive(id)) return null;
+    f.fadeTick = tick;
+    f.fadeReason = reason;
+    // The marriage persists in reality, but the remaining spouse is now effectively single in the record.
+    const st = this.state[id];
+    if (st.spouseId !== null) {
+      this.state[st.spouseId].spouseId = null;
+      st.spouseId = null;
+    }
+    return this.addEvent({
+      tick,
+      type: "fade",
+      place: st.settlementId,
+      participants: [{ kind: "figure", id, role: "subject" }],
+      causes,
+      data: { reason },
+    });
+  }
+}

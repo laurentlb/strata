@@ -6,7 +6,7 @@ import { simulate } from "../src/core/sim";
 import { DEFAULT_CONFIG } from "../src/core/types";
 
 const content = loadContent();
-const small = { ...DEFAULT_CONFIG, years: 60, foundingHouseholds: 20 };
+const small = { ...DEFAULT_CONFIG, years: 60, foundingHouseholds: 30, settlementCount: 12 };
 
 describe("simulate", () => {
   it("is deterministic", () => {
@@ -29,7 +29,7 @@ describe("simulate", () => {
 
   it("computes stats without NaN in core metrics", () => {
     const st = computeStats(simulate(small, content));
-    for (const k of ["pop.start", "pop.end", "events.total", "mortality.infantPct"]) {
+    for (const k of ["notables.start", "notables.end", "events.total", "mortality.infantPct"]) {
       expect(Number.isFinite(st.scalars[k])).toBe(true);
     }
   });

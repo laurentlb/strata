@@ -10,6 +10,7 @@ export function loadContent(setting = "medieval"): Content {
   return {
     names: JSON.parse(readFileSync(join(dir, "names.json"), "utf8")),
     demography: JSON.parse(readFileSync(join(dir, "demography.json"), "utf8")),
+    houses: JSON.parse(readFileSync(join(dir, "houses.json"), "utf8")),
   };
 }
 
@@ -41,7 +42,20 @@ export function configFromArgs(args: Record<string, unknown>): SimConfig {
     years: num(args.years, DEFAULT_CONFIG.years),
     settlementCount: num(args.settlements, DEFAULT_CONFIG.settlementCount),
     foundingHouseholds: num(args.households, DEFAULT_CONFIG.foundingHouseholds),
+    overrides: parseOverrides(args.set),
   };
+}
+
+/** --set "houses.fadePctPerYear=20,houses.cadetPct=5" → overrides map. */
+export function parseOverrides(v: unknown): Record<string, number> | undefined {
+  if (typeof v !== "string") return undefined;
+  const out: Record<string, number> = {};
+  for (const part of v.split(",")) {
+    const [k, val] = part.split("=");
+    if (!k || val === undefined || Number.isNaN(Number(val))) throw new Error(`bad --set entry: ${part}`);
+    out[k.trim()] = Number(val);
+  }
+  return out;
 }
 
 export function writeJson(path: string, data: unknown, pretty = true): void {

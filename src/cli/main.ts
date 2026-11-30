@@ -3,6 +3,7 @@ import { cmdCompare } from "./compare";
 import { cmdEval } from "./eval";
 import { cmdInspect } from "./inspect";
 import { cmdRun } from "./run";
+import { cmdSweep } from "./sweep";
 
 const USAGE = `strata <command> [options]
 
@@ -16,6 +17,9 @@ const USAGE = `strata <command> [options]
   inspect  [RUN_DIR] [--figure ID | --event ID | --year Y | --house ID |
                       --random N [--adults] [--pick SEED] | --busiest N]
            Read lives and events (no option: overview)
+  sweep    --param KEY --values a,b,c | --variants "A:k=v,k=v;B:k=v"
+           [--seeds N] [--metrics m1,m2]   Compare design variants
+  (run/eval/sweep accept --set "section.key=value,..." to override tunables)
 `;
 
 const args = parseArgs(process.argv.slice(2));
@@ -25,6 +29,7 @@ const commands: Record<string, (a: typeof args) => number> = {
   eval: cmdEval,
   compare: cmdCompare,
   inspect: cmdInspect,
+  sweep: cmdSweep,
 };
 if (!cmd || !commands[cmd]) {
   console.log(USAGE);

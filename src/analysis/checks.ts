@@ -19,6 +19,7 @@ export function checkHistory(h: History, maxReported = 20): string[] {
 
   // Events: chronological, causes point backwards, references valid.
   const table = { figure: figs.length, settlement: h.settlements.length, house: h.houses.length };
+  for (const r of h.routes) if (r.a === r.b || r.a >= h.settlements.length || r.b >= h.settlements.length) fail(`route ${r.id} invalid`);
   let prevTick = -Infinity;
   for (const e of h.events) {
     if (e.tick < prevTick) fail(`event ${e.id} out of order (tick ${e.tick} < ${prevTick})`);
@@ -52,7 +53,8 @@ export function checkHistory(h: History, maxReported = 20): string[] {
       if (f.deathCause === null) fail(`figure ${f.id} dead without cause`);
       if (deathEvents.get(f.id) !== f.deathTick) fail(`figure ${f.id} death event missing or mismatched`);
     } else if (deathEvents.has(f.id)) fail(`figure ${f.id} has a death event but is alive`);
-    if ((end - f.birthTick) / TICKS_PER_YEAR > 110 && f.deathTick === null) fail(`figure ${f.id} older than 110`);
+    if ((end - f.birthTick) / TICKS_PER_YEAR > 110 && f.deathTick === null && f.fadeTick === null) fail(`figure ${f.id} older than 110`);
+    if (f.fadeTick !== null && f.deathTick !== null) fail(`figure ${f.id} both faded and dead`);
     if (f.origin === "born" && !birthEvents.has(f.id)) fail(`born figure ${f.id} has no birth event`);
     if (f.origin !== "born" && birthEvents.has(f.id)) fail(`${f.origin} figure ${f.id} has a birth event`);
 
@@ -67,6 +69,7 @@ export function checkHistory(h: History, maxReported = 20): string[] {
         fail(`figure ${f.id}: ${role} aged ${ageAtBirth.toFixed(1)} at birth`);
       const limit = role === "mother" ? f.birthTick : f.birthTick - 9;
       if (p.deathTick !== null && p.deathTick < limit) fail(`figure ${f.id}: ${role} dead before birth/conception`);
+      if (p.fadeTick !== null && p.fadeTick < f.birthTick && f.origin === "born") fail(`figure ${f.id}: ${role} faded before birth`);
       if (p.sex !== (role === "mother" ? "F" : "M")) fail(`figure ${f.id}: ${role} has wrong sex`);
     }
     for (const sp of f.spouseIds) {
@@ -77,7 +80,7 @@ export function checkHistory(h: History, maxReported = 20): string[] {
 
   // Marriages: no bigamy, no marriage of close kin (parents/siblings), both alive.
   const currentSpouse = new Map<number, number>();
-  const deathTick = (id: number) => figs[id].deathTick ?? Infinity;
+  const deathTick = (id: number) => figs[id].deathTick ?? figs[id].fadeTick ?? Infinity; // leaving the record
   for (const e of h.events) {
     if (e.type !== "marriage") continue;
     const [a, b] = e.participants.map((p) => p.id);
@@ -95,6 +98,17 @@ export function checkHistory(h: History, maxReported = 20): string[] {
     const parentsB = [fb.fatherId, fb.motherId].filter((x) => x !== null);
     if (parentsA.includes(b) || parentsB.includes(a)) fail(`marriage ${e.id}: parent and child`);
     if (parentsA.some((p) => parentsB.includes(p))) fail(`marriage ${e.id}: siblings`);
+  }
+  // Houses: heads are male members, in chronological order, alive when they take over.
+  for (const house of h.houses) {
+    let prev = -Infinity;
+    for (const hd of house.heads) {
+      const f = figs[hd.figureId];
+      if (hd.fromTick < prev) fail(`house ${house.id} heads out of order`);
+      prev = hd.fromTick;
+      if (f.sex !== "M") fail(`house ${house.id} head ${f.id} not male`);
+      if (f.deathTick !== null && f.deathTick < hd.fromTick) fail(`house ${house.id} head ${f.id} dead before taking over`);
+    }
   }
   return out;
 }

@@ -2,6 +2,8 @@
 //
 // Metrics are flat `name -> number` so they can be aggregated across seeds,
 // compared against a baseline, and checked against plausibility targets.
+// Mortality uses a life table with censoring (faded / still alive figures
+// leave observation without dying).
 
 import { Figure, History, TICKS_PER_YEAR } from "../core/types";
 
@@ -13,12 +15,43 @@ export interface Stats {
 
 const DECADE = 10 * TICKS_PER_YEAR;
 
-function mean(xs: number[]): number {
+export function mean(xs: number[]): number {
   return xs.length === 0 ? NaN : xs.reduce((a, b) => a + b, 0) / xs.length;
 }
 
-function aliveAt(f: Figure, tick: number): boolean {
-  return f.birthTick <= tick && (f.deathTick === null || f.deathTick > tick);
+export function inRecordAt(f: Figure, tick: number): boolean {
+  return f.birthTick <= tick && (f.deathTick === null || f.deathTick > tick) && (f.fadeTick === null || f.fadeTick > tick);
+}
+
+/** Life table from born figures. Returns survivorship l[a] (fraction surviving to exact age a). */
+function lifeTable(born: Figure[], end: number): number[] {
+  const MAXA = 111;
+  const deaths = new Array(MAXA).fill(0);
+  const exits = new Array(MAXA).fill(0); // censored (fade or end of sim) in year of age a
+  for (const f of born) {
+    const stop = f.deathTick ?? f.fadeTick ?? end;
+    const a = Math.min(MAXA - 1, Math.floor((stop - f.birthTick) / TICKS_PER_YEAR));
+    if (f.deathTick !== null) deaths[a]++;
+    else exits[a]++;
+  }
+  const l = new Array(MAXA + 1).fill(0);
+  l[0] = 1;
+  let atRisk = born.length;
+  for (let a = 0; a < MAXA; a++) {
+    // Censored figures count as half-exposed in their last year.
+    const exposed = atRisk - exits[a] / 2;
+    const q = exposed > 0 ? deaths[a] / exposed : 1;
+    l[a + 1] = l[a] * (1 - Math.min(1, q));
+    atRisk -= deaths[a] + exits[a];
+  }
+  return l;
+}
+
+function lifeExpectancy(l: number[], from: number): number {
+  if (l[from] <= 0) return NaN;
+  let years = 0;
+  for (let a = from; a < l.length - 1; a++) years += (l[a] + l[a + 1]) / 2;
+  return years / l[from];
 }
 
 export function computeStats(h: History): Stats {
@@ -32,37 +65,51 @@ export function computeStats(h: History): Stats {
   s["figures.total"] = figs.length;
   s["figures.born"] = born.length;
   s["figures.commoners"] = figs.filter((f) => f.origin === "commoner").length;
+  s["figures.faded"] = figs.filter((f) => f.fadeTick !== null).length;
+  s["figures.fadedPct"] = (100 * s["figures.faded"]) / Math.max(1, figs.length);
   s["events.total"] = h.events.length;
   for (const e of h.events) s[`events.${e.type}`] = (s[`events.${e.type}`] ?? 0) + 1;
 
-  // ---- population ----
-  const pop: number[] = [];
-  for (let t = 0; t <= end; t += DECADE) pop.push(figs.filter((f) => aliveAt(f, t)).length);
-  const pop0 = pop[0];
-  const popEnd = figs.filter((f) => f.deathTick === null).length;
-  s["pop.start"] = pop0;
-  s["pop.end"] = popEnd;
-  s["pop.peak"] = Math.max(...pop);
-  s["pop.min"] = Math.min(...pop);
-  s["pop.growthPctPerYear"] = pop0 > 0 && popEnd > 0 ? (Math.pow(popEnd / pop0, 1 / years) - 1) * 100 : -100;
+  // ---- notable population (in the record) ----
+  const notables: number[] = [];
+  for (let t = 0; t <= end; t += DECADE) notables.push(figs.filter((f) => inRecordAt(f, t)).length);
+  const n0 = notables[0];
+  const nEnd = figs.filter((f) => inRecordAt(f, end)).length;
+  s["notables.start"] = n0;
+  s["notables.end"] = nEnd;
+  s["notables.peak"] = Math.max(...notables);
+  s["notables.min"] = Math.min(...notables);
+  s["notables.growthPctPerYear"] = n0 > 0 && nEnd > 0 ? (Math.pow(nEnd / n0, 1 / years) - 1) * 100 : -100;
+  // Stability: coefficient of variation over the second half of the run.
+  const half = notables.slice(Math.floor(notables.length / 2));
+  const hm = mean(half);
+  s["notables.cvSecondHalfPct"] = (100 * Math.sqrt(mean(half.map((x) => (x - hm) ** 2)))) / Math.max(1, hm);
 
-  // ---- mortality (born figures only; cohorts old enough to be fully observed) ----
-  const observed = born.filter((f) => f.birthTick <= end - 90 * TICKS_PER_YEAR);
-  const cohort = observed.length >= 50 ? observed : born; // fallback for short runs (biased)
-  s["mortality.cohortSize"] = cohort.length;
-  const lifespan = (f: Figure) => ((f.deathTick ?? end) - f.birthTick) / TICKS_PER_YEAR;
-  s["mortality.e0"] = mean(cohort.map(lifespan));
-  const adults = cohort.filter((f) => lifespan(f) >= 15);
-  s["mortality.e15"] = mean(adults.map((f) => lifespan(f) - 15));
-  const earlyBorn = born.filter((f) => f.birthTick <= end - 5 * TICKS_PER_YEAR);
-  s["mortality.infantPct"] =
-    (100 * earlyBorn.filter((f) => f.deathTick !== null && f.deathTick - f.birthTick < TICKS_PER_YEAR).length) /
-    Math.max(1, earlyBorn.length);
-  s["mortality.under5Pct"] =
-    (100 * earlyBorn.filter((f) => f.deathTick !== null && f.deathTick - f.birthTick < 5 * TICKS_PER_YEAR).length) /
-    Math.max(1, earlyBorn.length);
+  // ---- background population ----
+  const nDecPts = Math.min(...h.settlements.map((x) => x.populationByDecade.length));
+  const bg: number[] = [];
+  for (let d = 0; d < nDecPts; d++) bg.push(h.settlements.reduce((a, x) => a + x.populationByDecade[d], 0));
+  const cap = h.settlements.reduce((a, x) => a + x.capacity, 0);
+  s["background.start"] = bg[0] ?? 0;
+  s["background.end"] = bg[bg.length - 1] ?? 0;
+  s["background.endPctOfCapacity"] = (100 * s["background.end"]) / Math.max(1, cap);
+  s["background.growthPctPerYear"] =
+    bg.length > 1 && bg[0] > 0 ? (Math.pow(bg[bg.length - 1] / bg[0], 1 / years) - 1) * 100 : 0;
+  s["geo.settlements"] = h.settlements.length;
+  s["geo.routes"] = h.routes.length;
+  s["geo.seaRoutes"] = h.routes.filter((r) => r.sea).length;
+  s["geo.landPct"] = (100 * h.terrain.biome.filter((b) => b !== 0).length) / h.terrain.biome.length;
+  s["geo.riverCells"] = h.terrain.river.reduce((a, b) => a + b, 0);
+
+  // ---- mortality (born figures, life table) ----
+  const l = lifeTable(born, end);
+  s["mortality.e0"] = lifeExpectancy(l, 0);
+  s["mortality.e15"] = lifeExpectancy(l, 15);
+  s["mortality.infantPct"] = 100 * (1 - l[1]);
+  s["mortality.under5Pct"] = 100 * (1 - l[5]);
+  s["mortality.reached60Pct"] = l[15] > 0 ? (100 * l[60]) / l[15] : NaN;
   const dead = figs.filter((f) => f.deathTick !== null);
-  s["mortality.reached60Pct"] = (100 * adults.filter((f) => lifespan(f) >= 60).length) / Math.max(1, adults.length);
+  const lifespan = (f: Figure) => ((f.deathTick ?? end) - f.birthTick) / TICKS_PER_YEAR;
   s["mortality.maxAge"] = Math.max(0, ...dead.map(lifespan));
   const causes: Record<string, number> = {};
   for (const f of dead) causes[f.deathCause!] = (causes[f.deathCause!] ?? 0) + 1;
@@ -70,17 +117,20 @@ export function computeStats(h: History): Stats {
   for (const [c, n] of Object.entries(causes)) causePct[c] = (100 * n) / dead.length;
   for (const c of ["childbirth", "famine", "plague", "accident"]) s[`deaths.${c}Pct`] = causePct[c] ?? 0;
 
-  // ---- fertility ----
+  // ---- fertility (women observed to 45 without fading) ----
   const age = (f: Figure, t: number) => (t - f.birthTick) / TICKS_PER_YEAR;
   const completed = figs.filter(
-    (f) => f.sex === "F" && f.birthTick + 45 * TICKS_PER_YEAR <= end && (f.deathTick === null || age(f, f.deathTick) >= 45),
+    (f) =>
+      f.sex === "F" &&
+      f.birthTick + 45 * TICKS_PER_YEAR <= end &&
+      (f.fadeTick === null || age(f, f.fadeTick) >= 45) &&
+      (f.deathTick === null || age(f, f.deathTick) >= 45),
   );
   s["fertility.completedWomen"] = completed.length;
-  s["fertility.childrenPerWoman45"] = mean(completed.map((f) => f.childIds.length));
   const married45 = completed.filter((f) => f.spouseIds.length > 0);
   s["fertility.childrenPerMarriedWoman45"] = mean(married45.map((f) => f.childIds.length));
-  const childless = married45.filter((f) => f.childIds.length === 0).length;
-  s["fertility.childlessMarriedPct"] = (100 * childless) / Math.max(1, married45.length);
+  s["fertility.childlessMarriedPct"] =
+    (100 * married45.filter((f) => f.childIds.length === 0).length) / Math.max(1, married45.length);
 
   // ---- marriage ----
   const firstMarriageAge: Record<"M" | "F", number[]> = { M: [], F: [] };
@@ -95,13 +145,16 @@ export function computeStats(h: History): Stats {
         continue;
       }
       firstMarriageTick.set(f.id, e.tick);
-      if (e.tick > 0) firstMarriageAge[f.sex].push(age(f, e.tick));
+      if (e.tick > 0 && f.origin === "born") firstMarriageAge[f.sex].push(age(f, e.tick));
     }
   }
   s["marriage.firstAgeM"] = mean(firstMarriageAge.M);
   s["marriage.firstAgeF"] = mean(firstMarriageAge.F);
   s["marriage.remarriages"] = remarriages;
-  const reached30 = born.filter((f) => (f.deathTick ?? end) - f.birthTick >= 30 * TICKS_PER_YEAR);
+  const reached30 = born.filter((f) => {
+    const stop = f.deathTick ?? f.fadeTick ?? end;
+    return stop - f.birthTick >= 30 * TICKS_PER_YEAR;
+  });
   s["marriage.neverMarriedAt30Pct"] =
     (100 *
       reached30.filter((f) => {
@@ -112,33 +165,69 @@ export function computeStats(h: History): Stats {
   s["marriage.withCommonerPct"] = (100 * s["figures.commoners"]) / Math.max(1, s["events.marriage"] ?? 0);
 
   // ---- houses & lineages ----
-  const living = new Set(figs.filter((f) => f.deathTick === null).map((f) => f.houseId));
+  const headed = h.houses.filter((x) => x.heads.length > 0);
+  const lastHeadInRecord = (x: (typeof h.houses)[number]) => inRecordAt(figs[x.heads[x.heads.length - 1].figureId], end);
+  s["houses.headed"] = headed.length;
+  s["houses.livingHeadedAtEnd"] = headed.filter(lastHeadInRecord).length;
+  const founders = headed.filter((x) => x.origin === "founder");
+  s["houses.foundersSurvivingPct"] = (100 * founders.filter(lastHeadInRecord).length) / Math.max(1, founders.length);
   const houseSize = new Map<number, number>();
   for (const f of figs) houseSize.set(f.houseId, (houseSize.get(f.houseId) ?? 0) + 1);
-  s["houses.total"] = h.houses.length;
-  s["houses.livingAtEnd"] = living.size;
   s["houses.with10plusMembers"] = [...houseSize.values()].filter((n) => n >= 10).length;
   s["houses.largest"] = Math.max(0, ...houseSize.values());
+  s["houses.maxHeads"] = Math.max(0, ...h.houses.map((x) => x.heads.length));
+  s["houses.meanHeadsOfFounderHouses"] = mean(founders.map((x) => x.heads.length));
   const depth: number[] = new Array(figs.length).fill(0);
   for (const f of figs) {
     const pd = Math.max(f.fatherId !== null ? depth[f.fatherId] : -1, f.motherId !== null ? depth[f.motherId] : -1);
     depth[f.id] = pd + 1; // parents always have lower ids
   }
   s["lineage.maxGenerations"] = Math.max(0, ...depth);
+  const succ = h.events.filter((e) => e.type === "succession");
+  const rel: Record<string, number> = {};
+  for (const e of succ) rel[String(e.data?.relation)] = (rel[String(e.data?.relation)] ?? 0) + 1;
+  for (const r of ["son", "grandson", "brother", "nephew", "uncle", "kinsman"])
+    s[`succession.${r}Pct`] = (100 * (rel[r] ?? 0)) / Math.max(1, succ.length);
+  s["succession.minorHeirPct"] = (100 * succ.filter((e) => Number(e.data?.age) < 16).length) / Math.max(1, succ.length);
+
+  // ---- record depth: how much is known per adult life ----
+  const evCount = new Array(figs.length).fill(0);
+  for (const e of h.events) for (const p of e.participants) if (p.kind === "figure") evCount[p.id]++;
+  const adultsInRecord = figs.filter((f) => {
+    const stop = f.deathTick ?? f.fadeTick ?? end;
+    return stop - f.birthTick >= 16 * TICKS_PER_YEAR;
+  });
+  s["record.eventsPerAdult"] = mean(adultsInRecord.map((f) => evCount[f.id]));
+  s["record.causedEventsPct"] = (100 * h.events.filter((e) => e.causes.length > 0).length) / Math.max(1, h.events.length);
+
+  const fadeReasons: Record<string, number> = {};
+  for (const f of figs) if (f.fadeReason) fadeReasons[f.fadeReason] = (fadeReasons[f.fadeReason] ?? 0) + 1;
 
   // ---- per-decade series ----
-  const nDec = Math.max(1, Math.ceil(end / DECADE)); // decade buckets [d*10y, (d+1)*10y)
+  const nDec = Math.max(1, Math.ceil(end / DECADE));
   const births = new Array(nDec).fill(0);
   const deaths = new Array(nDec).fill(0);
+  const fades = new Array(nDec).fill(0);
   for (const e of h.events) {
-    const d = Math.min(nDec - 1, Math.floor(Math.max(0, e.tick - 1) / DECADE)); // sim ticks are 1..end
+    const d = Math.min(nDec - 1, Math.floor(Math.max(0, e.tick - 1) / DECADE));
     if (e.type === "birth") births[d]++;
     if (e.type === "death") deaths[d]++;
+    if (e.type === "fade") fades[d]++;
+  }
+  const housesAlive: number[] = [];
+  for (let t = 0; t <= end; t += DECADE) {
+    housesAlive.push(
+      headed.filter((x) => {
+        let cur: number | null = null;
+        for (const hd of x.heads) if (hd.fromTick <= t) cur = hd.figureId;
+        return cur !== null && inRecordAt(figs[cur], t);
+      }).length,
+    );
   }
 
   return {
     scalars: s,
-    series: { population: pop, births, deaths }, // population: at each decade boundary (n+1 points)
-    distributions: { deathCausesPct: causePct },
+    series: { notables, background: bg, housesAlive, births, deaths, fades },
+    distributions: { deathCausesPct: causePct, fadeReasons },
   };
 }

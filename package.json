@@ -10,6 +10,7 @@
     "eval": "tsx src/cli/main.ts eval",
     "inspect": "tsx src/cli/main.ts inspect",
     "compare": "tsx src/cli/main.ts compare",
+    "sweep": "tsx src/cli/main.ts sweep",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm test && npm run eval"

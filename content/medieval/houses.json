@@ -1,0 +1,8 @@
+{
+  "fadeFromAge": 18,
+  "fadePctPerYear": 25,
+  "cadetPct": 10,
+  "targetHouseholdsPer1000": 3,
+  "risePpmPerYear": 100000,
+  "famineMigrationPct": 15
+}

@@ -20,6 +20,10 @@ export function figureName(h: History, f: Figure): string {
 }
 
 export function figureSummary(h: History, f: Figure): string {
+  if (f.fadeTick !== null) {
+    const b = f.origin === "born" ? `b. ${year(h, f.birthTick)}` : `b. ~${year(h, f.birthTick)} (${f.origin})`;
+    return `${figureName(h, f)} (${f.sex}, ${b}, left the record ${year(h, f.fadeTick)}: ${f.fadeReason})`;
+  }
   const born = f.origin === "born" ? `b. ${year(h, f.birthTick)}` : `b. ~${year(h, f.birthTick)} (${f.origin})`;
   const died =
     f.deathTick === null
@@ -34,6 +38,10 @@ export function describeEvent(h: History, e: WorldEvent): string {
     return p ? figureName(h, h.figures[p.id]) : "?";
   };
   const place = e.place !== null ? h.settlements[e.place].name : "?";
+  const house = (role: string) => {
+    const p = e.participants.find((x) => x.role === role && x.kind === "house");
+    return p ? `House ${h.houses[p.id].name}` : "?";
+  };
   switch (e.type) {
     case "birth":
       return `${fig("child")} born in ${place} to ${fig("mother")} and ${fig("father")}`;
@@ -46,6 +54,20 @@ export function describeEvent(h: History, e: WorldEvent): string {
     case "plague": {
       const names = e.participants.map((p) => h.settlements[p.id].name);
       return `Plague broke out in ${place}, reaching ${names.length} settlements (${names.join(", ")})`;
+    }
+    case "fade":
+      return `${fig("subject")} leaves the record (${e.data?.reason})`;
+    case "rise":
+      return `${house("house")} rises in ${place}: ${fig("founder")} (${e.data?.kind})`;
+    case "cadet":
+      return `${fig("founder")} founds ${house("house")}, a cadet branch of ${house("parent")}`;
+    case "succession":
+      return `${fig("heir")} (${e.data?.relation}, aged ${e.data?.age}) succeeds ${fig("predecessor")} as head of ${house("house")}`;
+    case "extinction":
+      return `${house("house")} dies out with ${fig("last")}`;
+    case "migration": {
+      const from = e.participants.find((p) => p.role === "from");
+      return `${fig("leader")} of ${house("house")} leaves ${from ? h.settlements[from.id].name : "?"} for ${place} with ${e.participants.filter((p) => p.role === "follower").length} kin`;
     }
   }
 }

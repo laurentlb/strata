@@ -15,11 +15,12 @@
   "accidentPctOfAdultDeaths": 15,
   "marriage": {
     "minAgeF": 15,
-    "minAgeM": 18,
+    "minAgeM": 20,
     "seekPpmPerMonth": 40000,
     "maxAgeGap": 20,
     "commonerSpousePpm": 300000,
-    "neverMarryPct": 10
+    "neverMarryPct": 10,
+    "searchRadius": 400
   },
   "fertility": {
     "minAge": 15,
@@ -29,6 +30,7 @@
     "postpartumMonths": 12,
     "sterilePct": 4
   },
-  "famine": { "ppmPerSettlementYear": 40000, "durationMonths": 12, "mortalityMultiplierPct": 250 },
-  "plague": { "ppmPerYear": 15000, "spreadPct": 60, "durationMonths": 8, "extraMortalityPpmPerMonth": 30000 }
+  "famine": { "ppmPerYearAtCapacity": 60000, "durationMonths": 12, "mortalityMultiplierPct": 250, "backgroundLossPct": 12 },
+  "plague": { "ppmPerYear": 15000, "spreadPct": 70, "durationMonths": 8, "extraMortalityPpmPerMonth": 30000, "backgroundLossPct": 25 },
+  "background": { "growthPpmPerYear": 30000, "initialPctOfCapacity": 60 }
 }
