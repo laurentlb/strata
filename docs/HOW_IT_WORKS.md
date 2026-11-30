@@ -18,6 +18,9 @@ the values quoted here are the current defaults.
 - [9. Conflict: rivalries, murders, grudges, feuds](#9-conflict-rivalries-murders-grudges-feuds)
 - [10. War](#10-war)
 - [11. Private lives: friendship, affairs, hidden parentage](#11-private-lives-friendship-affairs-hidden-parentage)
+- [11b. Love](#11b-love)
+- [11c. Women's power](#11c-womens-power)
+- [11d. Politics](#11d-politics)
 - [12. Places and burials](#12-places-and-burials)
 - [13. Legends](#13-legends)
 - [14. Truth versus record](#14-truth-versus-record)
@@ -246,6 +249,79 @@ after 2–9 years or when the aggressor dies.
 - **Discovery:** some affairs come to light: the husband takes a grudge (or a
   rivalry), and a friendship ends in betrayal.
 
+## 11b. Love
+
+- **Falling in love:** unmarried people aged 15 to 30, of the same or a
+  nearby settlement and of similar age, may fall in love (bolder people more
+  readily).
+- **Love matches:** if nothing stands in the way, they marry for love.
+  (Younger sons must still wait until 25.)
+- **Forbidden love:** if their houses are at feud, or one comes from a
+  titled house and the other from a commoner or newly risen family, the
+  families forbid it. Bold lovers may **elope** and marry anyway; the
+  bride's father may take a grudge against the groom.
+- **Heartbreak:** if one marries another (an arranged match, typically for
+  an heir of a titled house) or dies, the other is heartbroken; 12% then
+  never marry.
+- **Old loves:** years later, a married woman's affair is often with the
+  love she lost, which can give a child of hidden parentage.
+- **Grief:** 5% of survivors of a love match die within two years.
+
+## 11c. Women's power
+
+- **Succession laws:** each kingdom is either **agnatic** (only men
+  inherit) or **male-preference** (a daughter inherits before brothers,
+  nephews and cousins). Lordships follow their kingdom's law. A ruling lady
+  or queen is succeeded by her sons, so titles move into her husband's
+  house; her husband moves to her seat.
+- **Regency:** when a minor inherits, his mother governs as regent until he
+  is 16 and cuts the odds of usurpation (up to ~65% for a bold, ambitious
+  regent).
+- **Scheming mothers:** the ambitious, dishonest wife of a title holder may
+  poison the heir who stands before her own son (usually secretly).
+- **Poison:** a vengeful, bold widow may avenge her husband herself instead
+  of waiting for a son to grow up.
+- **Accusers and peacemakers:** a bold widow leads the accusation for her
+  murdered husband; a forgiving wife or mother of a house head brokers peace
+  marriages between feuding houses (and doubles their chances).
+- **Vows:** pious unmarried women and widows found or join convents (pious
+  men, abbeys); founders rule as abbess or abbot and are buried there.
+- **Politics:** ruling ladies and regents take part in rivalries and plots
+  (they do not duel).
+
+## 11d. Politics
+
+- **Loyalty** of each lord to his king: kinship (+), friendship (+), a grudge
+  against the king (−60), ambition (−), honesty (+), distance from the
+  capital (−), a greedy king (−), a king holding many lordships himself (−),
+  a usurper or child on the throne (−), a claim of the lord's own (−).
+- **Rebellion:** when lords are discontented, the most ambitious may lead
+  them in rebellion. Rebel and loyal levies fight battles; after one to four
+  years the stronger side (population × victories) wins:
+  - the **king is deposed** (killed or exiled) and the leader takes the crown
+    (always if he is the king's kinsman or has a claim);
+  - or the rebels **proclaim a new kingdom** from their lordships;
+  - or the rising is **crushed**: the leader is executed or exiled, rebel
+    lordships confiscated and granted to the king's sons or loyal lords.
+- **Royal alliances:** kings marry young members of their houses to each
+  other; allied kingdoms do not fight while both kings live.
+- **Claims:** a king whose mother or maternal grandfather held another
+  crown may go to war to press his claim; taking an enemy's capital takes
+  his crown, so one king can hold several.
+- **Grants:** a king who holds more than two lordships besides his capital
+  grants the extras to younger sons, kinsmen or loyal local lords.
+
+## Epithets
+
+At the end, people with titles, house heads and legend subjects are given
+what they came to be called, from public deeds only (a secret murder never
+earns a name): *the Usurper, the Rebel, the Conqueror, the Avenger, the
+Sword, the Regent, the Warlike, the Pious, the Stern, the Builder, the Bold
+Lover, the Old, the Young*, or, for lords, their strongest trait (*the
+Bold, the Fox, the Grasping, the Merciful*…). Kings who share a name get
+regnal numbers (*Hamon Dyve II*); a son with his father's name becomes
+*the Younger*.
+
 ## 12. Places and burials
 
 - **Family chapels** are founded by pious house heads, **abbeys** by very
@@ -339,11 +415,12 @@ what it taught is logged in [FINDINGS.md](FINDINGS.md).
   there is no church hierarchy, heresy or conversion.
 - **Cultures:** one culture and one set of rules (agnatic succession,
   patrilocal marriage). Per-culture rules are planned.
-- **Women's agency:** women marry, bear children, transmit claims to titles,
-  carry and pass on grudges, have affairs; they do not head houses, hold
-  titles, found places, plot or fight.
-- **Politics:** no councils, rebellions, realm splits or claims through
-  marriage; wars are between realms only.
+- **Women:** women can now inherit titles (in half the kingdoms), govern
+  as regents, rule convents, plot, poison, accuse and broker peace, but they
+  never head houses (houses are male-line) and do not fight or duel.
+- **Politics:** no councils, courts or offices; no papacy; realms do not
+  merge by treaty; claims come only through blood (mother or maternal
+  grandfather).
 - **Armies and logistics:** battles are abstract (a handful of notable
   combatants, outcome from population and luck).
 - **Ordinary individuals:** the background population is a number per

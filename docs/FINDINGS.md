@@ -66,6 +66,23 @@ Metrics come from `npm run eval` (8 seeds × 200 years) or `npm run sweep`
    feud to a secret murder, or opening a lord's page and finding his true
    father under a dig-here mark. Causes and hidden truths, stored once in
    the event log, become the exploration mechanic for free.
+16. **Discontent needs real causes, not a lower threshold.** The first
+   loyalty model never produced a rebellion (loyalty stayed above -13).
+   Adding the causes historians cite (distance from court, a greedy king,
+   a king hoarding lordships, ambition) produced rebellions at a plausible
+   rate without touching the threshold, and each rebellion has a reason
+   the reader can see.
+17. **New systems interact with old rules in unplanned ways.** Love
+   marriages bypassed "younger sons marry late" (men's marriage age fell
+   back to 20.4); kings accumulated lordships through confiscation until one
+   heir "became lord of" 12 places at once. Both were caught only by a
+   target and by reading a story; both fixed by applying the existing rule
+   everywhere.
+18. **Agency for women came mostly from roles, not violence.** Letting
+   women duel or fight would have been ahistorical; making them regents,
+   heiresses, abbesses, accusers, peacemakers and (rarely) poisoners raised
+   the share of adult women with a story beat to ~62%, while women in
+   violent conflict stay ~5%.
 10. **Good narration compresses.** Merging repeated failures ("after three
    failed attempts…"), keeping only the first acquisition of a title in
    dynastic stories, numbering battles: the same events read far better.
@@ -253,3 +270,82 @@ restarted after a reconciliation) - now one story per pair; overlapping town
 labels - collision check; secrets leaking through colored badges - CSS hides
 all children until revealed; stale data in the browser after a rebuild -
 build id stamped into all URLs.
+
+## E8 - Love, women's agency, politics (2026-11-30)
+
+**Love.** Young unmarried people fall in love (same or nearby settlement,
+similar age). A match is *forbidden* if their houses are at feud or their
+ranks are too far apart (titled house vs. commoner/risen family). Allowed
+loves become love matches; forbidden lovers may elope (the bride's father
+may take a grudge). If one marries another, or dies, the other is
+heartbroken (sometimes never marries); old loves may rekindle as affairs
+years later (and give hidden heirs); the survivor of a love match may die
+of grief. Heirs of titled houses often have arranged marriages.
+
+**Women.** Half the realms follow male-preference succession: a daughter
+inherits before brothers and cousins, so there are ruling ladies and queens
+in their own right, whose titles then pass into their husband's house.
+A minor heir's mother becomes regent and cuts the odds of usurpation (more
+if she is bold and ambitious). Ambitious, dishonest mothers (and
+grandmothers) poison the heir who stands before their own son. Vengeful
+women sometimes avenge with poison instead of waiting for a son. Bold
+widows lead accusations. Forgiving wives and mothers broker peace
+marriages. Pious unmarried women and widows found convents and rule them as
+abbesses. Ruling ladies and regents enter rivalries and plots (they do not
+duel).
+
+**Politics.** Each lord has a loyalty to his king (kinship, friendship,
+grudges, ambition, honesty, distance from court, the king's greed and
+hoarding, a usurper or child king, a claim of his own). Discontented lords
+rebel under the most ambitious of them: battles; then the king is deposed
+(killed or exiled), or the rebels proclaim a new kingdom, or the rising is
+crushed (leader executed or exiled, lands confiscated and granted to the
+king's sons or loyal lords). Kings marry their houses' children to other
+royal houses (alliance: no war between them while both kings live);
+royal blood gives claims, and a king may go to war "to press his claim".
+Taking an enemy's capital takes his crown (personal unions). Kings grant
+surplus lordships to sons and loyal lords.
+
+**Epithets.** Earned by public deeds at the end of the run ("the Usurper",
+"the Rebel", "the Avenger", "the Pious", "the Bold Lover"…), temperament
+for lords ("the Stern", "the Fox"), regnal numbers for kings, "the Elder /
+the Younger" for fathers and sons of the same name.
+
+| metric (8 seeds, 200 y) | value |
+|---|---|
+| love matches | ~7% of marriages |
+| elopements / heartbreaks per world | ~30 / ~100 |
+| rebellions per world | ~13 (≈2.6 depositions, 1.3 new kingdoms, 9.5 crushed) |
+| royal alliances | ~5 |
+| women holding titles / queens | ~8.5 / ~1.6 |
+| regencies / abbesses / peacemakers | ~42 / ~19 / ~10 |
+| adult women with a story beat | ~62% (≈5% in conflict) |
+| targets | 40/40 |
+
+Examples (seed 1):
+
+> In 1111, William Giffard the Bold Lover and Petronilla Devereux fell in
+> love, though their families stood far apart in rank. The next year, they
+> ran away together and married against the will of their families. Six
+> years later, Nigel Devereux took vengeance, killing William. It became a
+> blood feud between the Devereux and the Giffard. In 1158, Constance Scrope
+> brokered a peace: Walter Devereux married Cecily Giffard.
+
+> In 1163, Aldric Basset and Petronilla Mortimer fell in love. That same
+> year, Petronilla married another, and Aldric was left heartbroken. The
+> next year, [in secret, Petronilla took Aldric as her lover.] Two years
+> later, Bertram Warenne was born, a child of Geoffrey Warenne, so all
+> believed. [The true father was Aldric Basset.]
+
+Bugs found: no rebellions at all (loyalty model, lesson 16); love matches
+ignoring the younger-sons rule; lordship hoarding by kings (lesson 17);
+a breakaway kingdom named like an existing one; a dead king still listed as
+ruling a landless realm.
+
+## E9 - Atlas quick wins (2026-11-30)
+
+Epithets in every name, family trees (two generations up, two down, the
+true father as a secret), "in the chronicles" lists on people and houses,
+related stories, era pages (rulers and a chronicle for each quarter-century,
+linked from the home page), and guided tours that step a story's events
+across the map and timeline.

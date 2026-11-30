@@ -1,38 +1,30 @@
 # Status
 
-**Phase:** research prototype. M1, M2 (drama v1), M3 (sifting + narration
-v1), M4 (Atlas v1), M5 (legends v1) done. Atlas not yet deployed (Laurent
-uploads; see docs/DEPLOY.md).
+**Phase:** research prototype. Simulation: geography, demography, houses,
+titles, drama, war, social life, love, women's power, politics, sites,
+legends, epithets. Atlas v1.1 (family trees, eras, tours, related links).
+Atlas not yet deployed (Laurent uploads; see docs/DEPLOY.md).
 
 ## Latest eval (8 seeds x 200y, 30 settlements)
-34/34 targets. ~2.3 s per world. Notables plateau ~1,900; 60% of adults
-have a story beat (21% in conflict); ~15% of adult men die violently;
-causal chains up to depth ~15 spanning up to ~110 years; ~44 legends per
-world. Scale: 500y x 80 settlements in 15 s, 63 MB JSON.
+40/40 targets, ~2.9 s per world. ~13 rebellions, ~5 royal alliances,
+~30 elopements, ~42 regencies, ~8 women holding titles per world; 62% of
+adult women and ~60% of all adults have a story beat.
 
 ## Known issues
-- Narration: a friend avenging a friend is not named as a friend ("sought
-  vengeance for Robert Valence").
-- Atlas: world.json (houses, sites) and index.json grow with world size;
-  split them for the 500-year showcase.
-- Narration: same names across generations are ambiguous; stories don't
-  explain step-relations; no "the elder/younger".
-- Realms never fragment, rebel, or merge by marriage; no claims.
-- Women have few active roles (v1 rules); per-culture rules not yet.
-- Legends are rendered text in the history (fine for the Atlas; game devs
-  may want the structured facts too).
-- HTML eval report not visually verified (sandbox could not serve it).
+- Narration: friends avenging friends are not named as friends; long
+  names ("Fulk Smith of Elmmoor the Rebel").
+- "Women in power" stories can be repetitive (lists of wars).
+- Atlas: world.json and index.json grow with world size; split them for the
+  500-year showcase.
+- HTML eval report not visually verified.
 
-## Next steps (research agenda)
-1. Deploy the Atlas, read it as a visitor, collect what is fun / confusing.
-2. Atlas v2: family trees, a "dig site" view per place (tombs, ruins,
-   legends), story-guided tours on the map, a world "front page" per era.
-3. Rebellions and realm fragmentation; claims through marriage.
-4. Narration polish (generational epithets, step-relations, variety).
-5. Offices & service (stewards, marshals) and economy-lite (wealth) for
-   more non-violent breadth.
-6. Per-culture rules (succession, inheritance, women's roles), several
-   cultures in the showcase world.
+## Next steps (from the archaeologist roadmap)
+1. Open cases + earned secrets + discovery journal in the Atlas.
+2. Dig-site view per place (strata by century), tomb inscriptions that may
+   lie, artifacts with ownership trails, abandoned villages.
+3. Unreliable in-world sources (biased chronicles, charters, epitaphs).
+4. More cultures (names, laws), church hierarchy, offices.
+5. Scale to a 500-year showcase; split large Atlas files.
 
 ## Session log
 - **2026-11-30** — Repo created. Vision, design draft, decisions, questions.
@@ -55,3 +47,5 @@ world. Scale: 500y x 80 settlements in 15 s, 63 MB JSON.
   legends, people/houses/places/sites/events, causal "why?" chains, hidden
   truths to dig up), cache-busting build id, FTPS deploy script, war odds
   normalized per realm. Showcase build: seed 7, 300 years, 60 settlements.
+- **2026-11-30** — E8: love, women's power, politics, epithets; E9: Atlas
+  quick wins (family trees, eras, tours, related). 40/40 targets.
