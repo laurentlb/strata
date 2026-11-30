@@ -20,7 +20,8 @@
     "maxAgeGap": 20,
     "commonerSpousePpm": 300000,
     "neverMarryPct": 10,
-    "searchRadius": 400
+    "searchRadius": 400,
+    "youngMenUntilAge": 25
   },
   "fertility": {
     "minAge": 15,

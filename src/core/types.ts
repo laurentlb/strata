@@ -226,6 +226,8 @@ export interface DemographyContent {
     neverMarryPct: number;
     /** Max route cost to look for a spouse in another settlement. */
     searchRadius: number;
+    /** Younger sons cannot marry before this age (they waited for means); eldest sons can. */
+    youngMenUntilAge: number;
   };
   fertility: {
     minAge: number;

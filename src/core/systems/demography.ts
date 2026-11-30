@@ -51,10 +51,17 @@ export function marriages(w: World, tick: Tick): void {
   const m = w.content.demography.marriage;
   const rng = w.rng("marriage");
   const minAge = (sex: Sex) => (sex === "M" ? m.minAgeM : m.minAgeF);
+  /** Eldest surviving son of his father: a proxy for "heir", married early by arrangement. */
+  const isEldestSon = (f: Figure) => {
+    if (f.fatherId === null) return true;
+    const elder = w.figures[f.fatherId].childIds.find((c) => w.figures[c].sex === "M" && w.isActive(c));
+    return elder === f.id;
+  };
   const eligible = (f: Figure) => {
     const st = w.state[f.id];
     if (!w.isActive(f.id) || st.spouseId !== null || st.celibate) return false;
     const age = w.ageYears(f, tick);
+    if (f.sex === "M" && age < m.youngMenUntilAge && !isEldestSon(f)) return false; // younger sons wait for means
     return age >= minAge(f.sex) && (f.sex === "M" ? age <= 60 : age <= 45);
   };
   // Singles by settlement and sex. key = settlementId * 2 + (sex === F)
@@ -70,8 +77,8 @@ export function marriages(w: World, tick: Tick): void {
   for (const id of w.active) {
     const f = w.figures[id];
     if (!eligible(f)) continue; // may have married earlier this tick
-    if (!rng.chance(m.seekPpmPerMonth)) continue;
     const age = w.ageYears(f, tick);
+    if (!rng.chance(m.seekPpmPerMonth)) continue;
     const sid = w.state[id].settlementId;
     const pool: Id[] = [];
     for (const s of w.nearby[sid]) {

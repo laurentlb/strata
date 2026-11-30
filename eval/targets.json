@@ -72,11 +72,6 @@
     "min": 10,
     "why": "enough large families to carry stories"
   },
-  "notables.growthPctPerYear": {
-    "min": -0.3,
-    "max": 0.6,
-    "why": "the record must neither explode nor die out"
-  },
   "notables.cvSecondHalfPct": {
     "max": 15,
     "why": "notable population should plateau (regulated by fading/rise)"
@@ -127,5 +122,10 @@
     "min": 3,
     "max": 25,
     "why": "wars every few decades between a handful of realms"
+  },
+  "notables.growthSecondHalfPctPerYear": {
+    "min": -0.3,
+    "max": 0.3,
+    "why": "once settled, the record must neither grow nor shrink much"
   }
 }

@@ -80,6 +80,9 @@ export function computeStats(h: History): Stats {
   s["notables.peak"] = Math.max(...notables);
   s["notables.min"] = Math.min(...notables);
   s["notables.growthPctPerYear"] = n0 > 0 && nEnd > 0 ? (Math.pow(nEnd / n0, 1 / years) - 1) * 100 : -100;
+  const mid = notables[Math.floor(notables.length / 2)];
+  s["notables.growthSecondHalfPctPerYear"] =
+    mid > 0 && nEnd > 0 ? (Math.pow(nEnd / mid, 1 / (years - Math.floor(notables.length / 2) * 10)) - 1) * 100 : -100;
   // Stability: coefficient of variation over the second half of the run.
   const half = notables.slice(Math.floor(notables.length / 2));
   const hm = mean(half);
