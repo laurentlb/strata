@@ -323,7 +323,7 @@ function strongestLord(w: World, realmId: Id, exclude: Id): Id | null {
 }
 
 /** The king grants a vacant lordship: to a younger son of a loyal house, or a local house head without title. */
-function grantee(w: World, tick: Tick, titleId: Id, king: Id | null): Id | null {
+export function grantee(w: World, tick: Tick, titleId: Id, king: Id | null): Id | null {
   const seat = w.titles[titleId].seat;
   const rng = w.rng("titles");
   const pool: Id[] = [];

@@ -30,6 +30,7 @@ export function secretize(text: string): string {
 const NOTABLE = new Set([
   "rivalry", "duel", "plot", "murder", "accusation", "vengeance", "feud", "reconciliation", "execution", "usurpation",
   "war", "battle", "conquest", "peace", "betrayal", "foundation", "ruin", "legend", "famine", "plague", "rise", "extinction", "title", "migration",
+  "love", "elopement", "heartbreak", "regency", "vows", "alliance", "rebellion", "deposition", "independence", "submission",
 ]);
 
 function b64(bytes: number[]): string {
@@ -144,7 +145,7 @@ export function buildAtlas(h: History, outDir: string, webDir: string): { files:
     },
     settlements: h.settlements.map((s) => ({ id: s.id, name: s.name, x: s.x, y: s.y, cap: s.capacity, pop: s.populationByDecade })),
     routes: h.routes.map((r) => [r.a, r.b, r.sea ? 1 : 0]),
-    realms: h.titles.filter((x) => x.kind === "realm").map((x) => ({ id: x.id, name: x.name, seat: x.seat, holders: lordshipHolders(x.id) })),
+    realms: h.titles.filter((x) => x.kind === "realm").map((x) => ({ id: x.id, name: x.name, seat: x.seat, holders: lordshipHolders(x.id), law: x.law, founded: year(x.foundedTick) })),
     lordships: h.titles.filter((x) => x.kind === "lordship").map((x) => ({ id: x.id, name: x.name, seat: x.seat, holders: lordshipHolders(x.id), lieges: x.lieges.map((l) => [l.realmId, year(l.fromTick)]) })),
     houses: h.houses.map((x) => {
       const ext = h.events.find((e) => e.type === "extinction" && e.participants[0].id === x.id);
@@ -162,7 +163,7 @@ export function buildAtlas(h: History, outDir: string, webDir: string): { files:
     h.figures.map((f) => {
       const end = f.deathTick ?? f.fadeTick;
       const flags = (lords.has(f.id) ? 1 : 0) | (inStory.has(f.id) ? 2 : 0) | (legendSubjects.has(f.id) ? 4 : 0) | (f.fadeTick !== null ? 8 : 0);
-      return [f.givenName, f.houseId, year(f.birthTick), end === null ? null : year(end), f.sex === "F" ? 1 : 0, flags];
+      return [f.givenName, f.houseId, year(f.birthTick), end === null ? null : year(end), f.sex === "F" ? 1 : 0, flags, f.epithet];
     }),
   );
 
@@ -195,6 +196,7 @@ export function buildAtlas(h: History, outDir: string, webDir: string): { files:
         id: f.id,
         style: n.styleOf(f.id).replace(/\{\{.\:\d+\|([^}]*)\}\}/g, "$1"),
         origin: f.origin,
+        office: f.office,
         cause: f.deathCause,
         fade: f.fadeReason,
         father: f.fatherId,
@@ -227,6 +229,48 @@ export function buildAtlas(h: History, outDir: string, webDir: string): { files:
     }));
     write(`ev/${k}.json`, chunk);
   }
+
+  // ---- eras: a summary of each quarter-century ----
+  const WEIGHT: Record<string, number> = {
+    deposition: 10, independence: 10, rebellion: 8, usurpation: 8, war: 7, conquest: 6, murder: 6, plague: 6, alliance: 5,
+    execution: 4, feud: 4, reconciliation: 4, elopement: 4, legend: 4, regency: 3, extinction: 3, submission: 4, betrayal: 3, battle: 2,
+  };
+  const ERA = 25;
+  const eras: unknown[] = [];
+  const startY = h.meta.config.startYear;
+  const endY = year(h.meta.endTick);
+  for (let from = startY; from < endY; from += ERA) {
+    const to = Math.min(endY, from + ERA - 1);
+    const inEra = h.events.filter((e) => year(e.tick) >= from && year(e.tick) <= to);
+    const scored = inEra
+      .map((e) => {
+        let w = WEIGHT[e.type] ?? 0;
+        if (e.type === "death" && h.titles.some((t) => t.kind === "realm" && t.holders.some((x) => x.figureId === e.participants[0].id))) w = 6;
+        if (e.type === "foundation" && ["abbey", "convent"].includes(String(e.data?.kind))) w = 3;
+        if (e.type === "murder" && e.data?.secret) w += 1;
+        return [w, e.id] as [number, number];
+      })
+      .filter(([w]) => w > 0)
+      .sort((a, b) => b[0] - a[0] || a[1] - b[1])
+      .slice(0, 24)
+      .map(([, id]) => id)
+      .sort((a, b) => a - b);
+    const rulers: [Id, Id, number][] = [];
+    for (const t of h.titles) {
+      if (t.kind !== "realm") continue;
+      t.holders.forEach((hd, i) => {
+        const start = year(hd.fromTick);
+        const next = t.holders[i + 1];
+        const f = h.figures[hd.figureId];
+        const gone = f.deathTick ?? f.fadeTick;
+        const stop = Math.min(next ? year(next.fromTick) : endY, gone !== null ? year(gone) : endY);
+        if (start <= to && stop >= from) rulers.push([t.id, hd.figureId, start]);
+      });
+    }
+    const count = (type: string) => inEra.filter((e) => e.type === type).length;
+    eras.push({ from, to, events: scored, rulers, counts: { births: count("birth"), deaths: count("death"), battles: count("battle"), murders: count("murder"), marriages: count("marriage"), legends: count("legend") } });
+  }
+  write("eras.json", eras);
 
   // ---- place files ----
   h.settlements.forEach((s) => write(`place/${s.id}.json`, { events: byPlace[s.id] }));

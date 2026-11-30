@@ -179,6 +179,19 @@ export function tellStory(n: Narrator, s: Story): string {
     }
     let sentence = eventSentence(n, e);
     if (!sentence) continue;
+    // Several titles taken at once by the same person: one sentence.
+    if (e.type === "title") {
+      const holder = e.participants.find((p) => p.role === "holder")?.id;
+      const same = s.eventIds.filter((x) => {
+        const o = n.h.events[x];
+        return o.type === "title" && o.tick === e.tick && o.participants.find((p) => p.role === "holder")?.id === holder;
+      });
+      if (same.length > 1) {
+        if (same[0] !== id) continue;
+        const names = same.map((x) => String(n.h.events[x].data?.title).replace(/^(Lordship|Kingdom) of /, ""));
+        sentence = `${n.name(holder!)} inherited ${same.length} titles: ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}.`;
+      }
+    }
     const prior = failedBefore.get(id);
     if (prior) {
       const k = WORDS[prior] ?? String(prior);

@@ -197,7 +197,7 @@ export function sift(h: History): Story[] {
     stories.push({
       archetype: "hidden_parentage",
       title: `The secret blood of ${name(f.id)}`,
-      score: 30 + titles.length * 25 + headed.length * 15,
+      score: 30 + Math.min(3, new Set(titles.map((x) => x.tick)).size) * 25 + Math.min(1, headed.length) * 15 + (titles.some((x) => String(x.data?.title).startsWith("Kingdom")) ? 30 : 0),
       fromTick: h.events[ids[0]].tick,
       toTick: h.events[ids[ids.length - 1]].tick,
       eventIds: ids,

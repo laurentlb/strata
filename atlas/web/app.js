@@ -22,6 +22,7 @@ const REALM_INKS = ["#9b2d20", "#2c4a7a", "#3f6b3a", "#b07a1c", "#6b3f7a", "#2f7
 const ARCH = {
   blood_feud: "Blood feud", tragic_misunderstanding: "Tragic misunderstanding", hidden_crime: "Unsolved murder",
   usurpation: "Usurpation", war: "War", rise_and_fall: "Rise and fall", hidden_parentage: "Secret blood", betrayal: "Betrayal",
+  forbidden_love: "Forbidden love", lost_love: "Lost love", rebellion: "Rebellion", scheming_mother: "A mother's crime", queen: "Women in power",
 };
 const TRAITS = [["ambition", "content", "ambitious"], ["vengefulness", "forgiving", "vengeful"], ["greed", "generous", "greedy"], ["boldness", "cautious", "bold"], ["piety", "worldly", "pious"], ["honesty", "deceitful", "honest"]];
 const TRAIT_SIGN = [1, 1, 1, 1, 1, 1];
@@ -31,7 +32,7 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 function figName(id) {
   const r = S.index[id];
-  return r ? `${r[0]} ${S.world.houses[r[1]].name}` : "?";
+  return r ? `${r[0]} ${S.world.houses[r[1]].name}${r[6] ? " " + r[6] : ""}` : "?";
 }
 function lifespan(id) {
   const r = S.index[id];
@@ -179,7 +180,7 @@ function drawMap() {
   for (const s of S.world.sites) {
     if (s.founded > year) continue;
     const ruined = s.ruined !== null && s.ruined <= year;
-    const glyph = s.kind === "castle" ? (ruined ? "⌂" : "♜") : s.kind === "abbey" ? "✠" : s.kind === "battlefield" ? "⚔" : null;
+    const glyph = s.kind === "castle" ? (ruined ? "⌂" : "♜") : s.kind === "abbey" ? "✠" : s.kind === "convent" ? "✝" : s.kind === "battlefield" ? "⚔" : null;
     if (!glyph) continue;
     const k = siteCount.get(s.s) ?? 0;
     siteCount.set(s.s, k + 1);
@@ -325,10 +326,12 @@ async function pageHome() {
       .map((l) => `<a class="card" href="#/legend/${l.id}"><span class="t">${markup(l.subject).replace(/<[^>]+>/g, "")}</span><span class="s"><span class="badge">${l.kind.replace("_", " ")}</span> ${esc(S.world.settlements[l.place].name)}, c. ${l.versions[0][0]}</span></a>`)
       .join("")}</div>
     <p><a href="#/legends">All ${legends.length} legends →</a></p>
+    <h2>The ages</h2>
+    <div class="filters" id="ages"></div>
     <h2>Great houses</h2>
     <div class="cols">${great.map(({ h, n }) => `<div>${houseLink(h.id)} <span class="muted">${n} heads, ${h.founded}–${h.ext ?? ""}</span></div>`).join("")}</div>
     <h2>Kingdoms</h2>
-    ${S.world.realms.map((r) => `<div>${esc(r.name)}: <span class="muted">${r.holders.length} rulers</span> — ${r.holders.slice(-3).map(([f, y]) => `${figLink(f)} (${y})`).join(", ")}</div>`).join("")}
+    ${S.world.realms.map((r) => `<div>${esc(r.name)}: <span class="muted">${r.founded > m.startYear ? `proclaimed ${r.founded}, ` : ""}${r.law === "male_preference" ? "daughters may inherit, " : ""}${r.holders.length} rulers</span> — ${r.holders.slice(-3).map(([f, y]) => `${figLink(f)} (${y})`).join(", ")}</div>`).join("")}
   `;
   const renderCards = (a) => {
     $("#storycards").innerHTML = stories
@@ -338,6 +341,9 @@ async function pageHome() {
       .join("");
   };
   renderCards("");
+  load("eras.json").then((eras) => {
+    $("#ages").innerHTML = eras.map((e) => `<a class="badge" style="font-size:13px" href="#/era/${e.from}">${e.from}–${e.to}</a>`).join(" ");
+  });
   $("#archf").addEventListener("click", (e) => {
     if (e.target.tagName !== "BUTTON") return;
     document.querySelectorAll("#archf button").forEach((b) => b.classList.toggle("on", b === e.target));
@@ -350,16 +356,36 @@ async function pageStory(id) {
   const s = stories.find((x) => x.id === id);
   if (!s) return notFound();
   setView({ highlight: s.places, year: s.from });
+  const related = stories
+    .filter((x) => x.id !== s.id && x.people.some((p) => s.people.includes(p)))
+    .slice(0, 6);
   content.innerHTML = `
     <h1>${esc(s.title)}</h1>
     <div class="meta"><span class="badge">${ARCH[s.arch] ?? s.arch}</span> ${s.from}–${s.to}</div>
+    <div class="tour"><button id="tprev">◀</button> <button id="tplay">Follow on the map</button> <button id="tnext">▶</button> <span id="tpos" class="muted"></span></div>
     ${prose(s.text)}
     <h2>People</h2>
     <div class="cols">${s.people.map((p) => `<div>${figLink(p)} <span class="muted">${lifespan(p)}</span></div>`).join("")}</div>
     <h2>The record, event by event</h2>
     <ul class="timeline" id="evlist"><li class="loading">…</li></ul>`;
   const evs = await events(s.events);
-  $("#evlist").innerHTML = evs.map((e) => `<li class="notable"><span class="y">${e.y}</span><a href="#/event/${e.id}" class="muted">§</a> ${markup(e.text)}</li>`).join("");
+  $("#evlist").innerHTML = evs.map((e, i) => `<li class="notable" data-i="${i}"><span class="y">${e.y}</span><a href="#/event/${e.id}" class="muted">§</a> ${markup(e.text)}</li>`).join("");
+  if (related.length)
+    $("#evlist").insertAdjacentHTML("afterend", `<h2>Related stories</h2>${related.map((x) => `<div><span class="badge">${ARCH[x.arch] ?? x.arch}</span> <a href="#/story/${x.id}">${esc(x.title)}</a></div>`).join("")}`);
+  // Guided tour: step through the events on the map.
+  let step = -1;
+  const show = (i) => {
+    step = Math.max(0, Math.min(evs.length - 1, i));
+    const e = evs[step];
+    setView({ highlight: e.place !== null ? [e.place] : s.places, year: e.y });
+    document.querySelectorAll("#evlist li").forEach((li) => li.classList.toggle("current", Number(li.dataset.i) === step));
+    const li = document.querySelector(`#evlist li[data-i="${step}"]`);
+    if (li) li.scrollIntoView({ block: "center", behavior: "smooth" });
+    $("#tpos").textContent = `${step + 1} / ${evs.length} · ${e.y}`;
+  };
+  $("#tplay").addEventListener("click", () => show(step < 0 ? 0 : step));
+  $("#tnext").addEventListener("click", () => show(step + 1));
+  $("#tprev").addEventListener("click", () => show(step - 1));
 }
 
 async function pageFigure(id) {
@@ -378,7 +404,7 @@ async function pageFigure(id) {
   }).join("");
   content.innerHTML = `
     <h1>${esc(figName(id))}</h1>
-    <div class="meta">${lifespan(id)}${f.style ? ` · ${esc(f.style)}` : ""} · ${houseLink(r[1])}${house.parent !== null ? ` (branch of ${houseLink(house.parent)})` : ""}</div>
+    <div class="meta">${lifespan(id)}${f.style ? ` · ${esc(f.style)}` : ""}${f.office ? ` · ${esc(f.office)}` : ""} · ${houseLink(r[1])}${house.parent !== null ? ` (branch of ${houseLink(house.parent)})` : ""}</div>
     <dl class="facts">
       ${f.father !== null ? fam("Father", [f.father]) : ""}${f.mother !== null ? fam("Mother", [f.mother]) : ""}
       ${f.bioFather !== null ? `<dt>True father</dt><dd><span class="secret${S.dig ? " revealed" : ""}">${figLink(f.bioFather)}</span></dd>` : ""}
@@ -390,10 +416,55 @@ async function pageFigure(id) {
     <div class="traits">${traits}</div>
     <h2>Life</h2>
     ${prose(f.bio)}
+    <div id="related"></div>
+    <h2>Family tree</h2>
+    <div id="tree" class="loading">…</div>
     <h2>Every recorded event</h2>
     <ul class="timeline">${evs
       .map((e) => `<li class="${["birth", "marriage", "death"].includes(e.type) ? "" : "notable"}"><span class="y">${e.y}</span><a href="#/event/${e.id}" class="muted">§</a> ${markup(e.text)}</li>`)
       .join("")}</ul>`;
+  relatedFor(id).then((html) => ($("#related").innerHTML = html));
+  familyTree(id, f).then((html) => {
+    const t = $("#tree");
+    t.classList.remove("loading");
+    t.innerHTML = html;
+  });
+}
+
+/** Stories and legends a figure appears in. */
+async function relatedFor(id) {
+  const [stories, legends] = await Promise.all([load("stories.json"), load("legends.json")]);
+  const st = stories.filter((s) => s.people.includes(id)).slice(0, 12);
+  const lg = legends.filter((l) => l.subjectKind === "figure" && l.subjectId === id);
+  if (!st.length && !lg.length) return "";
+  return `<h2>In the chronicles</h2>
+    ${st.map((s) => `<div><span class="badge">${ARCH[s.arch] ?? s.arch}</span> <a href="#/story/${s.id}">${esc(s.title)}</a></div>`).join("")}
+    ${lg.map((l) => `<div><span class="badge">legend</span> <a href="#/legend/${l.id}">The legend of ${esc(figName(id))}</a> <span class="muted">(${l.kind.replace("_", " ")})</span></div>`).join("")}`;
+}
+
+function personBox(id, extra = "") {
+  if (id === null || id === undefined) return `<div class="pbox empty">unknown</div>`;
+  const r = S.index[id];
+  return `<div class="pbox${r[4] ? " f" : " m"}">${figLink(id)}<span class="muted">${lifespan(id)}</span>${extra}</div>`;
+}
+
+/** Pedigree (two generations up) and descendants (two generations down). */
+async function familyTree(id, f) {
+  const parents = [f.father, f.mother];
+  const precs = await Promise.all(parents.map((p) => (p === null ? null : figure(p))));
+  const grand = precs.flatMap((p) => (p ? [p.father, p.mother] : [null, null]));
+  const secretFather = f.bioFather !== null ? `<span class="secret${S.dig ? " revealed" : ""}"> true father: ${figLink(f.bioFather)}</span>` : "";
+  const up = `<div class="tree">
+    <div class="gen">${grand.map((g) => personBox(g)).join("")}</div>
+    <div class="gen">${parents.map((p, i) => personBox(p, i === 0 ? secretFather : "")).join("")}</div>
+    <div class="gen">${personBox(f.id)}${f.spouses.map((s) => `<div class="spouse">⚭ ${personBox(s)}</div>`).join("")}</div>
+  </div>`;
+  if (!f.children.length) return up;
+  const kids = await Promise.all(f.children.map(figure));
+  const down = kids
+    .map((k) => `<li>${figLink(k.id)} <span class="muted">${lifespan(k.id)}</span>${k.children.length ? `<ul>${k.children.map((g) => `<li>${figLink(g)} <span class="muted">${lifespan(g)}</span></li>`).join("")}</ul>` : ""}</li>`)
+    .join("");
+  return `${up}<h3>Descendants</h3><ul class="desc">${down}</ul>`;
 }
 
 async function pageHouse(id) {
@@ -418,8 +489,39 @@ async function pageHouse(id) {
     <ul class="timeline">${h.heads.map(([f, y]) => `<li class="notable"><span class="y">${y}</span>${figLink(f)} <span class="muted">${lifespan(f)}</span></li>`).join("") || "<li class='muted'>No recorded heads.</li>"}</ul>
     ${titles.length ? `<h2>Titles held</h2><ul class="timeline">${titles.map(([y, f, n]) => `<li><span class="y">${y}</span>${esc(n)}: ${figLink(f)}</li>`).join("")}</ul>` : ""}
     ${chapels.length ? `<h2>Places</h2>${chapels.map((s) => `<div>${siteLink(s.id)} <span class="muted">${s.burials.length} burials</span></div>`).join("")}` : ""}
+    <div id="hstories"></div>
     <h2>Members (${members.length})</h2>
     <div class="cols">${members.map((m) => `<div>${figLink(m)} <span class="muted">${lifespan(m)}</span></div>`).join("")}</div>`;
+  const memberSet = new Set(members);
+  load("stories.json").then((stories) => {
+    const st = stories.filter((s) => s.people.some((p) => memberSet.has(p))).slice(0, 15);
+    if (st.length) $("#hstories").innerHTML = `<h2>In the chronicles</h2>${st.map((s) => `<div><span class="badge">${ARCH[s.arch] ?? s.arch}</span> <a href="#/story/${s.id}">${esc(s.title)}</a></div>`).join("")}`;
+  });
+}
+
+async function pageEra(from) {
+  const eras = await load("eras.json");
+  const i = Math.max(0, eras.findIndex((e) => e.from === from));
+  const era = eras[i];
+  if (!era) return notFound();
+  setView({ highlight: [], year: era.from });
+  const evs = await events(era.events);
+  const byRealm = new Map();
+  for (const [realm, fig, y] of era.rulers) {
+    if (!byRealm.has(realm)) byRealm.set(realm, []);
+    byRealm.get(realm).push([fig, y]);
+  }
+  const nav = `<p>${i > 0 ? `<a href="#/era/${eras[i - 1].from}">← ${eras[i - 1].from}–${eras[i - 1].to}</a>` : ""} ${i < eras.length - 1 ? ` · <a href="#/era/${eras[i + 1].from}">${eras[i + 1].from}–${eras[i + 1].to} →</a>` : ""}</p>`;
+  const c = era.counts;
+  content.innerHTML = `
+    <h1>The years ${era.from}–${era.to}</h1>
+    <div class="meta">${c.births} births · ${c.marriages} marriages · ${c.deaths} deaths · ${c.battles} battles · ${c.murders} murders · ${c.legends} new legends</div>
+    ${nav}
+    <h2>Rulers</h2>
+    ${[...byRealm.entries()].map(([realm, list]) => `<div><b>${esc(S.world.realms.find((r) => r.id === realm).name)}</b>: ${list.map(([f, y]) => `${figLink(f)} <span class="muted">(${y})</span>`).join(", ")}</div>`).join("")}
+    <h2>Chronicle of the age</h2>
+    <ul class="timeline">${evs.map((e) => `<li class="notable"><span class="y">${e.y}</span><a href="#/event/${e.id}" class="muted">§</a> ${markup(e.text)}</li>`).join("")}</ul>
+    ${nav}`;
 }
 
 function sparkline(values, w = 220, h = 36) {
@@ -561,6 +663,7 @@ async function route() {
     else if (page === "legend") await pageLegend(Number(arg));
     else if (page === "legends") await pageLegends();
     else if (page === "event") await pageEvent(Number(arg));
+    else if (page === "era") await pageEra(Number(arg));
     else if (page === "search") pageSearch(decodeURIComponent(arg ?? ""));
     else notFound();
   } catch (err) {

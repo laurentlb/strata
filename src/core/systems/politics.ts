@@ -11,7 +11,7 @@ import { die } from "./demography";
 import { leftRecord } from "./houses";
 import { bury, battlefieldFor } from "./sites";
 import { routeDistance } from "./geography";
-import { holderOf, realmOf, setTitleHolder } from "./titles";
+import { grantee, holderOf, realmOf, setTitleHolder } from "./titles";
 
 type WedFn = (a: Id, b: Id, causes: Id[], data: Record<string, number>) => Id;
 
@@ -73,6 +73,35 @@ export function politics(w: World, tick: Tick, wed: WedFn): void {
   }
   rebellions(w, tick);
   alliances(w, tick, wed);
+  royalGrants(w, tick);
+}
+
+/** A king does not keep many lordships for himself: he grants the extras to sons, kin or loyal lords. */
+function royalGrants(w: World, tick: Tick): void {
+  const rng = w.rng("royal-grants");
+  for (const realm of realmIds(w)) {
+    const king = holderOf(w, realm);
+    if (king === null) continue;
+    const held = (w.titlesOf.get(king) ?? []).filter((t) => w.titles[t].kind === "lordship" && t !== w.titles[realm].seat).sort((a, b) => a - b);
+    if (held.length <= 2 || rng.int(100) >= 40) continue;
+    const l = held[held.length - 1];
+    const sons = w.figures[king].childIds.filter((c) => w.isActive(c) && w.figures[c].sex === "M" && w.ageYears(w.figures[c], tick) >= 16 && !(w.titlesOf.get(c) ?? []).length);
+    const to = sons.length > 1 ? sons[1] : grantee(w, tick, l, king);
+    if (to === null || to === king) continue;
+    setTitleHolder(w, l, to, tick, "grant");
+    w.addEvent({
+      tick,
+      type: "title",
+      place: w.titles[l].seat,
+      participants: [
+        { kind: "figure", id: to, role: "holder" },
+        { kind: "figure", id: king, role: "predecessor" },
+      ],
+      causes: [],
+      data: { title: w.titles[l].name, titleId: l, how: "grant" },
+    });
+    w.markDrama(tick, to);
+  }
 }
 
 // ---- rebellions ----
@@ -226,9 +255,11 @@ function endRebellion(w: World, tick: Tick, realm: Id, r: NonNullable<ReturnType
     // The rebels proclaim a kingdom of their own.
     const seat = w.titles[r.lordships.find((l) => holderOf(w, l) === leader) ?? r.lordships[0]].seat;
     const newRealm = w.titles.length;
+    const base = `Kingdom of ${w.settlements[seat].name}`;
+    const taken = w.titles.filter((x) => x.kind === "realm" && x.name.endsWith(base)).length;
     w.titles.push({
       id: newRealm,
-      name: `Kingdom of ${w.settlements[seat].name}`,
+      name: taken ? `${["", "Second", "Third", "Fourth", "Fifth"][taken] ?? "New"} ${base}` : base,
       kind: "realm",
       seat,
       holders: [],
@@ -278,14 +309,14 @@ function endRebellion(w: World, tick: Tick, realm: Id, r: NonNullable<ReturnType
   for (const l of r.lordships) {
     const holder = holderOf(w, l);
     if (holder === null || holder === king || rng.int(100) >= 50) continue;
-    const grantee = sons.length > 1 ? sons[1 + rng.int(sons.length - 1)] : king;
-    setTitleHolder(w, l, grantee, tick, "confiscation");
+    const to = sons.length > 1 ? sons[1 + rng.int(sons.length - 1)] : (grantee(w, tick, l, king) ?? king);
+    setTitleHolder(w, l, to, tick, "confiscation");
     w.addEvent({
       tick,
       type: "title",
       place: w.titles[l].seat,
       participants: [
-        { kind: "figure", id: grantee, role: "holder" },
+        { kind: "figure", id: to, role: "holder" },
         { kind: "figure", id: holder, role: "predecessor" },
       ],
       causes: [ev.id],

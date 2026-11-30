@@ -325,7 +325,7 @@ export function biography(n: Narrator, id: Id): string {
         break;
       case "regency":
         if (role === "regent") L(`In ${y} ${he} became regent of the ${e.data?.title} for ${his} young son ${R("ward")}, ruling for ${e.data?.years} years.`);
-        if (role === "ward") L(`${His} mother ${R("regent")} governed as regent while ${he} was a child.`);
+        if (role === "ward") L(`${His} mother ${n.name(other("regent")!)} governed as regent while ${he} was a child.`);
         break;
       case "reconciliation":
         if (role === "peacemaker") L(`In ${y} ${he} brokered the peace that ended the feud between the houses of ${e.participants.filter((p) => p.kind === "house").map((p) => h.houses[p.id].name).join(" and ")}.`);
