@@ -7,6 +7,7 @@ import { World } from "../world";
 import { die } from "./demography";
 import { legendOnBattle } from "./legends";
 import { battlefieldFor, slightCastle } from "./sites";
+import { hasClaim } from "./politics";
 import { holderOf, realmOf, setTitleHolder } from "./titles";
 
 export interface War {
@@ -72,7 +73,7 @@ function declarations(w: World, tick: Tick): void {
     // War odds are per realm, not per neighbor: a realm with many neighbors is not more warlike.
     const neighbors = rs.filter((b) => b !== a && borderTargets(w, a, b).length > 0).length;
     for (const b of rs) {
-      if (a === b || atWar(w, a, b)) continue;
+      if (a === b || atWar(w, a, b) || w.alliances.has(w.pairKey(a, b))) continue;
       const targets = borderTargets(w, a, b);
       if (targets.length === 0) continue;
       const enemy = holderOf(w, b);
@@ -81,7 +82,10 @@ function declarations(w: World, tick: Tick): void {
       // Grudge between kings, or lands lost to this realm, make war far likelier.
       const grudge = enemy !== null && (w.grudges.get(king) ?? []).some((g) => g.target === enemy);
       const lost = [...(lostLands.get(w) ?? new Map()).entries()].some(([l, r]) => r === a && realmOf(w, l) === b);
-      if (grudge) {
+      if (hasClaim(w, king, b) && enemy !== king) {
+        ppm *= 3;
+        motive = `his claim to the crown of ${w.settlements[w.titles[b].seat].name}`;
+      } else if (grudge) {
         ppm *= 4;
         motive = "a grudge between the kings";
       } else if (lost) {
@@ -218,6 +222,25 @@ function conquer(w: World, tick: Tick, war: War, lordship: Id, battleId: Id, for
     data: { title: t.name, from: w.titles[war.defender].name, to: w.titles[war.attacker].name, fate },
   });
   slightCastle(w, tick, t.seat, conquestEv.id);
+  // Taking the enemy's capital takes his crown.
+  if (w.content.politics.seatConquestTakesCrown && t.seat === w.titles[war.defender].seat) {
+    const oldKing = holderOf(w, war.defender);
+    if (oldKing !== null && oldKing !== king) {
+      setTitleHolder(w, war.defender, king, tick, "conquest");
+      w.addEvent({
+        tick,
+        type: "deposition",
+        place: t.seat,
+        participants: [
+          { kind: "figure", id: oldKing, role: "deposed" },
+          { kind: "figure", id: king, role: "new_king" },
+        ],
+        causes: [conquestEv.id],
+        data: { realm: w.titles[war.defender].name, fate: "lost his crown", conquest: 1 },
+      });
+      w.addGrudge(oldKing, { target: king, causeEventId: conquestEv.id, sinceTick: tick, victim: null });
+    }
+  }
 }
 
 function endWar(w: World, tick: Tick, war: War): void {

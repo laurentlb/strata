@@ -1,0 +1,10 @@
+{
+  "rebellionPpmPerYear": 40000,
+  "rebellionMinYears": 1,
+  "rebellionMaxYears": 4,
+  "discontentThreshold": -20,
+  "rebelBattlePpmPerMonth": 60000,
+  "depositionPct": 50,
+  "alliancePpmPerYear": 80000,
+  "seatConquestTakesCrown": 1
+}

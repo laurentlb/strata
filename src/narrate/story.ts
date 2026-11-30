@@ -47,7 +47,9 @@ export function eventSentence(n: Narrator, e: WorldEvent): string | null {
     case "feud":
       return `It became a blood feud between the ${h.houses[e.participants[0].id].name} and the ${h.houses[e.participants[1].id].name}.`;
     case "reconciliation":
-      return `Peace came at last when ${N("groom")} married ${N("bride")}.`;
+      return e.participants.some((p) => p.role === "peacemaker")
+        ? `${N("peacemaker")} brokered a peace: ${N("groom")} married ${N("bride")}.`
+        : `Peace came at last when ${N("groom")} married ${N("bride")}.`;
     case "execution":
       return `${N("condemned")} was executed by order of ${N("judge")}.`;
     case "usurpation":
@@ -72,12 +74,42 @@ export function eventSentence(n: Narrator, e: WorldEvent): string | null {
       return `[In secret, ${N("wife")}, wife of ${N("husband")}, took ${N("lover")}${e.data?.withFriend ? ", her husband's friend," : ""} as her lover.]`;
     case "betrayal":
       return `${N("betrayed")} discovered that ${N("lover")}${e.data?.friend ? ", his friend," : ""} was his wife's lover.`;
+    case "marriage":
+      return e.data?.love && !e.data?.eloped ? `${N("husband")} and ${N("wife")} married for love.` : e.data?.eloped || e.data?.alliance || e.data?.reconciliation ? null : null;
     case "birth":
       return e.data?.hiddenFather !== undefined ? `${N("child")} was born, a child of ${N("father")} — so all believed. [The true father was ${n.name(Number(e.data.hiddenFather))}.]` : null;
     case "foundation":
       return e.participants.length ? `${N("founder")} founded the ${e.data?.name}.` : null;
     case "ruin":
       return `The ${e.data?.name} was ${e.data?.how}.`;
+    case "love": {
+      const why = e.data?.forbidden === "feud" ? ", though their houses were at feud" : e.data?.forbidden === "rank" ? ", though their families stood far apart in rank" : "";
+      return `${N("lover")} and ${N("beloved")} fell in love${why}.`;
+    }
+    case "elopement":
+      return `${N("groom")} and ${N("bride")} ran away together and married against the will of their families.`;
+    case "heartbreak":
+      return e.data?.why === "died"
+        ? `${N("heartbroken")} was left heartbroken by the death of ${N("beloved")}.`
+        : `${N("beloved")} married another, and ${N("heartbroken")} was left heartbroken.`;
+    case "regency":
+      return `${N("regent")} took the government of the ${e.data?.title} as regent for her young son ${N("ward")}.`;
+    case "vows":
+      return `${N("subject")} took vows and became ${e.data?.office}.`;
+    case "alliance":
+      return `${N("groom")} married ${N("bride")}, sealing an alliance between the ${e.data?.realms}.`;
+    case "rebellion": {
+      const n = e.participants.filter((p) => p.role === "rebel").length;
+      return `${N("leader")}${n ? ` and ${n} other lord${n > 1 ? "s" : ""}` : ""} rose in rebellion against ${N("king")}.`;
+    }
+    case "deposition":
+      return e.data?.conquest
+        ? `${N("new_king")} took the capital and with it the crown of ${String(e.data?.realm).replace("Kingdom of ", "")} from ${N("deposed")}.`
+        : `${N("deposed")} was overthrown by ${N("new_king")}, who took the crown${e.data?.fate === "killed" ? " and had him killed" : e.data?.fate === "exiled" ? " and drove him into exile" : ""}.`;
+    case "independence":
+      return `${N("new_king")} proclaimed himself king, and the ${e.data?.realm} broke away from the ${e.data?.from}.`;
+    case "submission":
+      return `The rebellion was crushed.`;
     case "legend":
       return `People began to tell a tale: "${h.legends[Number(e.data?.legendId)].versions[0].text}"`;
     case "rise":
@@ -88,6 +120,7 @@ export function eventSentence(n: Narrator, e: WorldEvent): string | null {
       const d = e.participants[0].id;
       const c = String(e.data?.cause);
       if (["slain", "battle", "executed"].includes(c) || (c === "murdered" && !e.data?.apparent)) return null; // told by the killing event
+      if (c === "grief") return `${n.name(d)} died of grief at ${place}.`;
       if (c === "murdered") return null;
       return `${n.name(d)} died at ${place}${c === "old_age" ? " in old age" : c === "plague" ? " of the plague" : ""}.`;
     }

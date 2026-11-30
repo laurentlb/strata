@@ -35,7 +35,7 @@ export class Narrator {
 
   name(id: Id): string {
     const f = this.h.figures[id];
-    const text = `${f.givenName} ${this.h.houses[f.houseId].name}`;
+    const text = `${f.givenName} ${this.h.houses[f.houseId].name}${f.epithet ? " " + f.epithet : ""}`;
     return this.links ? `{{f:${id}|${text}}}` : text;
   }
 
@@ -73,7 +73,7 @@ export class Narrator {
     const realm = ts.find((t) => t.name.startsWith("Kingdom"));
     const f = this.h.figures[id];
     if (realm) return `${f.sex === "M" ? "King" : "Queen"} of ${realm.name.replace("Kingdom of ", "")}`;
-    return ts.map((t) => t.name.replace("Lordship of ", "Lord of ")).join(", ");
+    return ts.map((t) => t.name.replace("Lordship of ", f.sex === "M" ? "Lord of " : "Lady of ")).join(", ");
   }
 }
 
@@ -114,6 +114,7 @@ const DEATH_PHRASES: Record<string, string> = {
   childbirth: "in childbirth",
   famine: "during the famine",
   plague: "of the plague",
+  grief: "of grief, it was said",
 };
 
 export function biography(n: Narrator, id: Id): string {
@@ -180,7 +181,8 @@ export function biography(n: Narrator, id: Id): string {
         const spf = h.figures[sp];
         const fam = spf.fatherId !== null ? `, ${spf.sex === "F" ? "daughter" : "son"} of ${n.name(spf.fatherId)}` : spf.origin === "commoner" ? ", of common birth" : "";
         const recon = n.consequences[e.id].map((c) => h.events[c]).find((x) => x.type === "reconciliation");
-        L(`In ${y} ${he} married ${n.name(sp)}${fam}${recon ? `, a match made to end the feud between their houses` : ""}.`);
+        const kind = e.data?.eloped ? "" : e.data?.love ? ", for love" : e.data?.arranged ? ", a match arranged by the families" : "";
+        L(`In ${y} ${he} married ${n.name(sp)}${fam}${recon ? `, a match made to end the feud between their houses` : kind}.`);
         // Was this spouse lost while still married (before a later marriage, or before the subject's own end)?
         if (spf.deathTick !== null && (f.deathTick === null || spf.deathTick < f.deathTick)) {
           const subjectEnd = f.deathTick ?? f.fadeTick ?? Infinity;
@@ -215,10 +217,14 @@ export function biography(n: Narrator, id: Id): string {
                 ? `through ${his} mother's blood, on the death of ${n.rel(id, pred)}`
                 : how === "grant"
                   ? `by royal grant, the line of ${n.name(pred)} having failed`
-                  : how === "election"
+                  : how === "daughter"
+                    ? `as heiress of ${n.rel(id, pred)}, there being no son`
+                    : how === "confiscation"
+                      ? `when the king confiscated it from ${n.name(pred)}`
+                      : how === "election"
                     ? `chosen by the lords of the realm after ${n.name(pred)} died without heir`
                     : "";
-          L(`In ${y} ${he} became ${String(e.data?.title).replace("Lordship of", "Lord of").replace("Kingdom of", "ruler of")} ${phrase}.`);
+          L(`In ${y} ${he} became ${String(e.data?.title).replace("Lordship of", f.sex === "M" ? "Lord of" : "Lady of").replace("Kingdom of", "ruler of")} ${phrase}.`);
         }
         break;
       case "usurpation":
@@ -302,6 +308,50 @@ export function biography(n: Narrator, id: Id): string {
         break;
       case "foundation":
         if (role === "founder") L(`In ${y} ${he} founded the ${e.data?.name}.`);
+        break;
+      case "love": {
+        const o = e.participants.find((p) => p.id !== id)!.id;
+        const why = e.data?.forbidden === "feud" ? `, though their houses were at feud` : e.data?.forbidden === "rank" ? `, though their families stood far apart in rank` : "";
+        L(`In ${y} ${he} fell in love with ${n.rel(id, o)}${why}.`);
+        break;
+      }
+      case "elopement": {
+        const o = e.participants.find((p) => p.id !== id)!.id;
+        L(`In ${y} ${he} ran away with ${n.rel(id, o)} and married against ${his} family's will.`);
+        break;
+      }
+      case "heartbreak":
+        if (role === "heartbroken") L(e.data?.why === "died" ? `The death of ${R("beloved")} in ${y} broke ${his} heart.` : `In ${y} ${R("beloved")} married another, and ${he} was heartbroken.`);
+        break;
+      case "regency":
+        if (role === "regent") L(`In ${y} ${he} became regent of the ${e.data?.title} for ${his} young son ${R("ward")}, ruling for ${e.data?.years} years.`);
+        if (role === "ward") L(`${His} mother ${R("regent")} governed as regent while ${he} was a child.`);
+        break;
+      case "reconciliation":
+        if (role === "peacemaker") L(`In ${y} ${he} brokered the peace that ended the feud between the houses of ${e.participants.filter((p) => p.kind === "house").map((p) => h.houses[p.id].name).join(" and ")}.`);
+        break;
+      case "vows":
+        L(`In ${y} ${he} took vows and became ${e.data?.office}.`);
+        break;
+      case "alliance":
+        if (role === "groom" || role === "bride") L(`${His} marriage in ${y} sealed an alliance between the ${e.data?.realms}.`);
+        if (role === "king") L(`In ${y} ${he} made an alliance by marriage between the ${e.data?.realms}.`);
+        break;
+      case "rebellion":
+        if (role === "leader") L(`In ${y} ${he} led a rebellion against ${R("king")}.`);
+        if (role === "rebel") L(`In ${y} ${he} joined ${R("leader")}'s rebellion against ${R("king")}.`);
+        if (role === "king") L(`In ${y} ${R("leader")} rose in rebellion against ${f.sex === "M" ? "him" : "her"}.`);
+        break;
+      case "deposition":
+        if (role === "new_king") L(`In ${y} ${he} took the crown of ${String(e.data?.realm).replace("Kingdom of ", "")} from ${R("deposed")}.`);
+        if (role === "deposed") L(`In ${y} ${he} lost ${his} crown to ${R("new_king")}.`);
+        break;
+      case "independence":
+        if (role === "new_king") L(`In ${y} ${he} proclaimed the ${e.data?.realm}, breaking away from the ${e.data?.from}.`);
+        if (role === "former_king") L(`In ${y} ${R("new_king")} broke away and proclaimed the ${e.data?.realm}.`);
+        break;
+      case "submission":
+        if (role === "king") L(`In ${y} ${he} crushed the rebellion.`);
         break;
     }
   }

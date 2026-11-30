@@ -78,6 +78,20 @@ export class World {
   readonly sites: Site[] = [];
   readonly legends: Legend[] = [];
   localSaints: { name: string; place: Id; legendId: Id }[] = [];
+  /** Current loves: both directions. */
+  loves = new Map<Id, { partner: Id; eventId: Id; sinceTick: Tick }>();
+  /** Lost loves remembered (for rekindled affairs). */
+  oldFlames = new Map<Id, { partner: Id; eventId: Id }>();
+  /** Love matches: married couples who chose each other (for grief). */
+  loveMatches = new Set<string>();
+  /** Regencies: minor holder → regent mother. */
+  regents = new Map<Id, { regent: Id; untilTick: Tick; eventId: Id }>();
+  /** Allied realm pairs "a:b" → alliance event id. */
+  alliances = new Map<string, Id>();
+  /** Ongoing rebellions by realm id. */
+  rebellions = new Map<Id, { eventId: Id; leader: Id; rebels: Id[]; lordships: Id[]; untilTick: Tick; rebelWins: number; loyalWins: number }>();
+  /** Events a figure suffered from the king (executions of kin…), used for loyalty. */
+  kingWrongs = new Map<Id, number>();
   /** Event ids by participating figure (for fame, legends). */
   eventsByFigure = new Map<Id, Id[]>();
   /** Friendship pairs "a:b" → friendship event id. Use addFriendship/endFriendship to keep the index in sync. */
@@ -210,7 +224,10 @@ export class World {
   }
 
   addFigure(
-    f: Omit<Figure, "id" | "spouseIds" | "childIds" | "deathTick" | "deathCause" | "fadeTick" | "fadeReason" | "traits" | "biologicalFatherId" | "burialSiteId">,
+    f: Omit<
+      Figure,
+      "id" | "spouseIds" | "childIds" | "deathTick" | "deathCause" | "fadeTick" | "fadeReason" | "traits" | "biologicalFatherId" | "burialSiteId" | "epithet" | "office"
+    >,
     settlementId: Id,
   ): Figure {
     const fig: Figure = {
@@ -219,6 +236,8 @@ export class World {
       traits: this.inheritTraits(f.fatherId, f.motherId),
       biologicalFatherId: null,
       burialSiteId: null,
+      epithet: null,
+      office: null,
       deathTick: null,
       deathCause: null,
       fadeTick: null,
@@ -280,18 +299,19 @@ export class World {
     return name;
   }
 
-  marry(tick: Tick, a: Id, b: Id, causes: Id[]): void {
+  marry(tick: Tick, a: Id, b: Id, causes: Id[], data?: Record<string, number>): WorldEvent {
     const fa = this.figures[a];
     const fb = this.figures[b];
     const husband = fa.sex === "M" ? fa : fb;
     const wife = fa.sex === "M" ? fb : fa;
-    // Patrilocal residence for now (will become a per-culture rule).
-    this.state[wife.id].settlementId = this.state[husband.id].settlementId;
+    // Patrilocal residence, unless the wife holds a title: then the husband comes to her seat.
+    if ((this.titlesOf.get(wife.id) ?? []).length > 0) this.state[husband.id].settlementId = this.state[wife.id].settlementId;
+    else this.state[wife.id].settlementId = this.state[husband.id].settlementId;
     this.state[a].spouseId = b;
     this.state[b].spouseId = a;
     fa.spouseIds.push(b);
     fb.spouseIds.push(a);
-    this.addEvent({
+    return this.addEvent({
       tick,
       type: "marriage",
       place: this.state[husband.id].settlementId,
@@ -300,6 +320,7 @@ export class World {
         { kind: "figure", id: wife.id, role: "wife" },
       ],
       causes,
+      ...(data ? { data } : {}),
     });
   }
 

@@ -5,11 +5,20 @@
 
 import { DeathCause, Id, TICKS_PER_YEAR, Tick } from "../types";
 import { World } from "../world";
-import { die } from "./demography";
+import { die, wed } from "./demography";
 import { leftRecord, relation, successor } from "./houses";
 import { holderOf, realmOf } from "./titles";
 
 const ADULT = 16;
+
+/** Adult women who wield power: ladies and queens in their own right, and regents. */
+function powerfulWoman(w: World, id: Id, tick: Tick): boolean {
+  const f = w.figures[id];
+  if (!w.isActive(id) || f.sex !== "F" || w.ageYears(f, tick) < ADULT) return false;
+  if ((w.titlesOf.get(id) ?? []).length) return true;
+  for (const r of w.regents.values()) if (r.regent === id) return true;
+  return false;
+}
 
 function isAdultMale(w: World, id: Id, tick: Tick): boolean {
   const f = w.figures[id];
@@ -26,7 +35,8 @@ function players(w: World, tick: Tick): Id[] {
     const heir = successor(w, head, head);
     if (heir !== null && isAdultMale(w, heir, tick)) set.add(heir);
   }
-  for (const [id, titles] of w.titlesOf) if (titles.length && isAdultMale(w, id, tick)) set.add(id);
+  for (const [id, titles] of w.titlesOf) if (titles.length && (isAdultMale(w, id, tick) || powerfulWoman(w, id, tick))) set.add(id);
+  for (const r of w.regents.values()) if (powerfulWoman(w, r.regent, tick)) set.add(r.regent);
   return [...set].sort((a, b) => a - b);
 }
 
@@ -99,6 +109,7 @@ export function drama(w: World, tick: Tick): void {
   rivalries(w, tick, ps);
   duels(w, tick);
   plots(w, tick, ps);
+  motherPlots(w, tick);
   accusations(w, tick);
   vengeance(w, tick);
   if (tick % TICKS_PER_YEAR === 0) {
@@ -155,6 +166,7 @@ function duels(w: World, tick: Tick): void {
     }
     const fa = w.figures[a];
     const fb = w.figures[b];
+    if (fa.sex === "F" || fb.sex === "F") continue; // ladies do not duel; their rivalries play out in plots
     const bold = Math.max(fa.traits.boldness, fb.traits.boldness);
     if (!rng.chance(Math.trunc((d.duelPpmPerMonth * (100 + bold)) / 200))) continue;
     // Prime fighting age and boldness help.
@@ -322,10 +334,48 @@ function punish(w: World, tick: Tick, culprit: Id, causeEventId: Id, place: Id):
       causes: [causeEventId],
     });
     w.markDrama(tick, king);
-    die(w, tick, culprit, "executed", [ev.id], { by: "the king's justice" });
+    const before = w.events.length;
+    die(w, tick, culprit, "executed", [ev.id], { by: "the king's justice", killer: king });
+    if (w.events.length > before) grudgeFromKilling(w, tick, culprit, king, before);
   } else {
     w.fade(tick, culprit, "exiled", [causeEventId]);
     onExile(w, tick, culprit, causeEventId);
+  }
+}
+
+/** The wicked stepmother, the scheming mother: she clears her son's path to a title by poison. */
+function motherPlots(w: World, tick: Tick): void {
+  const rng = w.rng("mother-plot");
+  for (const t of w.titles) {
+    const holder = holderOf(w, t.id);
+    if (holder === null) continue;
+    const wife = w.state[holder].spouseId;
+    if (wife === null || w.figures[wife].sex !== "F") continue;
+    const tr = w.figures[wife].traits;
+    if (tr.ambition < 40 || tr.honesty > -10) continue;
+    if (!rng.chance(Math.trunc((w.content.women.motherPlotPpmPerMonth * (tr.ambition - tr.honesty)) / 150))) continue;
+    const heir1 = successor(w, holder, holder);
+    if (heir1 === null || w.figures[heir1].motherId === wife) continue; // her own son is already first
+    const next = successorExcluding(w, holder, [holder, heir1]);
+    if (next === null || w.figures[next].motherId !== wife) continue;
+    const secret = rng.int(100) < 80;
+    const ev = w.addEvent({
+      tick,
+      type: "murder",
+      place: w.state[heir1].settlementId,
+      participants: [
+        { kind: "figure", id: wife, role: "murderer" },
+        { kind: "figure", id: heir1, role: "victim" },
+      ],
+      causes: [],
+      data: { motive: `her son's claim to the ${t.name}`, secret: secret ? 1 : 0, method: secret ? "a sudden fever" : "poison" },
+    });
+    w.markDrama(tick, wife, heir1);
+    const deathId = killBy(w, tick, heir1, wife, "murdered", ev.id, secret ? { apparent: "a sudden fever" } : undefined);
+    if (deathId === null) continue;
+    if (secret) {
+      if (rng.int(100) < w.content.drama.suspicionPct) w.pendingAccusations.push({ atTick: tick + rng.range(1, 36), murderEventId: ev.id, victim: heir1, killer: wife });
+    } else grudgeFromKilling(w, tick, heir1, wife, deathId);
   }
 }
 
@@ -361,7 +411,9 @@ function accusations(w: World, tick: Tick): void {
       }
     }
     if (!w.isActive(accused)) continue;
-    const accuser = accusers[0];
+    // A bold widow speaks for her murdered husband herself.
+    const widow = accusers.find((x) => w.figures[x].sex === "F" && w.figures[a.victim].spouseIds.includes(x) && w.figures[x].traits.boldness > 0);
+    const accuser = widow ?? accusers[0];
     const ev = w.addEvent({
       tick,
       type: "accusation",
@@ -392,6 +444,29 @@ function vengeance(w: World, tick: Tick): void {
     }
     const list = w.grudges.get(h)!;
     const f = w.figures[h];
+    if (f.sex === "F" && f.traits.vengefulness > 60 && f.traits.boldness > 0 && w.ageYears(f, tick) >= 16 && tick % TICKS_PER_YEAR === 6) {
+      // Some women do not wait for a son: poison.
+      const g = list.find((x) => w.isActive(x.target));
+      if (g && rng.int(100) < w.content.women.poisonVengeancePct) {
+        const ok = rng.int(100) < 50;
+        const ev = w.addEvent({
+          tick,
+          type: "vengeance",
+          place: w.state[g.target].settlementId,
+          participants: [
+            { kind: "figure", id: h, role: "avenger" },
+            { kind: "figure", id: g.target, role: "target" },
+            ...(g.victim !== null ? [{ kind: "figure" as const, id: g.victim, role: "avenged" }] : []),
+          ],
+          causes: [g.causeEventId],
+          data: { outcome: ok ? "killed" : "failed", method: "poison", secret: 1 },
+        });
+        w.markDrama(tick, h, g.target);
+        list.splice(list.indexOf(g), 1);
+        if (ok) killBy(w, tick, g.target, h, "murdered", ev.id, { apparent: rng.pick(SECRET_COVERS) });
+        continue;
+      }
+    }
     if (f.sex === "F") {
       // A mother raises her sons to avenge: once a son is grown, the grudge is his.
       if (tick % TICKS_PER_YEAR === 0) {
@@ -498,7 +573,10 @@ function reconciliations(w: World, tick: Tick): void {
       continue;
     }
     const meek = 200 - w.figures[a].traits.vengefulness - w.figures[b].traits.vengefulness; // 0..400
-    if (rng.int(100 * 400) >= d.reconciliationPctPerYear * meek) continue;
+    // A forgiving wife or mother of either head may broker the peace (and doubles its chances).
+    const women = [a, b].flatMap((x) => [w.state[x].spouseId, w.figures[x].motherId]).filter((x): x is Id => x !== null && w.isActive(x) && w.figures[x].traits.vengefulness < -20);
+    const peacemaker = women.length ? women.sort((x, y) => w.figures[x].traits.vengefulness - w.figures[y].traits.vengefulness)[0] : null;
+    if (rng.int(100 * 400) >= d.reconciliationPctPerYear * meek * (peacemaker !== null ? 2 : 1)) continue;
     // Find an unmarried son of one and daughter of the other.
     // Any unmarried young member of each house will do.
     const kids = (head: Id, sex: "M" | "F") =>
@@ -527,8 +605,7 @@ function reconciliations(w: World, tick: Tick): void {
       if (groom !== undefined) break;
     }
     if (groom === undefined || bride === undefined) continue;
-    w.marry(tick, groom, bride, [feud.eventId]);
-    const marriageId = w.events.length - 1;
+    const marriageId = wed(w, tick, groom, bride, [feud.eventId], { reconciliation: 1 });
     w.addEvent({
       tick,
       type: "reconciliation",
@@ -538,10 +615,11 @@ function reconciliations(w: World, tick: Tick): void {
         { kind: "house", id: hb, role: "house" },
         { kind: "figure", id: groom, role: "groom" },
         { kind: "figure", id: bride, role: "bride" },
+        ...(peacemaker !== null ? [{ kind: "figure" as const, id: peacemaker, role: "peacemaker" }] : []),
       ],
       causes: [feud.eventId, marriageId],
     });
-    w.markDrama(tick, a, b, groom, bride);
+    w.markDrama(tick, a, b, groom, bride, ...(peacemaker !== null ? [peacemaker] : []));
     // Grudges between the two houses are laid to rest.
     for (const [h, list] of w.grudges) {
       const hh = w.figures[h].houseId;

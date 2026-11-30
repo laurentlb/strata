@@ -20,8 +20,44 @@ function addSite(w: World, tick: Tick, kind: SiteKind, name: string, settlementI
   return id;
 }
 
+/** The pious unmarried or widowed take vows; a woman founds or joins a convent and may rule it as abbess. */
+function vows(w: World, tick: Tick): void {
+  const rng = w.rng("vows");
+  for (const id of w.active) {
+    const f = w.figures[id];
+    if (!w.isActive(id) || f.office !== null || w.state[id].spouseId !== null) continue;
+    if (f.traits.piety < 50 || w.ageYears(f, tick) < 18) continue;
+    if ((w.titlesOf.get(id) ?? []).length || w.currentHead(f.houseId) === id) continue;
+    if (!rng.chance(Math.trunc((w.content.women.vowsPpmPerYear * f.traits.piety) / 100))) continue;
+    const sid = w.state[id].settlementId;
+    const kind = f.sex === "F" ? "convent" : "abbey";
+    let house = w.sites.find((s) => s.kind === kind && s.settlementId === sid && s.ruinedTick === null);
+    let founded = false;
+    if (!house) {
+      const saint = rng.pick(w.content.names.saints);
+      const sidx = addSite(w, tick, kind, `${kind === "convent" ? "Convent" : "Abbey"} of St. ${saint}, ${w.settlements[sid].name}`, sid, id, null, []);
+      house = w.sites[sidx];
+      founded = true;
+    }
+    // The founder, or the first of rank to join, leads it.
+    const led = w.figures.some((x) => x.office !== null && x.office.endsWith(house!.name) && w.isActive(x.id));
+    f.office = founded || !led ? `${f.sex === "F" ? "Abbess" : "Abbot"} of the ${house.name}` : `${f.sex === "F" ? "Sister" : "Brother"} of the ${house.name}`;
+    w.state[id].celibate = true;
+    w.addEvent({
+      tick,
+      type: "vows",
+      place: sid,
+      participants: [{ kind: "figure", id, role: "subject" }],
+      causes: [],
+      data: { office: f.office, siteId: house.id },
+    });
+    w.markDrama(tick, id);
+  }
+}
+
 export function yearlySites(w: World, tick: Tick): void {
   if (tick % TICKS_PER_YEAR !== 0) return;
+  vows(w, tick);
   const sc = w.content.social;
   const rng = w.rng("sites");
   // Chapels: pious house heads; abbeys: very pious lords.
@@ -86,6 +122,10 @@ export function slightCastle(w: World, tick: Tick, settlementId: Id, causeEventI
 export function bury(w: World, tick: Tick, id: Id, battleSiteId: Id | null): void {
   const f = w.figures[id];
   let site: Id | null = battleSiteId;
+  if (site === null && f.office !== null) {
+    const own = w.sites.find((s) => f.office!.endsWith(s.name));
+    if (own) site = own.id;
+  }
   if (site === null) {
     const sid = w.state[id].settlementId;
     const houseIds = new Set<Id>([f.houseId]);

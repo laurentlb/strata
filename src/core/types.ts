@@ -1,8 +1,8 @@
 // History schema: the contract between the simulation, the Atlas and game
 // developers. Bump SCHEMA_VERSION on any incompatible change.
 
-export const SCHEMA_VERSION = 5;
-export const GENERATOR_VERSION = "0.5.0";
+export const SCHEMA_VERSION = 6;
+export const GENERATOR_VERSION = "0.6.0";
 export const TICKS_PER_YEAR = 12;
 
 /** Months since the start of the simulation. */
@@ -25,7 +25,8 @@ export type DeathCause =
   | "murdered" // killed in secret or by an assassin
   | "slain" // killed openly (duel, brawl, vengeance)
   | "executed"
-  | "battle";
+  | "battle"
+  | "grief"; // died of a broken heart
 
 export type FadeReason = "church" | "emigrated" | "service" | "obscurity" | "married_away" | "household" | "exiled";
 
@@ -112,6 +113,10 @@ export interface Figure {
   biologicalFatherId: Id | null;
   /** Where the figure was buried, if known. */
   burialSiteId: Id | null;
+  /** What they came to be called ("the Bold", "II", "the Younger"), earned by public deeds. */
+  epithet: string | null;
+  /** Religious office, if the figure took vows ("Abbess of St. Hilda's"). */
+  office: string | null;
 }
 
 export type LegendKind = "hero" | "ghost" | "saint" | "haunted_field" | "curse";
@@ -128,7 +133,7 @@ export interface Legend {
   scapegoatId: Id | null; // for curses: who was blamed
 }
 
-export type SiteKind = "chapel" | "abbey" | "castle" | "battlefield";
+export type SiteKind = "chapel" | "abbey" | "convent" | "castle" | "battlefield";
 
 export interface Site {
   id: Id;
@@ -143,7 +148,21 @@ export interface Site {
 }
 
 export type TitleKind = "lordship" | "realm";
-export type TitleHow = "founding" | "inheritance" | "female_line" | "grant" | "usurpation" | "election" | "conquest";
+export type TitleHow =
+  | "founding"
+  | "inheritance"
+  | "female_line"
+  | "daughter" // a daughter inherits under male-preference law
+  | "grant"
+  | "usurpation"
+  | "election"
+  | "conquest"
+  | "rebellion" // a king overthrown by his vassals
+  | "independence" // a new realm proclaimed by rebels
+  | "confiscation"; // taken from a defeated rebel
+
+/** Succession law of a realm (and of its lordships). */
+export type SuccessionLaw = "agnatic" | "male_preference";
 
 export interface Title {
   id: Id;
@@ -153,6 +172,10 @@ export interface Title {
   holders: { figureId: Id; fromTick: Tick; how: TitleHow }[];
   /** For lordships: the realm they belong to, over time. */
   lieges: { realmId: Id; fromTick: Tick }[];
+  /** Realms only: succession law (lordships follow their realm's law). */
+  law: SuccessionLaw | null;
+  /** Realms only: when the realm was proclaimed (0 for original realms). */
+  foundedTick: Tick;
 }
 
 // ---- Events ----
@@ -189,7 +212,17 @@ export type EventType =
   | "betrayal" // a friend's betrayal comes to light
   | "foundation" // a site is founded or built
   | "ruin" // a site is destroyed or abandoned
-  | "legend"; // a tale is first told
+  | "legend" // a tale is first told
+  | "love" // two young people fall in love
+  | "elopement" // they marry against their families' will
+  | "heartbreak" // the beloved marries another, or dies
+  | "regency" // a mother governs for her young son
+  | "vows" // takes religious vows (abbess, abbot)
+  | "alliance" // two kings bind their realms by a marriage
+  | "rebellion" // vassals rise against their king
+  | "deposition" // a king is overthrown
+  | "independence" // rebels proclaim a new realm
+  | "submission"; // a rebellion is crushed
 
 export type EntityKind = "figure" | "settlement" | "house";
 
@@ -380,7 +413,52 @@ export interface LegendsContent {
   localSaintDedicationPct: number;
 }
 
+export interface LoveContent {
+  lovePpmPerMonth: number;
+  loveMarriagePctPerMonth: number;
+  /** % chance per month that forbidden lovers elope (scaled by boldness). */
+  elopePctPerMonth: number;
+  loveYears: number;
+  /** % chance a heartbroken person never marries / takes vows. */
+  heartbreakVowsPct: number;
+  /** % chance the survivor of a love match dies of grief within two years. */
+  griefDeathPct: number;
+  /** % of affairs that rekindle an old love when one exists nearby. */
+  oldFlameAffairPct: number;
+  /** % chance an heir of a titled house has an arranged (alliance) marriage instead of choosing. */
+  arrangedHeirPct: number;
+}
+
+export interface WomenContent {
+  /** % of realms with male-preference succession (daughters inherit before cousins). */
+  malePreferenceRealmsPct: number;
+  /** A regent mother cuts usurpation odds by this %, scaled by her boldness and ambition. */
+  regentProtectionPct: number;
+  /** Monthly ppm that an ambitious mother plots against the heir who stands before her son. */
+  motherPlotPpmPerMonth: number;
+  /** % chance a vengeful, bold woman avenges with poison herself instead of waiting for a son. */
+  poisonVengeancePct: number;
+  vowsPpmPerYear: number;
+}
+
+export interface PoliticsContent {
+  rebellionPpmPerYear: number;
+  rebellionMinYears: number;
+  rebellionMaxYears: number;
+  /** Loyalty below which a lord is discontented. */
+  discontentThreshold: number;
+  rebelBattlePpmPerMonth: number;
+  /** % of rebel victories that end in deposition (vs. independence) when the leader has no claim. */
+  depositionPct: number;
+  alliancePpmPerYear: number;
+  /** A king who takes his rival's capital takes his crown. */
+  seatConquestTakesCrown: number;
+}
+
 export interface Content {
+  love: LoveContent;
+  women: WomenContent;
+  politics: PoliticsContent;
   legends: LegendsContent;
   social: SocialContent;
   names: NamesContent;

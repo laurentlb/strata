@@ -4,6 +4,7 @@ import { PPM } from "../rng";
 import { DeathCause, Figure, Id, Origin, Sex, TICKS_PER_YEAR, Tick } from "../types";
 import { World } from "../world";
 import { inheritGrudges } from "./drama";
+import { onDeathLove, onMarriage, takeGriefDeaths } from "./love";
 import { leftRecord } from "./houses";
 import { legendOnDeath } from "./legends";
 import { bury } from "./sites";
@@ -16,6 +17,13 @@ function annualMortalityPpm(w: World, age: number): number {
   return p;
 }
 
+/** Every marriage goes through here, so love and heartbreak are noticed. */
+export function wed(w: World, tick: Tick, a: Id, b: Id, causes: Id[], data?: Record<string, number>): Id {
+  const ev = w.marry(tick, a, b, causes, data);
+  onMarriage(w, tick, a, b, ev.id);
+  return ev.id;
+}
+
 export function die(w: World, tick: Tick, id: Id, cause: DeathCause, causes: Id[], extra?: Record<string, string | number>): void {
   const ev = w.kill(tick, id, cause, causes, extra);
   if (!ev) return;
@@ -23,12 +31,14 @@ export function die(w: World, tick: Tick, id: Id, cause: DeathCause, causes: Id[
   bury(w, tick, id, typeof battleSite === "number" ? battleSite : null);
   leftRecord(w, tick, id, ev.id);
   inheritGrudges(w, tick, id);
+  onDeathLove(w, tick, id, ev.id);
   legendOnDeath(w, tick, id, ev.id);
 }
 
 export function deaths(w: World, tick: Tick): void {
   const d = w.content.demography;
   const rng = w.rng("death");
+  for (const g of takeGriefDeaths(w, tick)) die(w, tick, g.who, "grief", [g.cause]);
   for (const id of w.active) {
     if (!w.isActive(id)) continue;
     const f = w.figures[id];
@@ -84,6 +94,10 @@ export function marriages(w: World, tick: Tick): void {
     if (!eligible(f)) continue; // may have married earlier this tick
     const age = w.ageYears(f, tick);
     if (!rng.chance(m.seekPpmPerMonth)) continue;
+    // Heirs of titled houses often have their marriages arranged; others in love wait for their beloved.
+    const heirOfTitle = isHeirOfTitle(w, id);
+    const arranged = heirOfTitle && rng.int(100) < w.content.love.arrangedHeirPct;
+    if (w.loves.has(id) && !arranged) continue;
     const sid = w.state[id].settlementId;
     const pool: Id[] = [];
     for (const s of w.nearby[sid]) {
@@ -93,7 +107,10 @@ export function marriages(w: World, tick: Tick): void {
       }
     }
     if (pool.length > 0) {
-      w.marry(tick, id, rng.pick(pool), []);
+      // An arranged match prefers a partner from another titled house.
+      const ranked = arranged ? pool.filter((c) => houseHoldsTitle(w, w.figures[c].houseId)) : [];
+      const choice = ranked.length ? rng.pick(ranked) : rng.pick(pool);
+      wed(w, tick, id, choice, [], ranked.length ? { arranged: 1 } : undefined);
     } else if (rng.chance(m.commonerSpousePpm)) {
       // Promote a commoner from the background population.
       const sex: Sex = f.sex === "M" ? "F" : "M";
@@ -114,9 +131,26 @@ export function marriages(w: World, tick: Tick): void {
       const house = w.addHouse(tick, spouse.id, "commoner");
       spouse.houseId = house.id;
       if (sex === "M") house.heads.push({ figureId: spouse.id, fromTick: tick });
-      w.marry(tick, id, spouse.id, []);
+      wed(w, tick, id, spouse.id, []);
     }
   }
+}
+
+function houseHoldsTitle(w: World, houseId: Id): boolean {
+  for (const [fig, titles] of w.titlesOf) if (titles.length && w.figures[fig].houseId === houseId && w.isActive(fig)) return true;
+  return false;
+}
+
+/** Holds a title, or is the eldest son of someone who does. */
+function isHeirOfTitle(w: World, id: Id): boolean {
+  if ((w.titlesOf.get(id) ?? []).length) return true;
+  const f = w.figures[id];
+  for (const p of [f.fatherId, f.motherId]) {
+    if (p === null || !(w.titlesOf.get(p) ?? []).length) continue;
+    const eldest = w.figures[p].childIds.find((c) => w.figures[c].sex === f.sex && w.isActive(c));
+    if (eldest === id) return true;
+  }
+  return false;
 }
 
 export function births(w: World, tick: Tick): void {

@@ -3,7 +3,7 @@
 // by the liege (or an election among the realm's lords). Usurpation when the
 // heir is weak and a kinsman or neighbor is ambitious and bold.
 
-import { Id, TICKS_PER_YEAR, Tick, Title, TitleHow } from "../types";
+import { Id, SuccessionLaw, TICKS_PER_YEAR, Tick, Title, TitleHow } from "../types";
 import { World } from "../world";
 import { createHousehold, relation, successor } from "./houses";
 
@@ -41,7 +41,7 @@ export function setupTitles(w: World, tick: Tick): void {
   const n = w.settlements.length;
   // Lordships.
   for (const s of w.settlements) {
-    w.titles.push({ id: s.id, name: `Lordship of ${s.name}`, kind: "lordship", seat: s.id, holders: [], lieges: [] });
+    w.titles.push({ id: s.id, name: `Lordship of ${s.name}`, kind: "lordship", seat: s.id, holders: [], lieges: [], law: null, foundedTick: tick });
   }
   // Realm capitals.
   const nRealms = Math.max(1, Math.round((n * w.content.drama.realmsPer10Settlements) / 10));
@@ -63,6 +63,7 @@ export function setupTitles(w: World, tick: Tick): void {
     if (best < 0) break;
     capitals.push(best);
   }
+  const lawRng = w.rng("laws");
   for (const c of capitals) {
     w.titles.push({
       id: w.titles.length,
@@ -71,6 +72,8 @@ export function setupTitles(w: World, tick: Tick): void {
       seat: c,
       holders: [],
       lieges: [],
+      law: lawRng.int(100) < w.content.women.malePreferenceRealmsPct ? "male_preference" : "agnatic",
+      foundedTick: tick,
     });
   }
   const realmIds = capitals.map((_, i) => n + i);
@@ -140,6 +143,18 @@ function femaleLineHeir(w: World, dead: Id): Id | null {
   return null;
 }
 
+/** Succession law: realms have their own; lordships follow their realm. */
+export function lawOf(w: World, titleId: Id): SuccessionLaw {
+  const t = w.titles[titleId];
+  if (t.kind === "realm") return t.law ?? "agnatic";
+  const r = realmOf(w, titleId);
+  return r !== null ? (w.titles[r].law ?? "agnatic") : "agnatic";
+}
+
+function eldestChild(w: World, id: Id, sex: "M" | "F"): Id | null {
+  return w.figures[id].childIds.find((c) => w.figures[c].sex === sex && w.isActive(c)) ?? null;
+}
+
 export function titleHolders(w: World): Map<Id, Id> {
   const m = new Map<Id, Id>();
   for (const t of w.titles) {
@@ -159,8 +174,23 @@ function succeedTitle(w: World, tick: Tick, titleId: Id, dead: Id, causeEventId:
   const t = w.titles[titleId];
   const dc = w.content.drama;
   const rng = w.rng("titles");
-  let heir = successor(w, dead, dead);
+  const law = lawOf(w, titleId);
+  let heir: Id | null;
   let how: TitleHow = "inheritance";
+  if (w.figures[dead].sex === "F") {
+    // A lady or queen: her sons (of her husband's house) come first, then her daughters.
+    heir = eldestChild(w, dead, "M") ?? (law === "male_preference" ? eldestChild(w, dead, "F") : null);
+  } else {
+    heir = successor(w, dead, dead);
+    // Male preference: a daughter comes before brothers, nephews and cousins.
+    if (law === "male_preference" && (heir === null || !["son", "grandson"].includes(relation(w, dead, heir)))) {
+      const daughter = eldestChild(w, dead, "F");
+      if (daughter !== null) {
+        heir = daughter;
+        how = "daughter";
+      }
+    }
+  }
   if (heir === null) {
     heir = femaleLineHeir(w, dead);
     how = "female_line";
@@ -170,7 +200,11 @@ function succeedTitle(w: World, tick: Tick, titleId: Id, dead: Id, causeEventId:
     heir === null ||
     w.ageYears(w.figures[heir], tick) < 16 ||
     how === "female_line" ||
-    !["son", "grandson"].includes(relation(w, dead, heir));
+    how === "daughter" ||
+    !["son", "grandson", "daughter"].includes(relation(w, dead, heir));
+  // A minor heir's mother may govern as regent and stand against usurpers.
+  const mother = heir !== null && w.ageYears(w.figures[heir], tick) < 16 ? w.figures[heir].motherId : null;
+  const regent = mother !== null && w.isActive(mother) ? mother : null;
   if (heirWeak) {
     const candidates = usurpers(w, tick, t, dead, heir);
     let best: Id | null = null;
@@ -183,7 +217,13 @@ function succeedTitle(w: World, tick: Tick, titleId: Id, dead: Id, causeEventId:
         best = c;
       }
     }
-    if (best !== null && rng.int(400) < Math.trunc((bestScore * dc.usurpationScale) / 100)) {
+    let odds = Math.trunc((bestScore * dc.usurpationScale) / 100);
+    if (regent !== null) {
+      const rt = w.figures[regent].traits;
+      const protection = Math.trunc((w.content.women.regentProtectionPct * Math.max(0, 100 + rt.ambition + rt.boldness)) / 300);
+      odds = Math.trunc((odds * (100 - Math.min(95, protection))) / 100);
+    }
+    if (best !== null && rng.int(400) < odds) {
       setTitleHolder(w, titleId, best, tick, "usurpation");
       const ev = w.addEvent({
         tick,
@@ -220,7 +260,7 @@ function succeedTitle(w: World, tick: Tick, titleId: Id, dead: Id, causeEventId:
   }
   if (heir === null) return; // title lapses (rare)
   setTitleHolder(w, titleId, heir, tick, how);
-  w.addEvent({
+  const titleEv = w.addEvent({
     tick,
     type: "title",
     place: t.seat,
@@ -231,6 +271,22 @@ function succeedTitle(w: World, tick: Tick, titleId: Id, dead: Id, causeEventId:
     causes: [causeEventId],
     data: { title: t.name, titleId, how },
   });
+  if (regent !== null && !w.regents.has(heir)) {
+    const age = w.ageYears(w.figures[heir], tick);
+    const ev = w.addEvent({
+      tick,
+      type: "regency",
+      place: t.seat,
+      participants: [
+        { kind: "figure", id: regent, role: "regent" },
+        { kind: "figure", id: heir, role: "ward" },
+      ],
+      causes: [titleEv.id],
+      data: { title: t.name, years: 16 - age },
+    });
+    w.regents.set(heir, { regent, untilTick: tick + (16 - age) * TICKS_PER_YEAR, eventId: ev.id });
+    w.markDrama(tick, regent, heir);
+  }
 }
 
 /** Adult men who might seize a title: kinsmen of the dead holder, and neighboring lords of the same realm. */

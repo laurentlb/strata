@@ -1,6 +1,9 @@
 // Simulation entry point. Pure: (config, content) -> History. No I/O.
 
-import { births, deaths, marriages } from "./systems/demography";
+import { births, deaths, marriages, wed } from "./systems/demography";
+import { assignEpithets } from "./systems/epithets";
+import { love } from "./systems/love";
+import { politics } from "./systems/politics";
 import { disasters, recordPopulation } from "./systems/disasters";
 import { generateGeography } from "./systems/geography";
 import { drama } from "./systems/drama";
@@ -53,14 +56,17 @@ export function simulate(config: SimConfig, baseContent: Content): History {
     marriages(w, tick);
     births(w, tick);
     social(w, tick);
+    love(w, tick, (a, b, causes, data) => void wed(w, tick, a, b, causes, data));
     drama(w, tick);
     warSystem(w, tick);
+    politics(w, tick, (a, b, causes, data) => wed(w, tick, a, b, causes, data));
     yearlyHouses(w, tick);
     yearlySites(w, tick);
     yearlyLegends(w, tick);
     recordPopulation(w, tick);
     if (tick % TICKS_PER_YEAR === 0) w.active = w.active.filter((id) => w.isActive(id));
   }
+  assignEpithets(w);
   return {
     schemaVersion: SCHEMA_VERSION,
     meta: { generator: "strata", generatorVersion: GENERATOR_VERSION, config, ticksPerYear: TICKS_PER_YEAR, endTick },

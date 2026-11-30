@@ -113,6 +113,26 @@ export function describeEvent(h: History, e: WorldEvent): string {
       return `${e.participants.length ? fig("founder") + " founds" : "Founded:"} ${e.data?.name}`;
     case "ruin":
       return `${e.data?.name} is ruined (${e.data?.how})`;
+    case "love":
+      return `${fig("lover")} and ${fig("beloved")} fall in love${e.data?.forbidden ? ` (forbidden: ${e.data.forbidden})` : ""}`;
+    case "elopement":
+      return `${fig("groom")} and ${fig("bride")} elope (against ${e.data?.against})`;
+    case "heartbreak":
+      return `${fig("heartbroken")} is heartbroken: ${fig("beloved")} ${e.data?.why}`;
+    case "regency":
+      return `${fig("regent")} governs the ${e.data?.title} as regent for her son ${fig("ward")}`;
+    case "vows":
+      return `${fig("subject")} takes vows: ${e.data?.office}`;
+    case "alliance":
+      return `Royal alliance between ${e.data?.realms}: ${fig("groom")} weds ${fig("bride")}`;
+    case "rebellion":
+      return `${fig("leader")} leads ${e.participants.filter((p) => p.role === "rebel").length + 1} lords in rebellion against ${fig("king")} (${e.data?.realm})`;
+    case "deposition":
+      return `${fig("deposed")} loses the crown of ${e.data?.realm} to ${fig("new_king")} (${e.data?.fate})`;
+    case "independence":
+      return `${fig("new_king")} proclaims the ${e.data?.realm}, breaking away from the ${e.data?.from}`;
+    case "submission":
+      return `The rebellion in the ${e.data?.realm} is crushed`;
     case "legend": {
       const l = h.legends[Number(e.data?.legendId)];
       return `A tale is first told in ${place}: "${l.versions[0].text}"`;

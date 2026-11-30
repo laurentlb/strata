@@ -117,7 +117,12 @@ function affairs(w: World, tick: Tick): void {
     const sid = w.state[id].settlementId;
     const friends = w.friendsOf(husband).filter((x) => w.isActive(x) && w.figures[x].sex === "M" && w.state[x].settlementId === sid && !w.related(id, x));
     let lover: Id | undefined;
-    if (friends.length && rng.int(100) < sc.affairWithFriendPct) lover = rng.pick(friends);
+    let rekindled = false;
+    const flame = w.oldFlames.get(id);
+    if (flame && w.isActive(flame.partner) && w.figures[flame.partner].sex === "M" && w.nearby[sid].includes(w.state[flame.partner].settlementId) && rng.int(100) < w.content.love.oldFlameAffairPct) {
+      lover = flame.partner;
+      rekindled = true;
+    } else if (friends.length && rng.int(100) < sc.affairWithFriendPct) lover = rng.pick(friends);
     else {
       const pool = men(sid).filter((x) => x !== husband && !w.related(id, x));
       if (pool.length) lover = rng.pick(pool);
@@ -132,8 +137,8 @@ function affairs(w: World, tick: Tick): void {
         { kind: "figure", id: lover, role: "lover" },
         { kind: "figure", id: husband, role: "husband" },
       ],
-      causes: [],
-      data: { secret: 1, withFriend: friends.includes(lover) ? 1 : 0 },
+      causes: rekindled ? [flame!.eventId] : [],
+      data: { secret: 1, withFriend: friends.includes(lover) ? 1 : 0, rekindled: rekindled ? 1 : 0 },
     });
     w.affairs.set(id, { lover, eventId: ev.id, untilTick: tick + rng.range(sc.affairMonthsMin, sc.affairMonthsMax) });
   }

@@ -14,6 +14,9 @@ export function loadContent(setting = "medieval"): Content {
     drama: JSON.parse(readFileSync(join(dir, "drama.json"), "utf8")),
     social: JSON.parse(readFileSync(join(dir, "social.json"), "utf8")),
     legends: JSON.parse(readFileSync(join(dir, "legends.json"), "utf8")),
+    love: JSON.parse(readFileSync(join(dir, "love.json"), "utf8")),
+    women: JSON.parse(readFileSync(join(dir, "women.json"), "utf8")),
+    politics: JSON.parse(readFileSync(join(dir, "politics.json"), "utf8")),
   };
 }
 

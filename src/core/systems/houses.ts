@@ -165,6 +165,9 @@ function anchoredSet(w: World, tick: Tick): Set<Id> {
   const storyTicks = w.content.drama.storyAnchorYears * TICKS_PER_YEAR;
   for (const [id, t] of w.lastDramaTick) if (tick - t < storyTicks && w.isActive(id)) anchored.add(id);
   for (const id of w.grudges.keys()) if (w.isActive(id)) anchored.add(id);
+  for (const id of w.active) if (w.figures[id].office !== null && w.isActive(id)) anchored.add(id);
+  for (const r of w.regents.values()) if (w.isActive(r.regent)) anchored.add(r.regent);
+  for (const id of w.loves.keys()) if (w.isActive(id)) anchored.add(id);
   // Minors follow their parents.
   for (const id of w.active) {
     const f = w.figures[id];

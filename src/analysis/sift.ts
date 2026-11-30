@@ -12,6 +12,11 @@ export type Archetype =
   | "rise_and_fall"
   | "hidden_parentage"
   | "betrayal"
+  | "forbidden_love"
+  | "lost_love"
+  | "rebellion"
+  | "scheming_mother"
+  | "queen"
   | "chain";
 
 export interface Story {
@@ -214,6 +219,100 @@ export function sift(h: History): Story[] {
       toTick: h.events[ids[ids.length - 1]].tick,
       eventIds: ids,
       protagonists: people(ids),
+    });
+  }
+
+  // Forbidden love: lovers of feuding houses or unequal rank — eloped, or parted.
+  for (const e of h.events.filter((x) => x.type === "love" && x.data?.forbidden)) {
+    const chain = descendants(e.id, (x) => ["elopement", "marriage", "heartbreak", "vengeance", "death", "feud", "reconciliation", "affair", "betrayal"].includes(x.type), 5);
+    const eloped = chain.some((id) => h.events[id].type === "elopement");
+    const parted = chain.some((id) => h.events[id].type === "heartbreak");
+    if (!eloped && !parted) continue;
+    const bloody = chain.some((id) => h.events[id].type === "vengeance");
+    const ids = [...new Set([...e.causes, ...chain])].sort((a, b) => a - b);
+    const [a, b] = [fig(e, "lover")!, fig(e, "beloved")!];
+    stories.push({
+      archetype: "forbidden_love",
+      title: `${name(a)} and ${name(b)}: a forbidden love (${year(e.tick)})`,
+      score: 35 + (eloped ? 20 : 0) + (parted ? 15 : 0) + (bloody ? 30 : 0) + (e.data?.forbidden === "feud" ? 20 : 0) + chain.length * 2,
+      fromTick: h.events[ids[0]].tick,
+      toTick: h.events[ids[ids.length - 1]].tick,
+      eventIds: ids,
+      protagonists: people(ids).slice(0, 10),
+    });
+  }
+
+  // Lost love: parted lovers who find each other again in secret, years later.
+  for (const e of h.events.filter((x) => x.type === "affair" && x.data?.rekindled)) {
+    const hb = h.events[e.causes[0]];
+    if (!hb || hb.type !== "heartbreak") continue;
+    const loveEv = hb.causes.map((c) => h.events[c]).find((x) => x.type === "love");
+    const after = descendants(e.id, (x) => ["betrayal", "birth", "vengeance", "death", "duel"].includes(x.type), 4);
+    const ids = [...new Set([...(loveEv ? [loveEv.id] : []), ...hb.causes, hb.id, e.id, ...after])].sort((a, b) => a - b);
+    const child = after.some((id) => h.events[id].type === "birth");
+    stories.push({
+      archetype: "lost_love",
+      title: `The old love of ${name(fig(e, "wife")!)} and ${name(fig(e, "lover")!)}`,
+      score: 40 + (child ? 25 : 0) + after.length * 4,
+      fromTick: h.events[ids[0]].tick,
+      toTick: h.events[ids[ids.length - 1]].tick,
+      eventIds: ids,
+      protagonists: people(ids).slice(0, 8),
+    });
+  }
+
+  // Rebellions and their outcome.
+  for (const e of h.events.filter((x) => x.type === "rebellion")) {
+    const chain = descendants(e.id, (x) => ["battle", "deposition", "independence", "submission", "death", "title", "execution"].includes(x.type), 3);
+    const outcome = chain.map((id) => h.events[id]).find((x) => ["deposition", "independence", "submission"].includes(x.type));
+    const ids = [...new Set([...e.causes, e.id, ...chain])].sort((a, b) => a - b);
+    const leader = fig(e, "leader")!;
+    const verb = outcome?.type === "deposition" ? "overthrows" : outcome?.type === "independence" ? "breaks away from" : "rises against";
+    stories.push({
+      archetype: "rebellion",
+      title: `${name(leader)} ${verb} ${name(fig(e, "king")!)} (${year(e.tick)})`,
+      score: 40 + (outcome?.type === "deposition" ? 50 : outcome?.type === "independence" ? 45 : 10) + (e.causes.length ? 10 : 0) + chain.filter((id) => h.events[id].type === "battle").length * 4,
+      fromTick: h.events[ids[0]].tick,
+      toTick: h.events[ids[ids.length - 1]].tick,
+      eventIds: ids,
+      protagonists: people(ids).slice(0, 10),
+    });
+  }
+
+  // The scheming mother: a woman murders the heir who stands before her own son.
+  for (const e of h.events.filter((x) => x.type === "murder" && String(x.data?.motive).startsWith("her son's claim"))) {
+    const chain = descendants(e.id, (x) => ["death", "title", "succession", "accusation", "vengeance", "usurpation"].includes(x.type), 3);
+    const ids = [...new Set([e.id, ...chain])].sort((a, b) => a - b);
+    const mother = fig(e, "murderer")!;
+    const sonInherited = chain.some((id) => {
+      const x = h.events[id];
+      return x.type === "title" && h.figures[fig(x, "holder") ?? 0]?.motherId === mother;
+    });
+    stories.push({
+      archetype: "scheming_mother",
+      title: `${name(mother)} and the death of ${name(fig(e, "victim")!)} (${year(e.tick)})`,
+      score: 50 + (sonInherited ? 30 : 0) + (e.data?.secret ? 15 : 0),
+      fromTick: e.tick,
+      toTick: h.events[ids[ids.length - 1]].tick,
+      eventIds: ids,
+      protagonists: people(ids).slice(0, 8),
+    });
+  }
+
+  // Queens and ladies who held power: heiresses and regents who faced usurpers or rebels.
+  for (const e of h.events.filter((x) => (x.type === "title" && x.data?.how === "daughter" && String(x.data?.title).startsWith("Kingdom")) || x.type === "regency")) {
+    const woman = fig(e, e.type === "regency" ? "regent" : "holder")!;
+    const later = h.events.filter((x) => x.tick >= e.tick && x.tick <= e.tick + 30 * TICKS_PER_YEAR && x.participants.some((p) => p.id === woman) && ["rebellion", "war", "usurpation", "alliance", "marriage", "deposition", "submission", "execution", "vengeance"].includes(x.type)).map((x) => x.id);
+    if (later.length === 0 && e.type === "regency") continue;
+    const ids = [...new Set([e.id, ...later])].sort((a, b) => a - b);
+    stories.push({
+      archetype: "queen",
+      title: e.type === "regency" ? `The regency of ${name(woman)} (${year(e.tick)})` : `${name(woman)}, queen in her own right (${year(e.tick)})`,
+      score: (e.type === "regency" ? 25 : 45) + later.length * 6,
+      fromTick: e.tick,
+      toTick: h.events[ids[ids.length - 1]].tick,
+      eventIds: ids,
+      protagonists: [woman, ...people(ids).filter((p) => p !== woman).slice(0, 6)],
     });
   }
 

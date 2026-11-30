@@ -158,5 +158,32 @@
   "legends.saint": {
     "max": 12,
     "why": "local saints are special (dev scale: 30 settlements, 200 years)"
+  },
+  "love.loveMatchPct": {
+    "min": 3,
+    "max": 30,
+    "why": "some marry for love; most marriages are practical"
+  },
+  "love.elopements": {
+    "min": 3,
+    "max": 60,
+    "why": "elopements are memorable because they are rare"
+  },
+  "women.inDramaPct": {
+    "min": 30,
+    "why": "women's lives must carry stories too (love, regency, vows, peace, plots)"
+  },
+  "women.regencies": {
+    "min": 5,
+    "why": "mothers governing for minor heirs were common"
+  },
+  "politics.rebellions": {
+    "min": 2,
+    "max": 30,
+    "why": "discontented vassals rise from time to time"
+  },
+  "politics.realmsAtEnd": {
+    "min": 2,
+    "why": "the map must not collapse into a single realm (dev scale)"
   }
 }

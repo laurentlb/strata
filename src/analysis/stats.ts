@@ -255,6 +255,30 @@ export function computeStats(h: History): Stats {
   const lords = new Set(h.titles.flatMap((t) => t.holders.map((x) => x.figureId)));
   const deadLords = [...lords].filter((id) => figs[id].deathTick !== null);
   s["sites.lordsWithKnownTombPct"] = (100 * deadLords.filter((id) => figs[id].burialSiteId !== null).length) / Math.max(1, deadLords.length);
+  // ---- love, women, politics ----
+  const marriages = h.events.filter((e) => e.type === "marriage");
+  s["love.loves"] = count("love");
+  s["love.forbiddenPct"] = (100 * h.events.filter((e) => e.type === "love" && e.data?.forbidden).length) / Math.max(1, count("love"));
+  s["love.loveMatchPct"] = (100 * marriages.filter((e) => e.data?.love).length) / Math.max(1, marriages.length);
+  s["love.arrangedPct"] = (100 * marriages.filter((e) => e.data?.arranged || e.data?.alliance).length) / Math.max(1, marriages.length);
+  s["love.elopements"] = count("elopement");
+  s["love.heartbreaks"] = count("heartbreak");
+  s["love.griefDeaths"] = dead.filter((f) => f.deathCause === "grief").length;
+  s["love.rekindledAffairs"] = h.events.filter((e) => e.type === "affair" && e.data?.rekindled).length;
+  const holdersF = new Set(h.titles.flatMap((t) => t.holders.filter((x) => h.figures[x.figureId].sex === "F").map((x) => x.figureId)));
+  s["women.titleHolders"] = holdersF.size;
+  s["women.queens"] = new Set(h.titles.filter((t) => t.kind === "realm").flatMap((t) => t.holders.filter((x) => h.figures[x.figureId].sex === "F").map((x) => x.figureId))).size;
+  s["women.regencies"] = count("regency");
+  s["women.murderers"] = h.events.filter((e) => (e.type === "murder" || (e.type === "vengeance" && e.data?.method === "poison")) && h.figures[e.participants[0].id].sex === "F").length;
+  s["women.abbesses"] = figs.filter((f) => f.office?.startsWith("Abbess")).length;
+  s["women.inConflictPct"] = 0; // set below
+  s["politics.rebellions"] = count("rebellion");
+  s["politics.depositions"] = count("deposition");
+  s["politics.independence"] = count("independence");
+  s["politics.crushed"] = count("submission");
+  s["politics.alliances"] = count("alliance");
+  s["politics.realmsAtEnd"] = h.titles.filter((t) => t.kind === "realm" && h.titles.some((l) => l.kind === "lordship" && l.lieges.length && l.lieges[l.lieges.length - 1].realmId === t.id)).length;
+  s["politics.epithets"] = figs.filter((f) => f.epithet && !["the Younger", "the Elder"].includes(f.epithet)).length;
   const legends = h.legends ?? [];
   s["legends.total"] = legends.length;
   for (const k of ["hero", "ghost", "saint", "haunted_field", "curse"]) s[`legends.${k}`] = legends.filter((l) => l.kind === k).length;
@@ -271,16 +295,20 @@ export function computeStats(h: History): Stats {
     }
   s["story.maxCausalDepth"] = maxOf(depthE);
   s["story.eventsDepth4plus"] = depthE.filter((x) => x >= 4).length;
-  const DRAMA = new Set(["rivalry", "duel", "plot", "murder", "accusation", "vengeance", "feud", "reconciliation", "execution", "usurpation", "war", "battle", "conquest", "friendship", "affair", "betrayal", "foundation"]);
+  const DRAMA = new Set(["rivalry", "duel", "plot", "murder", "accusation", "vengeance", "feud", "reconciliation", "execution", "usurpation", "war", "battle", "conquest", "friendship", "affair", "betrayal", "foundation", "love", "elopement", "heartbreak", "regency", "vows", "alliance", "rebellion", "deposition", "independence"]);
   const dramaEvents = h.events.filter((e) => DRAMA.has(e.type));
   s["story.maxChainYears"] = maxOf(dramaEvents.map((e) => (e.tick - rootTick[e.id]) / TICKS_PER_YEAR));
   s["story.generationalChains"] = dramaEvents.filter((e) => e.tick - rootTick[e.id] >= 25 * TICKS_PER_YEAR).length;
   const inDrama = new Set<number>();
   for (const e of dramaEvents) for (const p of e.participants) if (p.kind === "figure") inDrama.add(p.id);
-  const CONFLICT = new Set(["rivalry", "duel", "plot", "murder", "accusation", "vengeance", "feud", "execution", "usurpation", "battle", "conquest", "betrayal"]);
+  const CONFLICT = new Set(["rivalry", "duel", "plot", "murder", "accusation", "vengeance", "feud", "execution", "usurpation", "battle", "conquest", "betrayal", "rebellion", "deposition", "elopement", "regency"]);
   const inConflict = new Set<number>();
   for (const e of h.events) if (CONFLICT.has(e.type)) for (const p of e.participants) if (p.kind === "figure") inConflict.add(p.id);
   s["story.adultsInConflictPct"] = (100 * adultsInRecord.filter((f) => inConflict.has(f.id)).length) / Math.max(1, adultsInRecord.length);
+  const adultWomen = adultsInRecord.filter((f) => f.sex === "F");
+  s["women.inConflictPct"] = (100 * adultWomen.filter((f) => inConflict.has(f.id)).length) / Math.max(1, adultWomen.length);
+  s["women.inDramaPct"] = (100 * adultWomen.filter((f) => inDrama.has(f.id)).length) / Math.max(1, adultWomen.length);
+  s["women.peacemakers"] = h.events.filter((e) => e.type === "reconciliation" && e.participants.some((p) => p.role === "peacemaker")).length;
   s["story.adultsInDramaPct"] = (100 * adultsInRecord.filter((f) => inDrama.has(f.id)).length) / Math.max(1, adultsInRecord.length);
 
   const fadeReasons: Record<string, number> = {};
