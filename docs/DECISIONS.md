@@ -29,3 +29,22 @@ Format: date — decision — why — alternatives considered.
   (lazy loading / splitting the history into chunks).
 - **2026-11-30** — Open source assumed in spirit; repo stays private, no
   license yet. — Laurent's answer.
+- **2026-11-30** — Scale: 500 years, ~20k notable figures, ~200
+  settlements, one continent (reached progressively; dev starts small).
+- **2026-11-30** — Atlas v1 includes the **visual map + timeline slider**.
+- **2026-11-30** — Realism: plausible medieval demographics, plus "drama
+  knobs" in config.
+- **2026-11-30** — No real fantasy, but **characters imagine** legends,
+  saints, curses, religion. Implemented via the memory/rumor system (beliefs
+  drift over retellings and generations). Gives a "legend vs. truth" view.
+- **2026-11-30** — Name: **Strata** (simulator), **Strata Atlas** (viewer).
+  Strata = layers of history, archaeology metaphor; short. Repo dir stays
+  `worldsim`. Check availability/trademark before going public. — Laurent
+  delegated the choice. Rejected: Palimpsest (hard to spell), Chronicle
+  (generic).
+- **2026-11-30** — From Laurent's Gemini notes, adopted: bounded subjective
+  memories, trait axes, affinities, settlement/route graph, rumor
+  propagation, story sifter patterns, stories-first landing page, causal
+  links, URL state, monthly ticks, invariant tests. Changed: TypeScript not
+  Python; integer stats not floats; beliefs can be event causes. See
+  docs/notes/2026-11-30-gemini.md.
