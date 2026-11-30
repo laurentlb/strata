@@ -69,6 +69,8 @@ function declarations(w: World, tick: Tick): void {
     if (king === null || lordshipsOf(w, a).length === 0) continue;
     if (warsOf(w).some((x) => x.attacker === a || x.defender === a)) continue;
     const tr = w.figures[king].traits;
+    // War odds are per realm, not per neighbor: a realm with many neighbors is not more warlike.
+    const neighbors = rs.filter((b) => b !== a && borderTargets(w, a, b).length > 0).length;
     for (const b of rs) {
       if (a === b || atWar(w, a, b)) continue;
       const targets = borderTargets(w, a, b);
@@ -88,6 +90,7 @@ function declarations(w: World, tick: Tick): void {
       }
       // Weakness invites attack.
       if (strength(w, b) * 3 < strength(w, a) * 2) ppm = Math.trunc((ppm * 3) / 2);
+      ppm = Math.trunc(ppm / Math.max(1, neighbors));
       if (!rng.chance(ppm)) continue;
       const ev = w.addEvent({
         tick,
