@@ -15,8 +15,8 @@ record them, and push the project forward.
   alternatives rejected).
 - Open questions for Laurent go in `docs/QUESTIONS.md`; move them to
   DECISIONS once answered.
-- Design before code: until the MVP scope is agreed (see STATUS), only docs
-  and throwaway prototypes.
+- Implementation follows docs/MVP.md milestones; discuss big design
+  changes with Laurent first (record them in DECISIONS).
 - Language: English for code and docs.
 
 ## Simulation workflow
